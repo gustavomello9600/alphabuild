@@ -379,73 +379,90 @@ def main() -> None:
         # 3. Deterministic Pure-MCTS Evaluation (S1-S6 canonical + extended + G1-G4 OOD)
         eval_db = eval_dir / f"eval_gen{gen}.db"
         eval_can_json = eval_dir / f"eval_gen{gen}_canonical.json"
-        can_cmd = [
-            sys.executable,
-            str(REPO_ROOT / "scripts" / "evaluate_inference_scenarios.py"),
-            "--checkpoint", str(gen_ckpt),
-            "--prefix", f"sp_gen{gen}",
-            "--checkpoint-version", f"selfplay-gen{gen}",
-            "--db-path", str(eval_db),
-            "--json-out", str(eval_can_json),
-            "--device", eval_dev,
-            "--num-simulations", str(num_sims),
-            "--max-phase1-steps", "80",
-            "--max-phase2-steps", "30",
-            "--suite", "canonical",
-            "--fem-backend", args.fem_backend,
-        ]
-        if not args.legacy_mcts:
-            can_cmd.append("--v42-mcts" if args.v42_mcts else "--v41-mcts")
-        subprocess.run(can_cmd, check=True)
-        can_summary = _summarize_eval_payload(json.loads(eval_can_json.read_text(encoding="utf-8")))
+        eval_ext_json = eval_dir / f"eval_gen{gen}_extended.json"
+        eval_ood_json = eval_dir / f"eval_gen{gen}_ood.json"
+
+        def _build_eval_cmd(
+            prefix: str,
+            ckpt_ver: str,
+            db_path: Path,
+            json_out: Path,
+            p2_steps: int,
+            suite: str,
+            stepped: bool = False,
+        ) -> List[str]:
+            cmd = [
+                sys.executable,
+                str(REPO_ROOT / "scripts" / "evaluate_inference_scenarios.py"),
+                "--checkpoint", str(gen_ckpt),
+                "--prefix", prefix,
+                "--checkpoint-version", ckpt_ver,
+                "--db-path", str(db_path),
+                "--json-out", str(json_out),
+                "--device", eval_dev,
+                "--num-simulations", str(num_sims),
+                "--max-phase1-steps", "80",
+                "--max-phase2-steps", str(p2_steps),
+                "--suite", suite,
+                "--fem-backend", args.fem_backend,
+            ]
+            if stepped:
+                cmd.append("--p2-stepped-batch")
+            if not args.legacy_mcts:
+                cmd.append("--v42-mcts" if args.v42_mcts else "--v41-mcts")
+            return cmd
 
         ext_summary = None
-        if args.eval_extended and max_p2 > 30:
-            eval_ext_json = eval_dir / f"eval_gen{gen}_extended.json"
-            ext_cmd = [
-                sys.executable,
-                str(REPO_ROOT / "scripts" / "evaluate_inference_scenarios.py"),
-                "--checkpoint", str(gen_ckpt),
-                "--prefix", f"sp_gen{gen}_ext",
-                "--checkpoint-version", f"selfplay-gen{gen}-ext",
-                "--db-path", str(eval_db),
-                "--json-out", str(eval_ext_json),
-                "--device", eval_dev,
-                "--num-simulations", str(num_sims),
-                "--max-phase1-steps", "80",
-                "--max-phase2-steps", str(max_p2),
-                "--p2-stepped-batch",
-                "--suite", "canonical",
-                "--fem-backend", args.fem_backend,
-            ]
-            if not args.legacy_mcts:
-                ext_cmd.append("--v42-mcts" if args.v42_mcts else "--v41-mcts")
-            subprocess.run(ext_cmd, check=True)
-            ext_summary = _summarize_eval_payload(json.loads(eval_ext_json.read_text(encoding="utf-8")))
-
         ood_summary = None
-        if args.eval_ood:
-            eval_ood_json = eval_dir / f"eval_gen{gen}_ood.json"
-            ood_cmd = [
-                sys.executable,
-                str(REPO_ROOT / "scripts" / "evaluate_inference_scenarios.py"),
-                "--checkpoint", str(gen_ckpt),
-                "--prefix", f"sp_gen{gen}_ood",
-                "--checkpoint-version", f"selfplay-gen{gen}-ood",
-                "--db-path", str(eval_db),
-                "--json-out", str(eval_ood_json),
-                "--device", eval_dev,
-                "--num-simulations", str(num_sims),
-                "--max-phase1-steps", "80",
-                "--max-phase2-steps", str(max_p2),
-                "--p2-stepped-batch",
-                "--suite", "ood",
-                "--fem-backend", args.fem_backend,
-            ]
-            if not args.legacy_mcts:
-                ood_cmd.append("--v42-mcts" if args.v42_mcts else "--v41-mcts")
-            subprocess.run(ood_cmd, check=True)
-            ood_summary = _summarize_eval_payload(json.loads(eval_ood_json.read_text(encoding="utf-8")))
+        if n_gpus >= 2 and args.eval_extended and max_p2 > 30:
+            env0 = os.environ.copy()
+            env0["CUDA_VISIBLE_DEVICES"] = "0"
+            env1 = os.environ.copy()
+            env1["CUDA_VISIBLE_DEVICES"] = "1"
+            can_cmd = _build_eval_cmd(
+                f"sp_gen{gen}", f"selfplay-gen{gen}", eval_dir / f"eval_gen{gen}_can.db", eval_can_json, 30, "canonical"
+            )
+            ext_cmd = _build_eval_cmd(
+                f"sp_gen{gen}_ext", f"selfplay-gen{gen}-ext", eval_dir / f"eval_gen{gen}_ext.db", eval_ext_json, max_p2, "canonical", stepped=True
+            )
+            can_proc = subprocess.Popen(can_cmd, env=env0)
+            ext_proc = subprocess.Popen(ext_cmd, env=env1)
+            can_rc = can_proc.wait()
+            if can_rc != 0:
+                ext_proc.terminate()
+                raise RuntimeError(f"Generation {gen} canonical eval exited with code {can_rc}")
+            ood_proc = None
+            if args.eval_ood:
+                ood_cmd = _build_eval_cmd(
+                    f"sp_gen{gen}_ood", f"selfplay-gen{gen}-ood", eval_dir / f"eval_gen{gen}_ood.db", eval_ood_json, max_p2, "ood", stepped=True
+                )
+                ood_proc = subprocess.Popen(ood_cmd, env=env0)
+            ext_rc = ext_proc.wait()
+            if ext_rc != 0:
+                if ood_proc is not None:
+                    ood_proc.terminate()
+                raise RuntimeError(f"Generation {gen} extended eval exited with code {ext_rc}")
+            if ood_proc is not None:
+                ood_rc = ood_proc.wait()
+                if ood_rc != 0:
+                    raise RuntimeError(f"Generation {gen} OOD eval exited with code {ood_rc}")
+                ood_summary = _summarize_eval_payload(json.loads(eval_ood_json.read_text(encoding="utf-8")))
+            can_summary = _summarize_eval_payload(json.loads(eval_can_json.read_text(encoding="utf-8")))
+            ext_summary = _summarize_eval_payload(json.loads(eval_ext_json.read_text(encoding="utf-8")))
+        else:
+            can_cmd = _build_eval_cmd(f"sp_gen{gen}", f"selfplay-gen{gen}", eval_db, eval_can_json, 30, "canonical")
+            subprocess.run(can_cmd, check=True)
+            can_summary = _summarize_eval_payload(json.loads(eval_can_json.read_text(encoding="utf-8")))
+
+            if args.eval_extended and max_p2 > 30:
+                ext_cmd = _build_eval_cmd(f"sp_gen{gen}_ext", f"selfplay-gen{gen}-ext", eval_db, eval_ext_json, max_p2, "canonical", stepped=True)
+                subprocess.run(ext_cmd, check=True)
+                ext_summary = _summarize_eval_payload(json.loads(eval_ext_json.read_text(encoding="utf-8")))
+
+            if args.eval_ood:
+                ood_cmd = _build_eval_cmd(f"sp_gen{gen}_ood", f"selfplay-gen{gen}-ood", eval_db, eval_ood_json, max_p2, "ood", stepped=True)
+                subprocess.run(ood_cmd, check=True)
+                ood_summary = _summarize_eval_payload(json.loads(eval_ood_json.read_text(encoding="utf-8")))
 
         gen_sec = time.time() - gen_t0
         gen_gpu_h = (gen_sec / 3600.0) * max(1, n_gpus)

@@ -160,8 +160,9 @@ class EpisodeConfig:
     use_v41_mcts: bool = True
     use_v42_mcts: bool = False
     p2_v42_batch_schedule: Tuple[int, ...] = (48, 32, 16, 8, 4)
-    p2_expand_target_vol: float = 0.105
-    p2_remove_min_vol: float = 0.080
+    p2_expand_target_vol: float = 0.130
+    p2_remove_min_vol: float = 0.105
+    p2_min_stop_vol: float = 0.100
     p2_trust_drop_tol: float = 0.08
     p2_trust_comp_mult: float = 1.80
     p2_max_consecutive_rejects: int = 3
@@ -338,8 +339,8 @@ def _build_sed_or_policy_probe_batch(
     max_k: int = 12,
     min_vol_frac: float = 0.015,
     bidirectional_expand: bool = False,
-    remove_min_vol: float = 0.080,
-    expand_target_vol: float = 0.105,
+    remove_min_vol: float = 0.105,
+    expand_target_vol: float = 0.130,
 ) -> List[Tuple[int, int, int, int]]:
     """
     Build a counterfactual Phase-2 batch that:
@@ -654,6 +655,8 @@ def _run_episode_loop(
     while state.current_step < config.max_steps:
         step_start = time.time()
         cur_phase = state.phase
+        vol_frac = float(np.mean(state.density > 0.5))
+        allow_stop = False
         if cur_phase == Phase.GROWTH:
             if config.add_root_noise and state.current_step < config.p1_explore_steps:
                 current_config = base_p1_cfg._replace(
@@ -664,7 +667,8 @@ def _run_episode_loop(
                 current_config = base_p1_cfg
         else:
             p2_batch = p2_schedule[min(p2_batch_idx, len(p2_schedule) - 1)]
-            allow_stop = bool(use_v41_or_v42 and phase2_steps_run >= config.p2_min_stop_steps)
+            stop_vol_ok = (not use_v42) or (vol_frac >= config.p2_min_stop_vol)
+            allow_stop = bool(use_v41_or_v42 and phase2_steps_run >= config.p2_min_stop_steps and stop_vol_ok)
             current_config = base_p2_cfg._replace(
                 action_batch_size=p2_batch,
                 allow_stop_action=allow_stop,
@@ -672,7 +676,6 @@ def _run_episode_loop(
 
         mcts_wrapper.config = current_config
 
-        vol_frac = float(np.mean(state.density > 0.5))
         cur_density_hash = _density_hash(state.density) if cur_phase == Phase.REFINEMENT else ""
         if cur_phase == Phase.REFINEMENT and cached_p2_eval is not None and cached_p2_eval[0] == cur_density_hash:
             island_analysis = cached_p2_eval[2]
@@ -830,7 +833,7 @@ def _run_episode_loop(
             and not fem_collapsed
             and chosen_tree_action is not None
             and is_stop_action(chosen_tree_action)
-            and phase2_steps_run >= config.p2_min_stop_steps
+            and allow_stop
         )
 
         executed_actions: List[Tuple[int, int, int, int]] = []
@@ -848,7 +851,7 @@ def _run_episode_loop(
                 mcts_wrapper.root,
                 state.density,
                 seen_p2_hashes,
-                allow_stop=bool(phase2_steps_run >= config.p2_min_stop_steps and not fem_collapsed),
+                allow_stop=bool(allow_stop and not fem_collapsed),
                 max_actions=current_config.action_batch_size,
             )
             if avoided_cycle:

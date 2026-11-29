@@ -26,7 +26,7 @@ from alphabuilder.src.logic.selfplay.p2_control import (
     is_trust_region_accepted,
     select_sed_probe_mode,
 )
-from alphabuilder.src.logic.selfplay.runner import _build_sed_or_policy_probe_batch
+from alphabuilder.src.logic.selfplay.runner import EpisodeConfig, _build_sed_or_policy_probe_batch
 
 
 def _make_cantilever_setup(shape=(12, 8, 4)):
@@ -42,7 +42,7 @@ def _make_cantilever_setup(shape=(12, 8, 4)):
 
 
 def test_v42_expand_macro_suppresses_pure_remove_below_min_vol():
-    """Below remove_min_vol_frac=0.080, pure REM macros are suppressed and SWAP is net-positive."""
+    """Below remove_min_vol_frac=0.105, pure REM macros are suppressed and SWAP is net-positive."""
     shape = (12, 8, 4)
     density, bc, forces, _ = _make_cantilever_setup(shape)
     valid_add, valid_rem = get_legal_moves(
@@ -65,9 +65,9 @@ def test_v42_expand_macro_suppresses_pure_remove_below_min_vol():
         allow_stop=True,
         max_candidates=16,
         seed=7,
-        current_vol_frac=0.045,
-        remove_min_vol_frac=0.080,
-        remove_floor_vol_frac=0.105,
+        current_vol_frac=0.095,
+        remove_min_vol_frac=0.105,
+        remove_floor_vol_frac=0.130,
     )
 
     assert node.children
@@ -114,9 +114,9 @@ def test_v42_expand_macro_ramps_remove_and_preserves_v41_compat():
             if k != STOP_ACTION and all(a[0] == 1 for a in k)
         )
 
-    p_low = _pure_rem_prior(0.045, 0.080, 0.105)
-    p_mid = _pure_rem_prior(0.092, 0.080, 0.105)
-    p_high = _pure_rem_prior(0.120, 0.080, 0.105)
+    p_low = _pure_rem_prior(0.095, 0.105, 0.130)
+    p_mid = _pure_rem_prior(0.118, 0.105, 0.130)
+    p_high = _pure_rem_prior(0.145, 0.105, 0.130)
     p_v41 = _pure_rem_prior(0.045, 0.0, 0.0)
 
     assert p_low == pytest.approx(0.0, abs=1e-9)
@@ -170,15 +170,15 @@ def test_v42_select_non_cycling_root_action():
 
 
 def test_v42_bidirectional_sed_probe_modes():
-    """Verify SED probe modes across volume regimes and pure outer-SED expansion at V < 0.080."""
-    assert select_sed_probe_mode(0.045) == ("sed_expand_topk", 0.0)
-    assert select_sed_probe_mode(0.090) == ("sed_grow_swap_topk", 0.25)
-    assert select_sed_probe_mode(0.120) == ("sed_hybrid_topk", 0.50)
-    assert select_sed_probe_mode(0.160) == ("sed_carve_topk", pytest.approx(2.0 / 3.0))
+    """Verify SED probe modes across volume regimes and pure outer-SED expansion at V < 0.105."""
+    assert select_sed_probe_mode(0.085) == ("sed_expand_topk", 0.0)
+    assert select_sed_probe_mode(0.115) == ("sed_grow_swap_topk", 0.25)
+    assert select_sed_probe_mode(0.145) == ("sed_hybrid_topk", 0.50)
+    assert select_sed_probe_mode(0.180) == ("sed_carve_topk", pytest.approx(2.0 / 3.0))
 
     shape_low = (16, 32, 4)
     dens = np.zeros(shape_low, dtype=np.float32)
-    dens[:, 15:17, :] = 1.0  # 128 / 2048 = 0.0625 < 0.080
+    dens[:, 15:17, :] = 1.0  # 128 / 2048 = 0.0625 < 0.105
     mx_l, my_l, mz_l = generate_bc_masks(shape_low, "FULL_CLAMP")
     bc = (mx_l, my_l, mz_l)
     forces = (np.zeros(shape_low, dtype=np.float32), np.zeros(shape_low, dtype=np.float32), np.zeros(shape_low, dtype=np.float32))
@@ -199,18 +199,18 @@ def test_v42_bidirectional_sed_probe_modes():
         sed_map=sed,
         max_k=12,
         bidirectional_expand=True,
-        remove_min_vol=0.080,
-        expand_target_vol=0.105,
+        remove_min_vol=0.105,
+        expand_target_vol=0.130,
     )
     assert len(batch_low) == 12
     assert all(ch == 0 for ch, _, _, _ in batch_low)
     assert all(y == 17 for _, _, y, _ in batch_low)
 
-    # Thick beam V >= 0.080 -> grow_swap or hybrid mixes safe REM and highest-SED ADD
+    # Thick beam V >= 0.105 -> grow_swap or hybrid mixes safe REM and highest-SED ADD
     shape = (12, 8, 4)
     _, bc_t, forces_t, lcfg_t = _make_cantilever_setup(shape)
     dens_thick = np.zeros(shape, dtype=np.float32)
-    dens_thick[:, 2:6, 1:3] = 1.0  # 25% > 0.145 -> mixed/carve
+    dens_thick[:, 2:6, 1:3] = 1.0  # 25% > 0.165 -> mixed/carve
     sed_thick = np.zeros(shape, dtype=np.float32)
     sed_thick[:, 5, 1:3] = 50.0
     pol_rem_t = np.ones(shape, dtype=np.float32)
@@ -223,8 +223,8 @@ def test_v42_bidirectional_sed_probe_modes():
         sed_map=sed_thick,
         max_k=12,
         bidirectional_expand=True,
-        remove_min_vol=0.080,
-        expand_target_vol=0.105,
+        remove_min_vol=0.105,
+        expand_target_vol=0.130,
     )
     n_rem = sum(1 for ch, _, _, _ in batch_high if ch == 1)
     n_add = sum(1 for ch, _, _, _ in batch_high if ch == 0)
@@ -250,15 +250,15 @@ def test_v42_trust_region_acceptance_and_configs():
     assert PHASE2_V41_CONFIG.remove_min_vol_frac == 0.0
     assert PHASE1_V42_CONFIG.phase == "GROWTH"
     assert PHASE2_V42_CONFIG.action_batch_size == 48
-    assert PHASE2_V42_CONFIG.remove_min_vol_frac == pytest.approx(0.080)
-    assert PHASE2_V42_CONFIG.remove_floor_vol_frac == pytest.approx(0.105)
+    assert PHASE2_V42_CONFIG.remove_min_vol_frac == pytest.approx(0.105)
+    assert PHASE2_V42_CONFIG.remove_floor_vol_frac == pytest.approx(0.130)
 
     # Verify full run_mcts_search with PHASE2_V42_CONFIG (batched & sequential paths) passes volume cleanly
     from alphabuilder.src.logic.mcts.engine import run_mcts_search
 
     shape_s = (16, 16, 4)
     dens_s = np.zeros(shape_s, dtype=np.float32)
-    dens_s[:, 7:9, 1:3] = 1.0  # V = 0.0625 < 0.080
+    dens_s[:, 7:9, 1:3] = 1.0  # V = 0.0625 < 0.105
     mx_s, my_s, mz_s = generate_bc_masks(shape_s, "FULL_CLAMP")
     bc_s = (mx_s, my_s, mz_s)
     forces_s = (np.zeros(shape_s, dtype=np.float32), np.zeros(shape_s, dtype=np.float32), np.zeros(shape_s, dtype=np.float32))
@@ -281,3 +281,55 @@ def test_v42_trust_region_acceptance_and_configs():
                 adds_k = sum(1 for a in k if a[0] == 0)
                 rems_k = sum(1 for a in k if a[0] == 1)
                 assert rems_k == 0 or adds_k > rems_k
+
+
+def test_v42_stop_volume_gate_and_episode_defaults():
+    """Verify EpisodeConfig Pareto defaults and STOP_ACTION gating under allow_stop."""
+    ep_cfg = EpisodeConfig()
+    assert ep_cfg.p2_remove_min_vol == pytest.approx(0.105)
+    assert ep_cfg.p2_expand_target_vol == pytest.approx(0.130)
+    assert ep_cfg.p2_min_stop_vol == pytest.approx(0.100)
+
+    shape = (12, 8, 4)
+    density, bc, forces, _ = _make_cantilever_setup(shape)
+    valid_add, valid_rem = get_legal_moves(
+        density, 0.5, bc_masks=bc, forces=forces, surface_only_remove=True
+    )
+    pa = np.ones(shape, dtype=np.float32)
+    pr = np.ones(shape, dtype=np.float32)
+
+    n_no_stop = MCTSNode(prior=1.0)
+    n_no_stop.expand_macro(
+        policy_add=pa,
+        policy_remove=pr,
+        valid_add=valid_add,
+        valid_remove=valid_rem,
+        action_batch_size=8,
+        phase="REFINEMENT",
+        op_probs=(0.2, 0.2, 0.6),
+        allow_stop=False,
+        max_candidates=16,
+        seed=5,
+        current_vol_frac=0.085,
+        remove_min_vol_frac=0.105,
+        remove_floor_vol_frac=0.130,
+    )
+    assert STOP_ACTION not in n_no_stop.children
+
+    n_with_stop = MCTSNode(prior=1.0)
+    n_with_stop.expand_macro(
+        policy_add=pa,
+        policy_remove=pr,
+        valid_add=valid_add,
+        valid_remove=valid_rem,
+        action_batch_size=8,
+        phase="REFINEMENT",
+        op_probs=(0.2, 0.2, 0.6),
+        allow_stop=True,
+        max_candidates=16,
+        seed=5,
+        current_vol_frac=0.105,
+        remove_min_vol_frac=0.105,
+        remove_floor_vol_frac=0.130,
+    )
+    assert STOP_ACTION in n_with_stop.children

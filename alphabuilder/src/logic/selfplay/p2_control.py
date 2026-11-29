@@ -7,9 +7,9 @@ from typing import List, Optional, Tuple
 
 def select_sed_probe_mode(
     vol_frac: float,
-    remove_min_vol: float = 0.080,
-    expand_target_vol: float = 0.105,
-    carve_high_vol: float = 0.145,
+    remove_min_vol: float = 0.105,
+    expand_target_vol: float = 0.130,
+    carve_high_vol: float = 0.165,
 ) -> Tuple[str, float]:
     """
     Select counterfactual SED probe tag and target removal fraction for `vol_frac`:

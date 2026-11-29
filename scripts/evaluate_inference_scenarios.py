@@ -808,6 +808,7 @@ def run_neural_mcts_episode(
     p2_grace_steps = 5 if eff_v41 else 0
     p2_patience = 12
     p2_min_stop_steps = 6
+    p2_min_stop_vol = 0.100
     p1_stagnation_patience = 22
     use_best_targets = bool(eff_v41)
 
@@ -836,13 +837,17 @@ def run_neural_mcts_episode(
     while True:
         step_t0 = time.perf_counter()
         cur_phase = state.phase
+        vol_frac = float(np.mean(state.density > 0.5))
+        allow_stop_cur = False
         if cur_phase == Phase.GROWTH:
             cfg = p1_cfg
         else:
             batch_sz = p2_batch_schedule[min(p2_batch_idx, len(p2_batch_schedule) - 1)]
+            stop_vol_ok = (not v42_mcts) or (vol_frac >= p2_min_stop_vol)
+            allow_stop_cur = bool(eff_v41 and phase2_steps_run >= p2_min_stop_steps and stop_vol_ok)
             cfg = p2_cfg._replace(
                 action_batch_size=batch_sz,
-                allow_stop_action=bool(eff_v41 and phase2_steps_run >= p2_min_stop_steps),
+                allow_stop_action=allow_stop_cur,
             )
         mcts.config = cfg
 
@@ -894,7 +899,6 @@ def run_neural_mcts_episode(
         else:
             raw_net_val, policy_add, policy_remove = model.predict(state_tensor, domain_mask=dm_arr)
 
-        vol_frac = float(np.mean(state.density > 0.5))
         if cur_phase == Phase.REFINEMENT and cached_p2_eval is not None and cached_p2_eval[0] == cur_density_hash:
             isl = cached_p2_eval[2]
         else:
@@ -992,7 +996,7 @@ def run_neural_mcts_episode(
                                     best_p2_compliance = compliance
                                     best_p2_volume = vol_frac
                             if v42_mcts:
-                                if p2_batch_idx == 0 and vol_frac >= 0.105 and len(p2_batch_schedule) > 1:
+                                if p2_batch_idx == 0 and vol_frac >= p2_cfg.remove_floor_vol_frac and len(p2_batch_schedule) > 1:
                                     p2_batch_idx = 1
                                 elif (p2_no_improve_streak > 0 and p2_no_improve_streak % 3 == 0) and (
                                     p2_batch_idx < len(p2_batch_schedule) - 1
@@ -1027,7 +1031,7 @@ def run_neural_mcts_episode(
             and not fem_collapsed
             and chosen_tree_action is not None
             and is_stop_action(chosen_tree_action)
-            and phase2_steps_run >= p2_min_stop_steps
+            and allow_stop_cur
         )
 
         batch_filtered = False
@@ -1043,7 +1047,7 @@ def run_neural_mcts_episode(
                 result.root,
                 state.density,
                 seen_p2_hashes,
-                allow_stop=bool(phase2_steps_run >= p2_min_stop_steps and not fem_collapsed),
+                allow_stop=bool(allow_stop_cur and not fem_collapsed),
                 max_actions=cfg.action_batch_size,
             )
             if avoided_cycle:

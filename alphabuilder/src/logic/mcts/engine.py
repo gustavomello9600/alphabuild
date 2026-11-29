@@ -133,8 +133,8 @@ PHASE1_V42_CONFIG = PHASE1_V41_CONFIG
 PHASE2_V42_CONFIG = PHASE2_V41_CONFIG._replace(
     action_batch_size=48,
     remove_prior_floor=0.25,
-    remove_min_vol_frac=0.080,
-    remove_floor_vol_frac=0.105,
+    remove_min_vol_frac=0.105,
+    remove_floor_vol_frac=0.130,
     macro_num_candidates=16,
 )
 
