@@ -57,6 +57,7 @@ class MCTSConfig(NamedTuple):
     macro_num_candidates: int = 16
     remove_min_vol_frac: float = 0.0
     remove_floor_vol_frac: float = 0.0
+    forbid_remove_in_growth: bool = False
 
 
 # Legacy v3.3 / Stage 5 configurations (preserved for exact regression & ablation)
@@ -137,6 +138,10 @@ PHASE2_V42_CONFIG = PHASE2_V41_CONFIG._replace(
     remove_floor_vol_frac=0.130,
     macro_num_candidates=16,
 )
+
+# Upgraded Stage 6 v4.3 configurations (zero GROWTH REM + tighter carve floor)
+PHASE1_V43_CONFIG = PHASE1_V42_CONFIG._replace(forbid_remove_in_growth=True)
+PHASE2_V43_CONFIG = PHASE2_V42_CONFIG._replace(remove_floor_vol_frac=0.125)
 
 
 class SearchResult(NamedTuple):
@@ -482,6 +487,7 @@ def run_mcts_search(
     root_op_probs: Optional[Tuple[float, float, float]] = None,
     dag_nodes: Optional[Dict[str, MCTSNode]] = None,
     dag_stats: Optional[Dict[str, int]] = None,
+    root_policy_override: Optional[Tuple[np.ndarray, np.ndarray]] = None,
 ) -> SearchResult:
     """Run batch or sequential MCTS simulations from root state."""
     if eval_cache is None:
@@ -504,7 +510,7 @@ def run_mcts_search(
         return val, p_a, p_r
 
     def _legal(density: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
-        return get_legal_moves(
+        va, vr = get_legal_moves(
             density,
             config.density_threshold,
             bc_masks=bc_masks,
@@ -513,6 +519,9 @@ def run_mcts_search(
             surface_only_remove=surf_rem,
             include_load_seeds=inc_load,
         )
+        if config.forbid_remove_in_growth and config.phase == "GROWTH":
+            vr = np.zeros_like(vr)
+        return va, vr
 
     root_hash = compute_state_hash(root_density, phase=config.phase, context_key=context_key)
     root_vol_frac = float(np.mean(root_density > config.density_threshold))
@@ -520,6 +529,8 @@ def run_mcts_search(
         root = root_node
         if not root.is_expanded:
             value, p_add, p_remove = _eval_single(root_density)
+            if root_policy_override is not None:
+                p_add, p_remove = root_policy_override
             valid_add, valid_remove = _legal(root_density)
             expand_node(
                 root,
@@ -534,6 +545,8 @@ def run_mcts_search(
             root.update(value)
     else:
         root_value, policy_add, policy_remove = _eval_single(root_density)
+        if root_policy_override is not None:
+            policy_add, policy_remove = root_policy_override
         valid_add, valid_remove = _legal(root_density)
         root = MCTSNode(prior=1.0)
         expand_node(
@@ -832,6 +845,7 @@ class AlphaBuilderMCTS:
         domain_mask: Optional[np.ndarray] = None,
         stop_value: Optional[float] = None,
         root_op_probs: Optional[Tuple[float, float, float]] = None,
+        root_policy_override: Optional[Tuple[np.ndarray, np.ndarray]] = None,
     ) -> SearchResult:
         dag_stats = {"hits": 0}
         result = run_mcts_search(
@@ -848,6 +862,7 @@ class AlphaBuilderMCTS:
             root_op_probs=root_op_probs,
             dag_nodes=self.dag_nodes if self.config.use_transposition_dag else None,
             dag_stats=dag_stats,
+            root_policy_override=root_policy_override,
         )
         self.root = result.root
         self.last_dag_hits = int(dag_stats["hits"])
@@ -873,6 +888,7 @@ class AlphaBuilderMCTS:
         domain_mask: Optional[np.ndarray] = None,
         stop_value: Optional[float] = None,
         root_op_probs: Optional[Tuple[float, float, float]] = None,
+        root_policy_override: Optional[Tuple[np.ndarray, np.ndarray]] = None,
     ) -> SearchResult:
         """Run MCTS search, forwarding batch predictor and persisting root."""
         return self.get_action_batch(
@@ -882,6 +898,7 @@ class AlphaBuilderMCTS:
             domain_mask=domain_mask,
             stop_value=stop_value,
             root_op_probs=root_op_probs,
+            root_policy_override=root_policy_override,
         )
 
 

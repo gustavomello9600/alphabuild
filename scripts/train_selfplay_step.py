@@ -36,6 +36,7 @@ if str(REPO_ROOT) not in sys.path:
 
 from alphabuilder.src.neural.dataset import TopologyDatasetV31, make_symmetry_collate_fn
 from alphabuilder.src.neural.model import build_model
+from alphabuilder.src.neural.phys_uvit import PhysUViT3D
 from alphabuilder.src.neural.selfplay_dataset import (
     BucketedResolutionBatchSampler,
     MixedReplayDataset,
@@ -134,6 +135,7 @@ def _run_epoch(
     lambda_op: float,
     grad_clip_norm: float,
     tag: str,
+    sed_input_prob: float = 0.0,
 ) -> Dict[str, float]:
     is_train = optimizer is not None
     model.train() if is_train else model.eval()
@@ -182,13 +184,21 @@ def _run_epoch(
             if is_train and optimizer is not None:
                 optimizer.zero_grad(set_to_none=True)
 
+            sed_in_batch: Optional[torch.Tensor] = None
+            eff_sed_mask = sed_mask
+            if is_train and sed_input_prob > 0.0:
+                use_sed_in = (sed_mask > 0.5) & (torch.rand_like(sed_mask) < float(sed_input_prob))
+                gate = use_sed_in.to(dtype=state.dtype).view(state.shape[0], 1, 1, 1, 1)
+                sed_norm = PhysUViT3D.normalize_sed_log_tensor(t_sed)
+                sed_in_batch = torch.cat([gate, sed_norm * gate], dim=1)
+                # Prevent target leakage: disable sed_head supervision on samples that receive SED as input
+                eff_sed_mask = sed_mask * (1.0 - use_sed_in.to(dtype=sed_mask.dtype))
+
             with torch.amp.autocast("cuda", enabled=use_amp):
-                pred_pol, pred_val, aux = model(
-                    state,
-                    domain_mask=dm,
-                    return_aux=True,
-                    compute_sed=want_sed,
-                )
+                fwd_kwargs = dict(domain_mask=dm, return_aux=True, compute_sed=want_sed)
+                if sed_in_batch is not None:
+                    fwd_kwargs["sed_input"] = sed_in_batch
+                pred_pol, pred_val, aux = model(state, **fwd_kwargs)
                 loss, m = compute_total_loss(
                     pred_policy=pred_pol,
                     pred_value=pred_val,
@@ -207,7 +217,7 @@ def _run_epoch(
                     conn_mask=conn_mask,
                     pred_sed_u=aux.get("sed_u") if want_sed else None,
                     target_sed=t_sed,
-                    sed_mask=sed_mask,
+                    sed_mask=eff_sed_mask,
                     pred_op_logits=aux.get("op_logits"),
                     target_op=t_op,
                     op_mask=op_mask,
@@ -324,6 +334,7 @@ def main() -> None:
     parser.add_argument("--lambda-conn", type=float, default=0.25)
     parser.add_argument("--lambda-sed", type=float, default=0.15)
     parser.add_argument("--lambda-op", type=float, default=0.20)
+    parser.add_argument("--sed-input-prob", type=float, default=0.0)
     parser.add_argument("--num-workers", type=int, default=-1)
     parser.add_argument("--device", type=str, default="auto")
     parser.add_argument("--seed", type=int, default=42)
@@ -396,7 +407,7 @@ def main() -> None:
         print(f"  Self-Play games: {len(all_games)} (train={len(train_games)}, val={len(val_games)})")
         print(f"  Self-Play samples: train={len(sp_train):,}, val={len(sp_val) if sp_val else 0:,} ({sp_train.get_memory_usage_mb():.1f} MB)")
         print(f"  Warmup anchor: train={len(wu_train):,}, val_sub={len(wu_val) if wu_val else 0:,}")
-        print(f"  Mix={args.selfplay_fraction:.0%}/{1-args.selfplay_fraction:.0%} | lr={args.lr:.2e} | epochs={args.epochs} | lambda_sed={args.lambda_sed}")
+        print(f"  Mix={args.selfplay_fraction:.0%}/{1-args.selfplay_fraction:.0%} | lr={args.lr:.2e} | epochs={args.epochs} | lambda_sed={args.lambda_sed} | sed_in_prob={args.sed_input_prob}")
         print("=" * 64)
 
     ckpt = torch.load(args.init_checkpoint, map_location="cpu", weights_only=False)
@@ -417,7 +428,11 @@ def main() -> None:
     incompat = model.load_state_dict(clean_sd, strict=False)
     if incompat.unexpected_keys:
         raise RuntimeError(f"Unexpected checkpoint keys: {incompat.unexpected_keys}")
-    disallowed_missing = [k for k in incompat.missing_keys if not k.startswith("op_head.")]
+    disallowed_missing = [
+        k
+        for k in incompat.missing_keys
+        if not k.startswith(("op_head.", "sed_enc_adapter.", "sed_dec_adapter."))
+    ]
     if disallowed_missing:
         raise RuntimeError(f"Missing checkpoint keys: {disallowed_missing}")
     if args.lambda_sed > 0.0 and hasattr(model, "sed_head"):
@@ -489,6 +504,7 @@ def main() -> None:
                 "lambda_conn": args.lambda_conn,
                 "lambda_sed": args.lambda_sed,
                 "lambda_op": args.lambda_op,
+                "sed_input_prob": args.sed_input_prob,
             },
         }
         torch.save(payload, path)
@@ -509,6 +525,7 @@ def main() -> None:
                 model, train_loader, optimizer, scaler, device, is_distributed, is_main, use_amp,
                 args.lambda_policy, args.lambda_value, args.lambda_bp, args.lambda_log_c, args.lambda_conn, args.lambda_sed, args.lambda_op,
                 1.0, f"SP-Train {epoch+1}/{args.epochs}",
+                sed_input_prob=args.sed_input_prob,
             )
             val_sp_m = (
                 _run_epoch(

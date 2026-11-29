@@ -181,8 +181,14 @@ class ShallowConvEncoder3D(nn.Module):
             ConvNeXtBlock3D(embed_dim, mlp_ratio=2.0),
         )  # 1/4x
 
-    def forward(self, x: torch.Tensor) -> Tuple[Tuple[torch.Tensor, torch.Tensor], torch.Tensor]:
+    def forward(
+        self,
+        x: torch.Tensor,
+        enc1_residual: Optional[torch.Tensor] = None,
+    ) -> Tuple[Tuple[torch.Tensor, torch.Tensor], torch.Tensor]:
         enc1 = self.stage1(x)
+        if enc1_residual is not None:
+            enc1 = enc1 + enc1_residual
         x2 = self.down1(enc1)
         enc2 = self.stage2(x2)
         x4 = self.down2(enc2)
@@ -588,6 +594,37 @@ class PhysUViT3D(nn.Module):
             self.op_head.weight.zero_()
             self.op_head.bias.zero_()
 
+        # Zero-init gated SED residual adapters (Stage 6 v4.3): [has_sed, norm_log_sed]
+        # Exact zero final layer guarantees bit-exact v4.2 equivalence upon checkpoint load,
+        # and multiplicative gating by has_sed guarantees exact zero whenever SED is absent.
+        self.sed_enc_adapter = nn.Sequential(
+            nn.Conv3d(2, 16, kernel_size=3, padding=1, bias=False),
+            make_group_norm(16),
+            nn.SiLU(inplace=True),
+            nn.Conv3d(16, feature_size, kernel_size=1),
+        )
+        with torch.no_grad():
+            self.sed_enc_adapter[-1].weight.zero_()
+            self.sed_enc_adapter[-1].bias.zero_()
+
+        self.sed_dec_adapter = nn.Sequential(
+            nn.Conv3d(2, 16, kernel_size=3, padding=1, bias=False),
+            make_group_norm(16),
+            nn.SiLU(inplace=True),
+            nn.Conv3d(16, feature_size, kernel_size=1),
+        )
+        with torch.no_grad():
+            self.sed_dec_adapter[-1].weight.zero_()
+            self.sed_dec_adapter[-1].bias.zero_()
+
+    @staticmethod
+    def normalize_sed_log_tensor(sed_log: torch.Tensor) -> torch.Tensor:
+        """Normalize per-sample log1p(SED) tensor (B, 1, D, H, W) by spatial maximum into [0, 1]."""
+        s = sed_log.unsqueeze(1) if sed_log.ndim == 4 else sed_log
+        s = s.clamp(min=0.0)
+        max_val = s.amax(dim=(1, 2, 3, 4), keepdim=True).clamp(min=1e-6)
+        return s / max_val
+
     @staticmethod
     def _extract_physics_stats(
         x: torch.Tensor,
@@ -724,6 +761,7 @@ class PhysUViT3D(nn.Module):
         return_blueprint: bool = False,
         return_aux: bool = False,
         compute_sed: bool = False,
+        sed_input: Optional[torch.Tensor] = None,
     ) -> Tuple[torch.Tensor, ...]:
         """
         Forward pass for PhysUViT3D.
@@ -735,6 +773,7 @@ class PhysUViT3D(nn.Module):
             return_blueprint: Return (policy, value, blueprint)
             return_aux: Return (policy, value, aux_dict)
             compute_sed: Compute SED + displacement head (only if return_aux=True)
+            sed_input: Optional (B, 2, D, H, W) gated SED tensor [has_sed, norm_log_sed]
         """
         if loads is None:
             loads_in = x[:, 4:7].unsqueeze(1) if x.shape[1] >= 7 else x.new_zeros((x.shape[0], 1, 3, *x.shape[2:]))
@@ -749,8 +788,21 @@ class PhysUViT3D(nn.Module):
         )
         assert loads_padded is not None
 
+        enc1_residual: Optional[torch.Tensor] = None
+        if sed_input is not None:
+            d0, D, h0, H, w0, W = crop_box
+            Dp, Hp, Wp = x_in.shape[2:]
+            d1, h1, w1 = Dp - D - d0, Hp - H - h0, Wp - W - w0
+            sed_in_enc = sed_input.to(device=x_in.device, dtype=x_in.dtype)
+            sed_padded = (
+                F.pad(sed_in_enc, (w0, w1, h0, h1, d0, d1), mode="constant", value=0.0)
+                if (d0 or d1 or h0 or h1 or w0 or w1)
+                else sed_in_enc
+            )
+            enc1_residual = sed_padded[:, :1] * self.sed_enc_adapter(sed_padded)
+
         # 1. Shallow 3D Conv Encoder
-        skip_features, bottleneck_map = self.encoder(x_in)
+        skip_features, bottleneck_map = self.encoder(x_in, enc1_residual=enc1_residual)
         B, E, Dt, Ht, Wt = bottleneck_map.shape
         N = Dt * Ht * Wt
 
@@ -816,6 +868,9 @@ class PhysUViT3D(nn.Module):
         dec_feat = self.decoder(bottleneck_out, skip_features, global_tokens_mean)
         dec_feat = self._crop_centered(dec_feat, crop_box)
         dec_feat = dec_feat + self.raw_phys_proj(x)
+        if sed_input is not None:
+            sed_in_dec = sed_input.to(device=dec_feat.device, dtype=dec_feat.dtype)
+            dec_feat = dec_feat + sed_in_dec[:, :1] * self.sed_dec_adapter(sed_in_dec)
 
         # 8. AdaLN/FiLM Modulation on Policy Head
         gamma_p, beta_p = self.policy_film(phys_emb).chunk(2, dim=1)

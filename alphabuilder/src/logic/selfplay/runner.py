@@ -29,9 +29,11 @@ from ..mcts.engine import (
     PHASE1_CONFIG,
     PHASE1_V41_CONFIG,
     PHASE1_V42_CONFIG,
+    PHASE1_V43_CONFIG,
     PHASE2_CONFIG,
     PHASE2_V41_CONFIG,
     PHASE2_V42_CONFIG,
+    PHASE2_V43_CONFIG,
     SearchResult,
     build_state_tensor,
     select_non_cycling_root_action,
@@ -63,6 +65,7 @@ from .reward import (
     calculate_reward,
     check_structure_connectivity,
     compute_geodesic_load_distance,
+    compute_geodesic_load_distance_fields,
     get_guidance_alpha,
     get_phase2_terminal_reward,
 )
@@ -159,10 +162,14 @@ class EpisodeConfig:
     p2_max_vol_terminal: float = 0.65
     use_v41_mcts: bool = True
     use_v42_mcts: bool = False
+    use_v43_mcts: bool = False
     p2_v42_batch_schedule: Tuple[int, ...] = (48, 32, 16, 8, 4)
     p2_expand_target_vol: float = 0.130
     p2_remove_min_vol: float = 0.105
     p2_min_stop_vol: float = 0.100
+    p2_min_stop_steps_after_vol: int = 16
+    p2_min_stop_no_improve: int = 6
+    p2_carve_high_vol: float = 0.150
     p2_trust_drop_tol: float = 0.08
     p2_trust_comp_mult: float = 1.80
     p2_max_consecutive_rejects: int = 3
@@ -278,6 +285,8 @@ def execute_mcts_step(
     raw_predict_fn: Optional[Callable[..., Tuple[float, np.ndarray, np.ndarray]]] = None,
     stop_value: Optional[float] = None,
     raw_model: Optional[Any] = None,
+    root_policy_override: Optional[Tuple[np.ndarray, np.ndarray]] = None,
+    root_op_probs_override: Optional[Tuple[float, float, float]] = None,
 ) -> Tuple[SearchResult, float, np.ndarray, np.ndarray]:
     """Run MCTS search and also capture raw unshaped network prediction at root."""
     bc_tuple = (state.bc_masks[0], state.bc_masks[1], state.bc_masks[2])
@@ -296,6 +305,9 @@ def execute_mcts_step(
         value, policy_add, policy_remove = mcts.predict_fn(state_tensor)
         op_probs = None
 
+    if root_op_probs_override is not None:
+        op_probs = root_op_probs_override
+
     result = mcts.search(
         density=state.density,
         bc_masks=bc_tuple,
@@ -303,6 +315,7 @@ def execute_mcts_step(
         domain_mask=state.domain_mask,
         stop_value=stop_value,
         root_op_probs=op_probs,
+        root_policy_override=root_policy_override,
     )
     return result, float(value), policy_add, policy_remove
 
@@ -341,6 +354,7 @@ def _build_sed_or_policy_probe_batch(
     bidirectional_expand: bool = False,
     remove_min_vol: float = 0.105,
     expand_target_vol: float = 0.130,
+    carve_high_vol: float = 0.165,
 ) -> List[Tuple[int, int, int, int]]:
     """
     Build a counterfactual Phase-2 batch that:
@@ -360,6 +374,7 @@ def _build_sed_or_policy_probe_batch(
                 cur_vol,
                 remove_min_vol=remove_min_vol,
                 expand_target_vol=expand_target_vol,
+                carve_high_vol=carve_high_vol,
             )
             n_rem_target = 0 if rem_frac <= 0.0 else max(1, int(round(max_k * rem_frac)))
         else:
@@ -493,9 +508,13 @@ def _run_episode_loop(
         else 0.0
     )
 
-    use_v42 = bool(config.use_v42_mcts)
+    use_v43 = bool(config.use_v43_mcts)
+    use_v42 = bool(config.use_v42_mcts or use_v43)
     use_v41_or_v42 = bool(config.use_v41_mcts or use_v42)
-    if use_v42:
+    if use_v43:
+        p1_template = PHASE1_V43_CONFIG
+        p2_template = PHASE2_V43_CONFIG
+    elif use_v42:
         p1_template = PHASE1_V42_CONFIG
         p2_template = PHASE2_V42_CONFIG
     elif config.use_v41_mcts:
@@ -504,12 +523,17 @@ def _run_episode_loop(
     else:
         p1_template = PHASE1_CONFIG
         p2_template = PHASE2_CONFIG
+    eff_expand_target = 0.125 if use_v43 else float(config.p2_expand_target_vol)
+    eff_carve_high = float(config.p2_carve_high_vol) if use_v43 else 0.165
+    eff_p2_patience = max(int(config.p2_patience), 16) if use_v43 else int(config.p2_patience)
+    eff_p1_patience = max(int(config.p1_stagnation_patience), 25) if use_v43 else int(config.p1_stagnation_patience)
     bidirectional_p1 = bool(p1_template.bidirectional_p1)
-    geodesic_dist = compute_geodesic_load_distance(
+    geodesic_fields = compute_geodesic_load_distance_fields(
         state.density.shape,
         (state.forces[0], state.forces[1], state.forces[2]),
         domain_mask=state.domain_mask,
     )
+    geodesic_dist = geodesic_fields[0] if geodesic_fields else None
     current_phi_root = [0.0]
 
     def _shape_value(net_val: float, density_grid: np.ndarray, masks, force_vecs) -> float:
@@ -543,6 +567,7 @@ def _run_episode_loop(
                 load_config,
                 bidirectional=bidirectional_p1,
                 dist_field=geodesic_dist,
+                dist_fields=geodesic_fields,
             )
             shaping = alpha_guide * (phi_leaf - current_phi_root[0])
             return max(-1.0, min(1.0, float(net_val) + shaping))
@@ -622,6 +647,7 @@ def _run_episode_loop(
     last_recorded_step = -1
     phase1_steps_to_connect: Optional[int] = None
     phase2_steps_run = 0
+    p2_steps_in_band = 0
     p2_add_actions = 0
     p2_rem_actions = 0
     probes_run = 0
@@ -668,7 +694,16 @@ def _run_episode_loop(
         else:
             p2_batch = p2_schedule[min(p2_batch_idx, len(p2_schedule) - 1)]
             stop_vol_ok = (not use_v42) or (vol_frac >= config.p2_min_stop_vol)
-            allow_stop = bool(use_v41_or_v42 and phase2_steps_run >= config.p2_min_stop_steps and stop_vol_ok)
+            if use_v43:
+                allow_stop = bool(
+                    use_v41_or_v42
+                    and phase2_steps_run >= config.p2_min_stop_steps
+                    and stop_vol_ok
+                    and p2_steps_in_band >= config.p2_min_stop_steps_after_vol
+                    and p2_no_improve_streak >= config.p2_min_stop_no_improve
+                )
+            else:
+                allow_stop = bool(use_v41_or_v42 and phase2_steps_run >= config.p2_min_stop_steps and stop_vol_ok)
             current_config = base_p2_cfg._replace(
                 action_batch_size=p2_batch,
                 allow_stop_action=allow_stop,
@@ -775,7 +810,7 @@ def _run_episode_loop(
                                     best_p2_volume = vol_frac
                                     best_p2_step = state.current_step
                             if use_v42:
-                                if p2_batch_idx == 0 and vol_frac >= config.p2_expand_target_vol and len(p2_schedule) > 1:
+                                if p2_batch_idx == 0 and vol_frac >= eff_expand_target and len(p2_schedule) > 1:
                                     p2_batch_idx = 1
                                 elif (p2_no_improve_streak > 0 and p2_no_improve_streak % 3 == 0) and (
                                     p2_batch_idx < len(p2_schedule) - 1
@@ -799,6 +834,7 @@ def _run_episode_loop(
             state.load_config,
             bidirectional=bidirectional_p1,
             dist_field=geodesic_dist,
+            dist_fields=geodesic_fields,
         )
         if cur_phase == Phase.GROWTH:
             if current_phi_root[0] > best_p1_phi + 1e-3:
@@ -807,12 +843,33 @@ def _run_episode_loop(
             else:
                 p1_no_improve += 1
 
+        root_pol_ov: Optional[Tuple[np.ndarray, np.ndarray]] = None
+        root_op_ov: Optional[Tuple[float, float, float]] = None
+        if use_v43 and cur_phase == Phase.REFINEMENT and not fem_collapsed:
+            root_st_t = build_state_tensor(state.density, bc_tuple, force_tuple)
+            val_nosed, _, _, _ = _raw_predict_with_optional_op(model, root_st_t, state.domain_mask)
+            root_stop_val = float(max(-1.0, min(1.0, val_nosed - island_penalty)))
+            if sed_map is not None and hasattr(model, "predict_with_aux"):
+                mcts_wrapper.clear_tree()
+                _, sed_pa, sed_pr, sed_aux = model.predict_with_aux(
+                    root_st_t,
+                    compute_sed=False,
+                    domain_mask=state.domain_mask,
+                    sed_map=sed_map,
+                )
+                root_pol_ov = (sed_pa, sed_pr)
+                raw_sed_op = sed_aux.get("op_probs") if isinstance(sed_aux, dict) else None
+                if raw_sed_op is not None and len(raw_sed_op) == 3:
+                    root_op_ov = (float(raw_sed_op[0]), float(raw_sed_op[1]), float(raw_sed_op[2]))
+
         result, raw_net_val, policy_add, policy_remove = execute_mcts_step(
             state,
             mcts_wrapper,
             raw_predict_fn=model.predict,
             stop_value=root_stop_val,
             raw_model=model,
+            root_policy_override=root_pol_ov,
+            root_op_probs_override=root_op_ov,
         )
 
         connectivity_bonus = 0.0
@@ -898,7 +955,8 @@ def _run_episode_loop(
                 max_k=current_config.action_batch_size,
                 bidirectional_expand=use_v42,
                 remove_min_vol=config.p2_remove_min_vol,
-                expand_target_vol=config.p2_expand_target_vol,
+                expand_target_vol=eff_expand_target,
+                carve_high_vol=eff_carve_high,
             )
             if probe_actions:
                 probes_run += 1
@@ -941,7 +999,8 @@ def _run_episode_loop(
                     probe_tag, _ = select_sed_probe_mode(
                         vol_frac,
                         remove_min_vol=config.p2_remove_min_vol,
-                        expand_target_vol=config.p2_expand_target_vol,
+                        expand_target_vol=eff_expand_target,
+                        carve_high_vol=eff_carve_high,
                     )
                 else:
                     probe_tag = "sed_hybrid_topk" if sed_map is not None else "remove_topk"
@@ -1198,6 +1257,8 @@ def _run_episode_loop(
 
         if cur_phase == Phase.REFINEMENT:
             phase2_steps_run += 1
+            if vol_frac >= config.p2_remove_min_vol:
+                p2_steps_in_band += 1
             p2_add_actions += sum(1 for c, _, _, _ in executed_actions if c == 0)
             p2_rem_actions += sum(1 for c, _, _, _ in executed_actions if c == 1)
 
@@ -1228,7 +1289,7 @@ def _run_episode_loop(
                 state.current_step += 1
                 break
 
-            if p2_no_improve_streak >= config.p2_patience:
+            if p2_no_improve_streak >= eff_p2_patience:
                 end_reason = "REWARD_CONVERGENCE"
                 state.current_step += 1
                 break
@@ -1284,7 +1345,7 @@ def _run_episode_loop(
                 state.is_connected = True
                 state.compliance_history = []
                 mcts_wrapper.reset()
-            elif p1_no_improve >= config.p1_stagnation_patience and state.current_step + 1 >= config.p1_stagnation_patience:
+            elif p1_no_improve >= eff_p1_patience and state.current_step + 1 >= eff_p1_patience:
                 final_score = -1.0
                 end_reason = "PHASE1_STAGNATION"
                 state.current_step += 1

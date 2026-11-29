@@ -399,6 +399,8 @@ class SelfPlayDataset(Dataset):
                 forces=(state[4], state[5], state[6]),
                 domain_mask=domain_mask[0],
             )
+            if phase == "GROWTH":
+                valid_remove = np.zeros_like(valid_remove)
             legal_mask = np.stack([valid_add, valid_remove], axis=0).astype(np.float32)
         else:
             legal_mask = np.ones_like(policy, dtype=np.float32)

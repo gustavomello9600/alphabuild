@@ -145,7 +145,11 @@ class AlphaBuilderInference:
         incompat = self.model.load_state_dict(state_dict, strict=False)
         if incompat.unexpected_keys:
             raise RuntimeError(f"Unexpected checkpoint keys: {incompat.unexpected_keys}")
-        disallowed_missing = [k for k in incompat.missing_keys if not k.startswith("op_head.")]
+        disallowed_missing = [
+            k
+            for k in incompat.missing_keys
+            if not k.startswith(("op_head.", "sed_enc_adapter.", "sed_dec_adapter."))
+        ]
         if disallowed_missing:
             raise RuntimeError(f"Missing checkpoint keys: {disallowed_missing}")
         self.model = self.model.to(self.device)
@@ -276,6 +280,7 @@ class AlphaBuilderInference:
         state: np.ndarray,
         compute_sed: bool = False,
         domain_mask: Optional[np.ndarray] = None,
+        sed_map: Optional[np.ndarray] = None,
     ) -> Tuple[float, np.ndarray, np.ndarray, Dict[str, object]]:
         """Predict (value, policy_add, policy_remove, aux_dict) including factored physics heads."""
         if self.architecture != "phys_uvit" or self.is_npu:
@@ -284,9 +289,24 @@ class AlphaBuilderInference:
 
         tensor, original_shape = self.preprocess(state)
         dm = self._prepare_domain_mask(domain_mask, 1)
+        sed_in: Optional[torch.Tensor] = None
+        if sed_map is not None:
+            sed_log = np.log1p(np.maximum(0.0, np.asarray(sed_map, dtype=np.float32)))
+            max_s = max(float(np.max(sed_log)), 1e-6)
+            sed_norm = (sed_log / max_s).astype(np.float32)
+            gate = np.ones_like(sed_norm, dtype=np.float32)
+            sed_in = (
+                torch.from_numpy(np.ascontiguousarray(np.stack([gate, sed_norm], axis=0)))
+                .unsqueeze(0)
+                .to(self.device)
+            )
         with torch.no_grad():
             pred_policy, pred_value, aux = self.model(
-                tensor, domain_mask=dm, return_aux=True, compute_sed=compute_sed
+                tensor,
+                domain_mask=dm,
+                return_aux=True,
+                compute_sed=compute_sed,
+                sed_input=sed_in,
             )
         self._sync()
 

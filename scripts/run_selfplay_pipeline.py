@@ -68,7 +68,8 @@ def _run_worker_shard(args: argparse.Namespace) -> None:
             record_displacement_map=False,
             record_sed_map=True,
             use_v41_mcts=not args.legacy_mcts,
-            use_v42_mcts=bool(args.v42_mcts and not args.legacy_mcts),
+            use_v42_mcts=bool((args.v42_mcts or args.v43_mcts) and not args.legacy_mcts),
+            use_v43_mcts=bool(args.v43_mcts and not args.legacy_mcts),
             use_best_of_episode_targets=not args.legacy_mcts,
             tier_weights=tier_weights,  # type: ignore[arg-type]
             seed=args.seed * 1000 + i,
@@ -211,6 +212,8 @@ def main() -> None:
     parser.add_argument("--eval-ood", action="store_true", default=True)
     parser.add_argument("--legacy-mcts", action="store_true", default=False, help="Disable v4.1 MCTS-DAG/macro/lifecycle upgrades")
     parser.add_argument("--v42-mcts", action="store_true", default=False, help="Enable Stage 6 v4.2 volume-aware expansion + trust-region upgrades")
+    parser.add_argument("--v43-mcts", action="store_true", default=False, help="Enable Stage 6 v4.3 Phase-1 REM lock, symmetric STOP, SED adapter, and rollback")
+    parser.add_argument("--sed-input-prob", type=float, default=None, help="Probability of feeding log1p(SED) into PhysUViT3D adapters during training")
     parser.add_argument("--lambda-op", type=float, default=0.20)
     parser.add_argument("--max-wall-hours", type=float, default=10.5)
     parser.add_argument("--seed", type=int, default=42)
@@ -259,6 +262,14 @@ def main() -> None:
 
     sp_dbs_window: List[Path] = [Path(p.strip()) for p in args.prior_selfplay_dbs.split(",") if p.strip() and Path(p.strip()).exists()]
     current_ckpt = args.init_checkpoint
+    eff_sed_input_prob = (
+        float(args.sed_input_prob)
+        if args.sed_input_prob is not None
+        else (0.50 if (args.v43_mcts and not args.legacy_mcts) else 0.0)
+    )
+    incumbent_ckpt = current_ckpt
+    incumbent_ood_conn: Optional[int] = None
+    incumbent_combo_score: Optional[float] = None
 
     print("=" * 72)
     print(f"AlphaBuilder Stage 6 Self-Play Orchestrator ({args.mode.upper()})")
@@ -319,6 +330,8 @@ def main() -> None:
             ]
             if args.legacy_mcts:
                 cmd.append("--legacy-mcts")
+            elif args.v43_mcts:
+                cmd.append("--v43-mcts")
             elif args.v42_mcts:
                 cmd.append("--v42-mcts")
             procs.append(subprocess.Popen(cmd, env=env))
@@ -363,6 +376,7 @@ def main() -> None:
             "--lr", str(args.lr),
             "--selfplay-fraction", str(args.selfplay_fraction),
             "--lambda-op", str(0.0 if args.legacy_mcts else args.lambda_op),
+            "--sed-input-prob", str(eff_sed_input_prob),
             "--seed", str(args.seed + gen),
         ])
         if args.split_json is not None:
@@ -373,7 +387,6 @@ def main() -> None:
 
         gen_ckpt = ckpt_dir / f"phys_uvit_selfplay_gen{gen}.pt"
         shutil.copy2(train_out / "best_model.pt", gen_ckpt)
-        current_ckpt = gen_ckpt
         train_hist = json.loads((train_out / "train_metrics.json").read_text(encoding="utf-8"))
 
         # 3. Deterministic Pure-MCTS Evaluation (S1-S6 canonical + extended + G1-G4 OOD)
@@ -409,7 +422,10 @@ def main() -> None:
             if stepped:
                 cmd.append("--p2-stepped-batch")
             if not args.legacy_mcts:
-                cmd.append("--v42-mcts" if args.v42_mcts else "--v41-mcts")
+                if args.v43_mcts:
+                    cmd.append("--v43-mcts")
+                else:
+                    cmd.append("--v42-mcts" if args.v42_mcts else "--v41-mcts")
             return cmd
 
         ext_summary = None
@@ -468,15 +484,78 @@ def main() -> None:
         gen_gpu_h = (gen_sec / 3600.0) * max(1, n_gpus)
         cumulative_gpu_hours += gen_gpu_h
 
+        best_train_rec = (
+            min(train_hist, key=lambda r: float(r.get("combined_val_loss", float("inf"))))
+            if train_hist
+            else None
+        )
+
+        promoted = True
+        rollback_reason: Optional[str] = None
+        if args.v43_mcts and not args.legacy_mcts:
+            ext_sc = ext_summary.get("mean_score") if ext_summary else can_summary.get("mean_score")
+            ext_conn = ext_summary.get("n_connected") if ext_summary else can_summary.get("n_connected")
+            ood_sc = ood_summary.get("mean_score") if ood_summary else None
+            ood_conn = ood_summary.get("n_connected") if ood_summary else None
+            val_wu = (best_train_rec or {}).get("val_warmup") if best_train_rec else None
+            bp_dice = val_wu.get("blueprint_dice") if isinstance(val_wu, dict) else None
+            combo_sc = (
+                0.5 * float(ext_sc) + 0.5 * float(ood_sc)
+                if (ext_sc is not None and ood_sc is not None)
+                else (float(ext_sc) if ext_sc is not None else None)
+            )
+            reasons: List[str] = []
+            min_ood_c = (
+                incumbent_ood_conn
+                if incumbent_ood_conn is not None
+                else (int(ood_summary.get("n_scenarios", 4)) if ood_summary else 0)
+            )
+            if ood_conn is not None and int(ood_conn) < min_ood_c:
+                reasons.append(f"ood_conn={ood_conn}<{min_ood_c}")
+            min_ext_c = int((ext_summary or can_summary).get("n_scenarios", 6))
+            if ext_conn is not None and int(ext_conn) < min_ext_c:
+                reasons.append(f"ext_conn={ext_conn}<{min_ext_c}")
+            if bp_dice is not None and float(bp_dice) < 0.890:
+                reasons.append(f"bp_dice={float(bp_dice):.4f}<0.890")
+            if (
+                combo_sc is not None
+                and incumbent_combo_score is not None
+                and combo_sc < incumbent_combo_score - 0.08
+            ):
+                reasons.append(f"combo={combo_sc:+.4f}<{incumbent_combo_score - 0.08:+.4f}")
+
+            if reasons:
+                promoted = False
+                rollback_reason = "; ".join(reasons)
+                current_ckpt = incumbent_ckpt
+                print(
+                    f"[ROLLBACK GEN {gen}] Rejected promotion ({rollback_reason}); retaining {incumbent_ckpt.name}",
+                    flush=True,
+                )
+            else:
+                promoted = True
+                incumbent_ckpt = gen_ckpt
+                current_ckpt = gen_ckpt
+                if ood_conn is not None:
+                    incumbent_ood_conn = int(ood_conn)
+                if combo_sc is not None:
+                    incumbent_combo_score = float(combo_sc)
+        else:
+            current_ckpt = gen_ckpt
+
         rec = {
             "generation": gen,
             "checkpoint": str(gen_ckpt),
+            "promoted": promoted,
+            "rollback_reason": rollback_reason,
+            "active_checkpoint": str(current_ckpt),
             "tier_weights": list(tw),
             "elapsed_sec": round(gen_sec, 1),
             "gen_gpu_hours": round(gen_gpu_h, 3),
             "cumulative_gpu_hours": round(cumulative_gpu_hours, 3),
             "generation_stats": gen_stats,
             "train_final": train_hist[-1] if train_hist else None,
+            "train_best": best_train_rec,
             "eval_canonical_30x8": can_summary,
             "eval_canonical_extended": ext_summary,
             "eval_ood_g1_g4": ood_summary,

@@ -59,6 +59,7 @@ from .reward import (
     calculate_connectivity_reward,
     calculate_pbrs_potential,
     compute_geodesic_load_distance,
+    compute_geodesic_load_distance_fields,
     get_guidance_alpha,
     reverse_engineer_compliance,
 )
@@ -88,6 +89,7 @@ __all__ = [
     'calculate_displacement_penalty',
     'calculate_pbrs_potential',
     'compute_geodesic_load_distance',
+    'compute_geodesic_load_distance_fields',
     'get_guidance_alpha',
     'reverse_engineer_compliance',
 ]

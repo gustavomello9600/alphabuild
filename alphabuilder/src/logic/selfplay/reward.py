@@ -14,7 +14,7 @@ Reference: Calibrated on v3.3 100-episode Pilot (Nov 2026)
 
 from collections import deque
 import numpy as np
-from typing import Optional, Tuple, Dict, Any
+from typing import Optional, Tuple, Dict, Any, List
 from scipy import ndimage
 
 from ..harvest.generators import get_load_region_bounds
@@ -792,6 +792,40 @@ def compute_geodesic_load_distance(
     return dist
 
 
+def compute_geodesic_load_distance_fields(
+    shape: Tuple[int, int, int],
+    forces: Tuple[np.ndarray, np.ndarray, np.ndarray],
+    domain_mask: Optional[np.ndarray] = None,
+) -> List[np.ndarray]:
+    """
+    Precompute one geodesic/Euclidean distance field per connected load patch
+    so multi-point loads (`two_point_load`) retain shaping gradient toward every
+    remaining disconnected load after the first patch connects.
+    """
+    force_mag = np.abs(forces[0]) + np.abs(forces[1]) + np.abs(forces[2])
+    load_mask = force_mag > 1e-6
+    if not np.any(load_mask):
+        return []
+    labeled_loads, n_patches = ndimage.label(load_mask)
+    if n_patches <= 1:
+        df = compute_geodesic_load_distance(shape, forces, domain_mask=domain_mask)
+        return [df] if df is not None else []
+
+    fields: List[np.ndarray] = []
+    zero_grid = np.zeros(shape, dtype=np.float32)
+    for k in range(1, n_patches + 1):
+        patch_mask = labeled_loads == k
+        f_patch = (
+            np.where(patch_mask, forces[0], zero_grid),
+            np.where(patch_mask, forces[1], zero_grid),
+            np.where(patch_mask, forces[2], zero_grid),
+        )
+        df = compute_geodesic_load_distance(shape, f_patch, domain_mask=domain_mask)
+        if df is not None:
+            fields.append(df)
+    return fields
+
+
 def get_guidance_alpha(
     generation: int = 0,
     decay_generations: int = 5,
@@ -818,12 +852,14 @@ def calculate_pbrs_potential(
     threshold: float = 0.5,
     bidirectional: bool = False,
     dist_field: Optional[np.ndarray] = None,
+    dist_fields: Optional[List[np.ndarray]] = None,
 ) -> Tuple[float, Dict[str, Any]]:
     """
     Compute state potential Phi(s) = w_conn * conn_frac + dist_guidance - island_penalty
     for Potential-Based Reward Shaping (Muller & Kudenko, 2025).
     `dist_guidance` smoothly rewards shortening the geodesic/Euclidean gap from anchored
-    support material to the load front (`dist_field` gives O(1) geodesic obstacle routing).
+    support material to the load front (`dist_fields` averages progress across multi-patch
+    loads so connecting one patch never stalls progress toward remaining load patches).
     """
     _, conn_frac = calculate_connectivity_reward(density, bc_masks, forces, threshold=threshold)
     analysis = analyze_structure_islands(
@@ -852,14 +888,39 @@ def calculate_pbrs_potential(
             load_mask = force_mag > 1e-6
             if sup_lbls and np.any(load_mask):
                 anchored_sup = np.isin(labeled, list(sup_lbls))
-                if dist_field is not None and not bidirectional:
-                    min_dist = float(dist_field[anchored_sup].min())
-                    if np.isfinite(min_dist):
-                        finite_mask = np.isfinite(dist_field)
-                        finite_max = float(np.max(dist_field[finite_mask])) if np.any(finite_mask) else 0.0
-                        diag = float(np.sqrt(sum(s * s for s in density.shape)))
-                        norm_scale = max(diag, finite_max, 1.0)
-                        dist_bonus = float(w_dist * max(0.0, 1.0 - min_dist / norm_scale))
+                eff_fields: Optional[List[np.ndarray]] = None
+                if dist_fields is not None and len(dist_fields) >= 1:
+                    eff_fields = dist_fields
+                elif dist_field is not None:
+                    eff_fields = [dist_field]
+
+                if eff_fields is not None and not bidirectional:
+                    diag = float(np.sqrt(sum(s * s for s in density.shape)))
+                    if len(eff_fields) == 1:
+                        df0 = eff_fields[0]
+                        min_dist = float(df0[anchored_sup].min())
+                        if np.isfinite(min_dist):
+                            finite_mask = np.isfinite(df0)
+                            finite_max = float(np.max(df0[finite_mask])) if np.any(finite_mask) else 0.0
+                            norm_scale = max(diag, finite_max, 1.0)
+                            dist_bonus = float(w_dist * max(0.0, 1.0 - min_dist / norm_scale))
+                    else:
+                        progs: List[float] = []
+                        for df_k in eff_fields:
+                            patch_mask = df_k < 0.5
+                            if np.any(patch_mask) and bool(np.all(anchored_sup[patch_mask])):
+                                progs.append(1.0)
+                            else:
+                                min_d = float(df_k[anchored_sup].min())
+                                if np.isfinite(min_d):
+                                    finite_mask = np.isfinite(df_k)
+                                    finite_max = float(np.max(df_k[finite_mask])) if np.any(finite_mask) else 0.0
+                                    norm_scale = max(diag, finite_max, 1.0)
+                                    progs.append(float(max(0.0, 1.0 - min_d / norm_scale)))
+                                else:
+                                    progs.append(0.0)
+                        if progs:
+                            dist_bonus = float(w_dist * (sum(progs) / float(len(progs))))
                 else:
                     unconn_load = load_mask & (~anchored_sup)
                     target_front = unconn_load
