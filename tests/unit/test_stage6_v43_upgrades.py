@@ -266,3 +266,151 @@ def test_v43_selfplay_dataset_zeroes_growth_remove_mask(tmp_path: Path):
     assert sample["phase"] == "GROWTH"
     assert float(sample["legal_mask"][0].sum().item()) > 0.0
     assert float(sample["legal_mask"][1].sum().item()) == 0.0
+
+
+def test_v43_train_selfplay_step_sed_input_batch_and_epoch_step():
+    """Verify gated SED batch construction matches spatial dims, blocks leakage, and trains cleanly."""
+    torch = pytest.importorskip("torch")
+    from alphabuilder.src.neural.phys_uvit import PhysUViT3D
+    from scripts.train_selfplay_step import _build_sed_input_batch, _run_epoch
+
+    t_sed = torch.rand(3, 1, 16, 12, 8)
+    sed_mask = torch.tensor([1.0, 0.0, 1.0], dtype=torch.float32)
+    sed_in, eff_mask = _build_sed_input_batch(t_sed, sed_mask, sed_input_prob=1.0)
+    assert sed_in.shape == (3, 2, 16, 12, 8)
+    assert torch.all(sed_in[0, 0] == 1.0)
+    assert torch.all(sed_in[2, 0] == 1.0)
+    assert torch.all(sed_in[1, 0] == 0.0)
+    assert torch.all(sed_in[1, 1] == 0.0)
+    assert float(sed_in[0, 1].min().item()) >= 0.0
+    assert float(sed_in[0, 1].max().item()) <= 1.0 + 1e-6
+    assert torch.allclose(eff_mask, torch.zeros(3))
+
+    model = PhysUViT3D(in_channels=7, out_channels=2, feature_size=16, embed_dim=64, transformer_depth=1, num_heads=4)
+    opt = torch.optim.AdamW(model.parameters(), lr=1e-4)
+
+    B, D, H, W = 2, 16, 12, 8
+    state = torch.zeros(B, 7, D, H, W)
+    state[:, 0, 0:4, 4:8, 2:6] = 1.0
+    state[:, 1:4, 0, :, :] = 1.0
+    state[:, 5, 15, 5:7, 3:5] = -1.0
+
+    policy = torch.zeros(B, 2, D, H, W)
+    policy[:, 0, 4, 5, 3] = 1.0
+
+    batch = {
+        "state": state,
+        "domain_mask": torch.ones(B, 1, D, H, W),
+        "policy": policy,
+        "legal_mask": torch.ones(B, 2, D, H, W),
+        "policy_mask": torch.ones(B),
+        "value": torch.tensor([[0.4], [-0.2]]),
+        "blueprint": torch.zeros(B, 1, D, H, W),
+        "blueprint_mask": torch.zeros(B),
+        "log_compliance": torch.tensor([[2.1], [0.0]]),
+        "compliance_mask": torch.tensor([1.0, 0.0]),
+        "conn_target": torch.tensor([[1.0], [0.0]]),
+        "conn_mask": torch.ones(B),
+        "sed_target": torch.rand(B, 1, D, H, W) * 2.0,
+        "sed_mask": torch.tensor([1.0, 0.0]),
+        "op_target": torch.tensor([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]]),
+        "op_mask": torch.ones(B),
+    }
+
+    metrics = _run_epoch(
+        model,
+        [batch],
+        opt,
+        None,
+        torch.device("cpu"),
+        False,
+        False,
+        False,
+        1.0,
+        2.0,
+        0.0,
+        0.35,
+        0.25,
+        0.15,
+        0.20,
+        1.0,
+        "test-sed",
+        sed_input_prob=1.0,
+    )
+    assert np.isfinite(metrics["loss"])
+    assert metrics["sed_loss"] == pytest.approx(0.0)
+    assert model.sed_enc_adapter[-1].weight.grad is not None
+    assert float(model.sed_enc_adapter[-1].weight.grad.abs().sum().item()) > 0.0
+    assert model.sed_dec_adapter[-1].weight.grad is not None
+    assert float(model.sed_dec_adapter[-1].weight.grad.abs().sum().item()) > 0.0
+
+
+def test_v43_run_selfplay_pipeline_reuse_existing_gen_db(tmp_path: Path):
+    """Verify read-only DB count inspection used by --reuse-existing-gen-db (plus CLI bridge when torch exists)."""
+    import sqlite3
+    from alphabuilder.src.logic.selfplay import (
+        GameInfo,
+        initialize_selfplay_db,
+        inspect_selfplay_db_counts,
+        record_fem_probe,
+        record_step,
+        save_game,
+    )
+    from alphabuilder.src.logic.selfplay.runner import EpisodeState
+    from alphabuilder.src.logic.storage import Phase
+
+    assert inspect_selfplay_db_counts(tmp_path / "missing.db") == (0, 0, 0)
+
+    bad_db = tmp_path / "corrupt.db"
+    bad_db.write_bytes(b"not a sqlite file")
+    assert inspect_selfplay_db_counts(bad_db) == (0, 0, 0)
+
+    shape = (8, 6, 4)
+    db_path = tmp_path / "selfplay_gen6.db"
+    initialize_selfplay_db(db_path)
+    mx, my, mz = generate_bc_masks(shape, "FULL_CLAMP")
+    bc = np.stack([mx, my, mz], axis=0)
+    forces = np.zeros((3, *shape), dtype=np.float32)
+    forces[1][7, 2:4, 1:3] = -1.0
+    lcfg = {"x": 7, "y": 3, "z_start": 1, "z_end": 3, "bc_type": "FULL_CLAMP"}
+
+    dens = np.zeros(shape, dtype=np.float32)
+    dens[0:2, 2:4, 1:3] = 1.0
+    sr = type(
+        "SR",
+        (),
+        {"actions": [(0, 2, 2, 1)], "visit_distribution": {(0, 2, 2, 1): 10}, "root_value": 0.0, "num_simulations": 1, "root": None},
+    )()
+    dum = np.ones(shape, dtype=np.float32)
+
+    for gid, n_steps in (("g1", 2), ("g2", 1)):
+        save_game(db_path, GameInfo(gid, "phys_uvit", "v4.3", bc, forces, lcfg, "FULL_CLAMP", shape))
+        for st in range(n_steps):
+            es = EpisodeState(density=dens, bc_masks=bc, forces=forces, load_config=lcfg, current_step=st, phase=Phase.GROWTH, game_id=gid)
+            record_step(db_path, es, sr, 0.0, dum, dum, island_analysis={"n_islands": 1, "loose_voxels": 0, "is_connected": False}, volume_fraction=0.05)
+
+    record_fem_probe(db_path, "g1", 1, "sed", dens, True, 100.0, 0.1, 0.1, 0.5)
+    record_fem_probe(db_path, "g2", 0, "sed", dens, True, 90.0, 0.1, 0.1, 0.6)
+
+    assert inspect_selfplay_db_counts(db_path) == (2, 3, 2)
+
+    # Also verify gracefully handles DBs without fem_probes table
+    conn = sqlite3.connect(db_path)
+    conn.execute("DROP TABLE fem_probes")
+    conn.commit()
+    conn.close()
+    assert inspect_selfplay_db_counts(db_path) == (2, 3, 0)
+
+    try:
+        import torch  # noqa: F401
+    except ImportError:
+        return
+
+    from scripts.run_selfplay_pipeline import _inspect_existing_gen_db, _summarize_generation_stats
+
+    assert _inspect_existing_gen_db(db_path) == (2, 3, 0)
+    empty_stats = _summarize_generation_stats([])
+    assert empty_stats["conn_rate"] == 0.0
+    assert empty_stats["p2_rem_fraction"] == 0.0
+    assert empty_stats["probes_run"] == 0
+    assert empty_stats["probes_adopted"] == 0

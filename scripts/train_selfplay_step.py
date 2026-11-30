@@ -117,6 +117,21 @@ def _normalize_eval_batch(batch: dict) -> dict:
     return batch
 
 
+def _build_sed_input_batch(
+    t_sed: torch.Tensor,
+    sed_mask: torch.Tensor,
+    sed_input_prob: float,
+) -> Tuple[torch.Tensor, torch.Tensor]:
+    """Build gated (B, 2, D, H, W) SED input tensor and anti-leakage sed_mask."""
+    use_sed_in = (sed_mask > 0.5) & (torch.rand_like(sed_mask) < float(sed_input_prob))
+    sed_norm = PhysUViT3D.normalize_sed_log_tensor(t_sed)
+    gate = use_sed_in.to(dtype=sed_norm.dtype).view(t_sed.shape[0], 1, 1, 1, 1).expand_as(sed_norm)
+    sed_in_batch = torch.cat([gate, sed_norm * gate], dim=1)
+    # Prevent target leakage: disable sed_head supervision on samples that receive SED as input
+    eff_sed_mask = sed_mask * (1.0 - use_sed_in.to(dtype=sed_mask.dtype))
+    return sed_in_batch, eff_sed_mask
+
+
 def _run_epoch(
     model: nn.Module,
     loader: DataLoader,
@@ -187,12 +202,7 @@ def _run_epoch(
             sed_in_batch: Optional[torch.Tensor] = None
             eff_sed_mask = sed_mask
             if is_train and sed_input_prob > 0.0:
-                use_sed_in = (sed_mask > 0.5) & (torch.rand_like(sed_mask) < float(sed_input_prob))
-                gate = use_sed_in.to(dtype=state.dtype).view(state.shape[0], 1, 1, 1, 1)
-                sed_norm = PhysUViT3D.normalize_sed_log_tensor(t_sed)
-                sed_in_batch = torch.cat([gate, sed_norm * gate], dim=1)
-                # Prevent target leakage: disable sed_head supervision on samples that receive SED as input
-                eff_sed_mask = sed_mask * (1.0 - use_sed_in.to(dtype=sed_mask.dtype))
+                sed_in_batch, eff_sed_mask = _build_sed_input_batch(t_sed, sed_mask, sed_input_prob)
 
             with torch.amp.autocast("cuda", enabled=use_amp):
                 fwd_kwargs = dict(domain_mask=dm, return_aux=True, compute_sed=want_sed)

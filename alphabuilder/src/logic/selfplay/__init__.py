@@ -27,6 +27,7 @@ from .storage import (
     backpropagate_value_targets,
     record_fem_probe,
     merge_selfplay_dbs,
+    inspect_selfplay_db_counts,
 )
 
 from .reward import (
@@ -85,6 +86,7 @@ __all__ = [
     'backpropagate_value_targets',
     'record_fem_probe',
     'merge_selfplay_dbs',
+    'inspect_selfplay_db_counts',
     'calculate_connectivity_reward',
     'calculate_displacement_penalty',
     'calculate_pbrs_potential',

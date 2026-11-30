@@ -1324,6 +1324,29 @@ def merge_selfplay_dbs(
     return total_games, total_steps, total_probes
 
 
+def inspect_selfplay_db_counts(db_path: Path) -> Tuple[int, int, int]:
+    """Read-only inspect `(n_games, n_steps, n_probes)` in a self-play SQLite DB."""
+    db_p = Path(db_path)
+    if not db_p.exists() or db_p.stat().st_size == 0:
+        return 0, 0, 0
+    conn: Optional[sqlite3.Connection] = None
+    try:
+        conn = sqlite3.connect(f"file:{db_p}?mode=ro", uri=True)
+        cur = conn.cursor()
+        n_games = int(cur.execute("SELECT COUNT(*) FROM games").fetchone()[0])
+        n_steps = int(cur.execute("SELECT COUNT(*) FROM game_steps").fetchone()[0])
+        has_probes = cur.execute(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='fem_probes'"
+        ).fetchone()[0]
+        n_probes = int(cur.execute("SELECT COUNT(*) FROM fem_probes").fetchone()[0]) if has_probes else 0
+        return n_games, n_steps, n_probes
+    except sqlite3.Error:
+        return 0, 0, 0
+    finally:
+        if conn is not None:
+            conn.close()
+
+
 def generate_game_id() -> str:
     """Generate a unique game ID."""
     return str(uuid.uuid4())

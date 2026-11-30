@@ -22,7 +22,7 @@ import shutil
 import subprocess
 import sys
 import time
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import torch
@@ -31,7 +31,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from alphabuilder.src.logic.selfplay import initialize_selfplay_db, merge_selfplay_dbs
+from alphabuilder.src.logic.selfplay import initialize_selfplay_db, inspect_selfplay_db_counts, merge_selfplay_dbs
 from alphabuilder.src.logic.selfplay.runner import EpisodeConfig, run_episode_with_stats
 from alphabuilder.src.logic.selfplay.scenarios_stage6 import (
     adjust_tier_weights,
@@ -93,9 +93,21 @@ def _run_worker_shard(args: argparse.Namespace) -> None:
     args.shard_stats.write_text(json.dumps(stats_list, indent=2), encoding="utf-8")
 
 
+def _inspect_existing_gen_db(gen_db: Path) -> Tuple[int, int, int]:
+    """Read-only inspect `(n_games, n_steps, n_probes)` in an existing generation DB."""
+    return inspect_selfplay_db_counts(gen_db)
+
+
 def _summarize_generation_stats(stats_list: List[Dict[str, Any]]) -> Dict[str, Any]:
     if not stats_list:
-        return {"episodes": 0, "tier_conn_rates": {}}
+        return {
+            "episodes": 0,
+            "conn_rate": 0.0,
+            "tier_conn_rates": {},
+            "p2_rem_fraction": 0.0,
+            "probes_run": 0,
+            "probes_adopted": 0,
+        }
     by_tier: Dict[int, List[bool]] = {}
     scores: List[float] = []
     comps: List[float] = []
@@ -215,6 +227,7 @@ def main() -> None:
     parser.add_argument("--v43-mcts", action="store_true", default=False, help="Enable Stage 6 v4.3 Phase-1 REM lock, symmetric STOP, SED adapter, and rollback")
     parser.add_argument("--sed-input-prob", type=float, default=None, help="Probability of feeding log1p(SED) into PhysUViT3D adapters during training")
     parser.add_argument("--lambda-op", type=float, default=0.20)
+    parser.add_argument("--reuse-existing-gen-db", action="store_true", default=False, help="Reuse existing selfplay_gen{N}.db if it already contains >= episodes_per_gen games")
     parser.add_argument("--max-wall-hours", type=float, default=10.5)
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
@@ -290,71 +303,85 @@ def main() -> None:
         tw_str = ",".join(f"{w:.4f}" for w in tw)
         print(f"\n{'#'*72}\n# GENERATION {gen}/{end_gen} | Tier weights (T0..T3): {tw_str}\n{'#'*72}", flush=True)
 
-        # 1. Parallel Episode Generation across available GPUs
+        # 1. Parallel Episode Generation across available GPUs (or reuse completed Gen DB on resume)
         gen_db = args.work_dir / f"selfplay_gen{gen}.db"
         shard_dir = args.work_dir / f"shards_gen{gen}"
-        shard_dir.mkdir(parents=True, exist_ok=True)
-        procs = []
-        shard_dbs: List[Path] = []
-        shard_stats_paths: List[Path] = []
-
-        per_worker = eps_per_gen // n_workers
-        rem = eps_per_gen % n_workers
-        for r in range(n_workers):
-            cnt = per_worker + (1 if r < rem else 0)
-            if cnt == 0:
-                continue
-            sdb = shard_dir / f"shard_{r}.db"
-            sst = shard_dir / f"stats_{r}.json"
-            shard_dbs.append(sdb)
-            shard_stats_paths.append(sst)
-            env = os.environ.copy()
-            if n_gpus > 0:
-                env["CUDA_VISIBLE_DEVICES"] = str(r)
-            cmd = [
-                sys.executable,
-                __file__,
-                "--_worker-shard",
-                "--shard-db", str(sdb),
-                "--shard-stats", str(sst),
-                "--checkpoint", str(current_ckpt),
-                "--generation", str(gen),
-                "--episodes", str(cnt),
-                "--tier-weights", tw_str,
-                "--num-simulations", str(num_sims),
-                "--max-phase1-steps", str(args.max_phase1_steps),
-                "--max-phase2-steps", str(max_p2),
-                "--fem-backend", args.fem_backend,
-                "--device", "cuda" if n_gpus > 0 else eval_dev,
-                "--seed", str(args.seed + gen * 100 + r),
-            ]
-            if args.legacy_mcts:
-                cmd.append("--legacy-mcts")
-            elif args.v43_mcts:
-                cmd.append("--v43-mcts")
-            elif args.v42_mcts:
-                cmd.append("--v42-mcts")
-            procs.append(subprocess.Popen(cmd, env=env))
-
-        for p in procs:
-            rc = p.wait()
-            if rc != 0:
-                raise RuntimeError(f"Generation {gen} worker shard exited with code {rc}")
-
-        if gen_db.exists():
-            gen_db.unlink()
-        n_g, n_s, n_p = merge_selfplay_dbs(shard_dbs, gen_db)
         all_ep_stats: List[Dict[str, Any]] = []
-        for sst in shard_stats_paths:
-            if sst.exists():
-                all_ep_stats.extend(json.loads(sst.read_text(encoding="utf-8")))
+        reused_existing = False
+
+        if args.reuse_existing_gen_db and gen_db.exists():
+            n_g, n_s, n_p = _inspect_existing_gen_db(gen_db)
+            if n_g >= eps_per_gen:
+                reused_existing = True
+                if shard_dir.exists():
+                    for sst in sorted(shard_dir.glob("stats_*.json")):
+                        all_ep_stats.extend(json.loads(sst.read_text(encoding="utf-8")))
+
+        if not reused_existing:
+            shard_dir.mkdir(parents=True, exist_ok=True)
+            procs = []
+            shard_dbs: List[Path] = []
+            shard_stats_paths: List[Path] = []
+
+            per_worker = eps_per_gen // n_workers
+            rem = eps_per_gen % n_workers
+            for r in range(n_workers):
+                cnt = per_worker + (1 if r < rem else 0)
+                if cnt == 0:
+                    continue
+                sdb = shard_dir / f"shard_{r}.db"
+                sst = shard_dir / f"stats_{r}.json"
+                shard_dbs.append(sdb)
+                shard_stats_paths.append(sst)
+                env = os.environ.copy()
+                if n_gpus > 0:
+                    env["CUDA_VISIBLE_DEVICES"] = str(r)
+                cmd = [
+                    sys.executable,
+                    __file__,
+                    "--_worker-shard",
+                    "--shard-db", str(sdb),
+                    "--shard-stats", str(sst),
+                    "--checkpoint", str(current_ckpt),
+                    "--generation", str(gen),
+                    "--episodes", str(cnt),
+                    "--tier-weights", tw_str,
+                    "--num-simulations", str(num_sims),
+                    "--max-phase1-steps", str(args.max_phase1_steps),
+                    "--max-phase2-steps", str(max_p2),
+                    "--fem-backend", args.fem_backend,
+                    "--device", "cuda" if n_gpus > 0 else eval_dev,
+                    "--seed", str(args.seed + gen * 100 + r),
+                ]
+                if args.legacy_mcts:
+                    cmd.append("--legacy-mcts")
+                elif args.v43_mcts:
+                    cmd.append("--v43-mcts")
+                elif args.v42_mcts:
+                    cmd.append("--v42-mcts")
+                procs.append(subprocess.Popen(cmd, env=env))
+
+            for p in procs:
+                rc = p.wait()
+                if rc != 0:
+                    raise RuntimeError(f"Generation {gen} worker shard exited with code {rc}")
+
+            if gen_db.exists():
+                gen_db.unlink()
+            n_g, n_s, n_p = merge_selfplay_dbs(shard_dbs, gen_db)
+            for sst in shard_stats_paths:
+                if sst.exists():
+                    all_ep_stats.extend(json.loads(sst.read_text(encoding="utf-8")))
+
         gen_stats = _summarize_generation_stats(all_ep_stats)
         prev_tier_rates = {int(k): float(v) for k, v in gen_stats.get("tier_conn_rates", {}).items()}
-        sp_dbs_window.append(gen_db)
+        if gen_db not in sp_dbs_window:
+            sp_dbs_window.append(gen_db)
         recent_dbs = sp_dbs_window[-5:]  # Sliding window of last 5 generations
 
+        action_lbl = "Reused" if reused_existing else "Merged"
         print(
-            f"[GEN {gen}] Merged {n_g} games, {n_s} steps, {n_p} fem_probes | "
+            f"[GEN {gen}] {action_lbl} {n_g} games, {n_s} steps, {n_p} fem_probes | "
             f"conn={gen_stats['conn_rate']:.1%} REM={gen_stats['p2_rem_fraction']:.1%} "
             f"probes_adopted={gen_stats['probes_adopted']}/{gen_stats['probes_run']}",
             flush=True,
