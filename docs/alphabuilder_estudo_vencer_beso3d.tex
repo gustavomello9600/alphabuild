@@ -1,0 +1,423 @@
+% Classic, restrained black-and-white LaTeX preamble for continuous technical study notes.
+% Copy and adapt metadata, language (babel), graphicspath, and bibliography path as needed.
+
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{fontspec}
+\usepackage[brazilian]{babel}
+\usepackage[top=2.4cm,bottom=2.4cm,left=2.3cm,right=2.3cm,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{placeins}
+\usepackage{mathtools}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[most]{tcolorbox}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[plainpages=false,pdfpagelabels=true]{hyperref}
+
+% Subtle dark links that preserve classic monochrome print clarity
+\hypersetup{
+  colorlinks=true,
+  linkcolor=black!80!blue,
+  citecolor=black!75,
+  urlcolor=black!80!blue,
+  pdftitle={Diagnostico Causal e Tese de Superacao do BESO 3D (AlphaBuilder v4.4)},
+  pdfauthor={Projeto AlphaBuilder (TCC Engenharia Civil)}
+}
+
+% Sober running headers (always place \sectionmark{Short Title} after each major \section)
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\sectionmark}[1]{\markboth{#1}{}}
+\fancyhead[L]{\footnotesize\color{black!60}\textit{AlphaBuilder — Superação do BESO 3D}}
+\fancyhead[R]{\footnotesize\color{black!75}\nouppercase{\leftmark}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+
+% Left-aligned black headings prevent stretched whitespace around long \texttt{} identifiers
+\titleformat{\section}
+  {\normalfont\Large\bfseries\raggedright}
+  {\thesection}{0.65em}{}
+\titlespacing*{\section}{0pt}{16pt}{6pt}
+
+\titleformat{\subsection}
+  {\normalfont\large\bfseries\raggedright}
+  {\thesubsection}{0.6em}{}
+\titlespacing*{\subsection}{0pt}{12pt}{4pt}
+
+\titleformat{\subsubsection}
+  {\normalfont\normalsize\bfseries\raggedright}
+  {\thesubsubsection}{0.55em}{}
+\titlespacing*{\subsubsection}{0pt}{9pt}{3pt}
+
+% Single discreet monochrome note style (white background, thin gray left bar — no colored boxes)
+\newtcolorbox{notaclas}{
+  enhanced,
+  colback=white,
+  colframe=white,
+  frame hidden,
+  borderline west={1.2pt}{0pt}{black!35},
+  left=10pt,
+  right=4pt,
+  top=2pt,
+  bottom=2pt,
+  before skip=8pt,
+  after skip=8pt
+}
+
+% Reusable monochrome/graphite TikZ node and arrow styles
+\tikzset{
+  studybox/.style={
+    rectangle,rounded corners=3pt,draw=black!80,fill=black!4,thick,
+    minimum height=1.1cm,align=center,font=\small,inner sep=6pt
+  },
+  studyterm/.style={
+    rectangle,rounded corners=3pt,draw=black!85,fill=black!8,thick,
+    minimum height=1.1cm,align=center,font=\small,inner sep=6pt
+  },
+  studyarr/.style={-{Stealth[length=2.3mm]},thick,black!80}
+}
+
+\graphicspath{{figures/}}
+\linespread{1.06}
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{0pt}
+\setcounter{tocdepth}{2}
+\emergencystretch=2.2em
+\raggedbottom
+
+\begin{document}
+
+{\raggedright
+{\LARGE\bfseries Diagnóstico Causal e Tese de Superação do \texttt{BESO 3D}: Análise Mecanística do Platô \texttt{v4.1--v4.3}, Prova Construtiva em \texttt{DOLFINx} e Arquitetura \texttt{v4.4/v5.0}\par}
+\vspace{0.35em}
+{\normalsize Estudo técnico de diagnóstico empírico, auditoria de otimalidade discreta, padrão permanente de visualização ortográfica em 3 vistas e proposta arquitetural para aprovação\par}
+\vspace{0.35em}
+{\small\color{black!70} Repositório: \texttt{alphabuilder} \quad|\quad Solver: \texttt{DOLFINx 0.10.0} / \texttt{fast\_amg} \quad|\quad Rede: \texttt{Phys-UViT 3D} (\texttt{4,91M}) \quad|\quad 2026-12-01\par}
+}
+\vspace{0.5em}
+\hrule height 0.5pt
+\vspace{0.6em}
+\tableofcontents
+\vspace{0.8em}
+\hrule height 0.4pt
+\vspace{0.8em}
+
+\begin{notaclas}
+\textbf{Separação explícita entre medições empíricas e projeções modeladas:} Todos os resultados atribuídos a \texttt{Stage 5C} (\texttt{Gen 0}), \texttt{v4.1}, \texttt{v4.2} (\texttt{Smoke Gen 1--2}, \texttt{Gate 0C}, \texttt{Full Gen 3--7}), \texttt{v4.3 SED} (\texttt{Gate 0D} e \texttt{Gen 6--8} completas, com encerramento limpo pelo \texttt{WALL GUARD} antes da \texttt{Gen 9}), \texttt{SIMP}, \texttt{BESO 3D} e à prova construtiva em \texttt{DOLFINx 0.10.0} (\texttt{10/10} cenários em \texttt{data/analysis/beso\_optimality\_gap\_audit.json}) são medições empíricas diretas registradas nos bancos SQLite e solucionadores do projeto. As metas e faixas marcadas com asterisco~(*) para \texttt{v4.4 Gate A*}, \texttt{v4.4 Gate B*} e o orçamento de $\approx 26$ chamadas FEM constituem projeções de engenharia condicionadas à confirmação local pré-GPU no \texttt{Gate A}.
+\end{notaclas}
+
+% ==============================================================================
+\section{\texorpdfstring{Parte I — Diagnóstico Causal do Platô (\texttt{v4.1} $\to$ \texttt{v4.2} $\to$ \texttt{v4.3}) Frente ao \texttt{BESO 3D}}{Parte I — Diagnóstico Causal do Platô Frente ao BESO 3D}}
+\sectionmark{Parte I — Diagnóstico Causal do Platô}
+% ==============================================================================
+
+\subsection{Trajetória Empírica Global e Estagnação em Banda de Viga Maciça}
+
+Ao longo de três gerações do pipeline de auto-jogo (\emph{self-play} inspirado no paradigma \emph{AlphaZero} \citep{silver2017mastering,silver2018general,alphabuilder2025repo}) acoplado à arquitetura tridimensional \texttt{Phys-UViT 3D} \citep{hatamizadeh2022swin,monai2025swinunetr} ($4{.}913{.}838$ parâmetros base na revisão \texttt{v4.2}), o sistema deixou um regime inicial hiper-esbelto ou desconexo (\texttt{Stage 5C Gen 0} com escore $+0{,}0762$ e \texttt{v4.1 Gen 5} com $+0{,}0107$ a $V = 3{,}84\%$) para consolidar vigas contínuas e conectadas em torno de $V \approx 10{,}6\%$--$14{,}0\%$ e escore composto $R \in [+0{,}385,\; +0{,}457]$. Entretanto, após alcançar $+0{,}4381$ na \texttt{v4.2 Full Gen 7}, três gerações completas de treinamento com injeção de mapas de densidade de energia de deformação (\texttt{v4.3 SED Gen 6--8}, totalizando $39{,}91\,\text{GPU-h}$) recuperaram integralmente a conectividade fora da distribuição (\texttt{OOD 4/4}), mas permaneceram estritamente confinadas na mesma faixa de equilíbrio ($+0{,}4240$ a $+0{,}4568$). A Tabela~\ref{tab:campanha_global} resume todas as marcas empíricas acumuladas frente às referências clássicas.
+
+\begin{table}[ht]
+\centering
+\caption{Evolução empírica completa (\texttt{Stage 5C}, \texttt{v4.1}, \texttt{v4.2} e \texttt{v4.3 SED}) contrastada aos baselines clássicos (\texttt{SIMP}, \texttt{BESO 3D}) e à prova construtiva \texttt{Super-BESO} em \texttt{DOLFINx}.}
+\label{tab:campanha_global}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcrrrrr>{\raggedright\arraybackslash}p{5.2cm}@{}}
+\toprule
+Etapa / Checkpoint & Canônico \texttt{S1--S6} ($R$) & \texttt{OOD G1--G4} ($R$) & $\bar{V}$ Canônico (\%) & $\bar{C}$ Canônico [J] & Fração Oca \texttt{hol} (\%) & Conectividade \texttt{OOD} & Diagnóstico Mecânico Central \\
+\midrule
+\texttt{Stage 5C} (\texttt{Gen 0}) & $+0{,}0762$ & --- & $7{,}67$ & $23{.}645{,}8$ & --- & --- & Fios esbeltos de Fase 1; baixa rigidez global \\
+\texttt{v4.1 Gen 5} ($30\times 8$) & $+0{,}0107$ & $+0{,}0914$ & $3{,}84$ & $59{.}033{,}1$ & $1{,}5$ & --- & Banda volumétrica subdimensionada ($V < 4\%$) \\
+\texttt{v4.2 Smoke Gen 2} & $+0{,}3846$ & $+0{,}2196$ & $8{,}13$ & $3{.}316{,}9$ & $13{,}3$ & --- & Redução inicial de $C$ por alargamento de banda \\
+\texttt{Gate 0C} (\texttt{Gen 2 + 10,5\%}) & $+0{,}3882$ & --- & $10{,}42$ & $1{.}880{,}1$ & $5{,}9$ & --- & Ganho imediato de $1{,}76\times$ em rigidez sem retreino \\
+\texttt{v4.2 Full Gen 5} & $+0{,}3779$ & \textbf{$+0{,}3687$} & $10{,}65$ & $3{.}389{,}9$ & $4{,}5$ & $4/4$ & Melhor marca \texttt{OOD} em \texttt{v4.2}; pico \texttt{G1} ($+0{,}5310$) e \texttt{G2} ($+0{,}5609$) \\
+\texttt{v4.2 Full Gen 7} & \textbf{$+0{,}4381$} & $-0{,}1010$ & $10{,}60$ & $1{.}568{,}6$ & $7{,}7$ & $3/4$ & Colapso \texttt{G2} Fase 1 ($-1{,}0000$); \texttt{S1/S2/S4/S5} maciços ($\le 1\%$) \\
+\texttt{v4.3 Gate 0D} (\texttt{SED}, 0 retreino) & $+0{,}4358$ & $+0{,}3618$ & $12{,}80$ & $945{,}8$ & $1{,}0$ & \textbf{$4/4$} & Restaura conectividade \texttt{4/4 OOD}; cai \texttt{hol} em \texttt{S1--S6} \\
+\texttt{v4.3 SED Gen 6} & $+0{,}4450$ & $+0{,}3458$ & $14{,}01$ & $816{,}1$ & $0{,}3$ & \textbf{$4/4$} & Maior volume ($14{,}01\%$) reduz $C$, mas \texttt{S1--S5} fecham $0\%$ ocos \\
+\texttt{v4.3 SED Gen 7} & $+0{,}4240$ & $+0{,}3588$ & $12{,}17$ & $1{.}097{,}9$ & $0{,}3$ & \textbf{$4/4$} & \texttt{S1--S5} em $0{,}0\%$ ocos; \texttt{G3} trava com $+0{,}077$ em 21 passos P2 \\
+\texttt{v4.3 SED Gen 8} (\texttt{WALL GUARD}) & \textbf{$+0{,}4568$} & \textbf{$+0{,}3729$} & $11{,}67$ & $964{,}1$ & $1{,}5$ & \textbf{$4/4$} & $\log_{10}C\;\text{MAE}=0{,}0911$, $I_y=0{,}0863$; encerrou limpo pré-Gen 9 ($\approx 5{,}16\,\text{h}$ salvas) \\
+\midrule
+\texttt{SIMP contínuo} (\texttt{S1--S6}) & $+0{,}5092$ & --- & $13{,}51$ & $459{,}7$ & --- & $6/6$ & Contínuo; colapsa para $-0{,}8253$ após limiarização $>0{,}5$ \\
+\texttt{BESO 3D iso-V} & $+0{,}6074$ & $+0{,}5845$ & $13{,}45$ & $241{,}8$ & $54{,}7$ & $6/6$ e $4/4$ & Treliças ocas ($\bar{I}_y = 0{,}3967$ em \texttt{S1--S6}; $0{,}3709$ em \texttt{OOD}) \\
+\texttt{BESO 3D Pareto} & \textbf{$+0{,}6235$} & \textbf{$+0{,}6128$} & $11{,}03$ & $299{,}0$ & \textbf{$60{,}8$} & $6/6$ e $4/4$ & Referência discreta SOTA ($\bar{I}_y = 0{,}3844$ em \texttt{S1--S6}; $0{,}4101$ em \texttt{OOD}) \\
+\texttt{Super-BESO DOLFINx} (Trilhas A/B) & \textbf{$+0{,}6486$} & \textbf{$+0{,}6524$} & $11{,}01$ & $245{,}1$ & $58{,}5$ & $6/6$ e $4/4$ & Prova em malha idêntica ($-15{,}73\%$ globais em $C$ a iso-V) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_beso_atk_01_campaign_plateau_and_reward_kkt.png}
+\caption{Trajetória empírica global (\texttt{Gen 0} a \texttt{v4.3 Gen 8}) e platô em banda de viga maciça (A), projetados sobre as isolinhas exatas de $R_{\text{FEM}}(V, C)$ (B). Avançar ao patamar de $+0{,}62$ a $+0{,}65$ exige um salto transversal entre fronteiras topológicas, reduzindo $C$ de $5\times$ a $6\times$ no mesmo intervalo volumétrico $V \approx 11\%$--$13\%$.}
+\label{fig:plateau_kkt}
+\end{figure}
+
+Como mostra a Figura~\ref{fig:plateau_kkt}B, a incapacidade de romper a faixa de $+0{,}41$ a $+0{,}457$ não decorre de falta de precisão física: na \texttt{v4.3 Gen 8}, a rede atingiu $\log_{10}(C)\;\text{MAE} = 0{,}0911$, \texttt{ValWU Dice} $= 0{,}908$, $95{,}0\%$ de coleta conectada e $4/4$ conectados em \texttt{OOD} ($+0{,}3729$), mas encerrou $6/6$ cenários \texttt{S1--S6 Ext} por \texttt{REWARD\_CONVERGENCE} com média $+0{,}4568$, $I_y = 0{,}0863$ e apenas $1{,}5\%$ de fração oca (\texttt{S1}, \texttt{S2} e \texttt{S4} em $0{,}0\%$). Entre \texttt{v4.2 Gen 7} ($10{,}60\%$, $1{.}568{,}6\,\text{J}$), \texttt{v4.3 Gen 8} ($11{,}67\%$, $964{,}1\,\text{J}$) e \texttt{v4.3 Gen 6} ($14{,}01\%$, $816{,}1\,\text{J}$), o sistema desliza sobre a mesma fronteira empírica de \textbf{vigas espessadas quase maciças} (\texttt{hol} $\le 8\%$), enquanto alcançar $+0{,}62$--$+0{,}65$ requer migrar transversalmente para \textbf{treliças e pórticos ocos} (\texttt{hol} $= 54\%$--$65\%$, $I_y = 0{,}38$--$0{,}48$), com rigidez $5\times$ a $6\times$ maior no mesmo volume.
+
+\subsection{Análise KKT Exata da Recompensa v3.3 e Saturação de Compliance}
+
+Para conectar diretamente o critério variacional da mecânica computacional \citep{bendsoe2003topology,sigmund2013topology} à formulação escalar do ambiente \texttt{AlphaBuilder} (\texttt{alphabuilder/src/logic/selfplay/reward.py}), convém derivar as condições estacionárias exatas de $R_{\text{FEM}}(C, V)$. Em malha conectada ($n_{\text{ilhas}} = 1$) e com deslocamento admissível ($u_{\max} \le 128{.}000{,}0$, sem penalidade de aviso abaixo de $70\%$ do limite \citep{hayashi2020reinforcement}), a recompensa física é a soma de duas parcelas limitadas:
+
+\begin{equation}
+S_C(C) = \operatorname{clip}\!\Bigl(1{,}15 - 0{,}35\,\bigl(\log_{10} C - 1\bigr),\; -0{,}60,\; +0{,}90\Bigr)
+\end{equation}
+\begin{equation}
+S_V(V) = \operatorname{clip}\!\Bigl(2{,}5\,(0{,}10 - V),\; -0{,}60,\; +0{,}30\Bigr)
+\end{equation}
+\begin{equation}
+R_{\text{FEM}}(C, V) = \operatorname{clip}\!\Bigl(S_C(C) + S_V(V),\; -1{,}0,\; +1{,}0\Bigr)
+\end{equation}
+
+Duas consequências analíticas governam qualquer algoritmo de busca ou aprendizado por reforço sobre essa superfície:
+
+\begin{enumerate}
+\item \textbf{Barreira de saturação em $c_{\text{sat}}$:} $S_C(C)$ atinge o teto $+0{,}90$ quando $1{,}15 - 0{,}35(\log_{10} C - 1) = 0{,}90$, isto é, em $\log_{10} C = 12/7$:
+\begin{equation}
+c_{\text{sat}} = 10^{12/7} \approx 51{,}7947\,\text{J}.
+\end{equation}
+Sempre que $C \le c_{\text{sat}}$, reduzir ainda mais a \emph{compliance} produz ganho nulo na recompensa ($\partial R_{\text{FEM}} / \partial C = 0$), ao passo que enxugar massa gera ganho linear $+2{,}5$ por unidade de $\Delta V$. Esse fenômeno manifesta-se na ponte \texttt{G2\_bridge\_mbb}: o \texttt{BESO 3D Pareto} entrega $C = 50{,}2\,\text{J} < c_{\text{sat}}$ a $V = 13{,}23\%$ ($R = +0{,}8192$). Remover massa ociosa até $V = 10{,}53\%$ deixando $C = 51{,}4\,\text{J} < c_{\text{sat}}$ eleva a recompensa para $+0{,}8868$ ($\Delta R = +0{,}0676$).
+
+\item \textbf{Condição ótima de Karush--Kuhn--Tucker (KKT) em regime ativo ($C > c_{\text{sat}}$ e $V \ge 0{,}10$):} escrevendo $\log_{10} C = \ln C / \ln 10$, o fator logarítmico marginal vale $k_c = 0{,}35 / \ln 10 \approx 0{,}152003$. Definindo a elasticidade estrutural local da topologia como $p \equiv -\frac{V}{C}\frac{\partial C}{\partial V} > 0$, a condição de otimalidade marginal $\partial R_{\text{FEM}} / \partial V = 0$ assume a forma exata:
+\begin{equation}
+\frac{\partial R_{\text{FEM}}}{\partial V} = -k_c\,\frac{1}{C}\frac{\partial C}{\partial V} - 2{,}5 = k_c\,\frac{p}{V} - 2{,}5 = 0 \implies V^*(p) = \frac{k_c}{2{,}5}\,p = 0{,}060801\,p.
+\end{equation}
+\end{enumerate}
+
+A relação $V^*(p) = 0{,}060801\,p$ explica matematicamente por que a bacia de viga maciça aprisiona o sistema em volumes altos e escores médios baixos, enquanto uma treliça de banzos bem separados desloca $V^*$ para o corredor ótimo de $10{,}5\%$--$13{,}0\%$ removendo toda a alma de baixa elasticidade $p$.
+
+\subsection{Autópsia Mecanística dos Cinco Gargalos Acoplados}
+
+A auditoria cruzada entre os bancos \texttt{eval\_gen7\_ext.db} e \texttt{eval\_gen5\_ood.db}, os módulos de busca em \texttt{alphabuilder/src/logic/mcts/} e os controladores de execução (\texttt{runner.py}, \texttt{run\_selfplay\_pipeline.py} e \texttt{evaluate\_inference\_scenarios.py}) isola cinco causas acopladas para o bloqueio estrutural.
+
+\subsubsection{Assimetria de Bacia Topológica (\texttt{Bottom-Up} vs. \texttt{Top-Down}) e Desperdício do \texttt{blueprint\_head}}
+O \texttt{BESO 3D} inicia do bloco sólido integral ($V_0 = 100\%$, dispondo de toda a altura útil da viga desde o passo zero) e remove exclusivamente as zonas internas menos solicitadas. Já o controlador do \texttt{AlphaBuilder} obriga a Fase~1 a crescer \textbf{de baixo para cima} (\texttt{Bottom-Up}) um fio esbelto mínimo unindo carga e engaste pelo menor percurso geométrico ($V \approx 2{,}5\%$--$5{,}0\%$, \texttt{hol} $= 0\%$, $I_y \approx 0{,}02$--$0{,}05$). Ironicamente, a própria rede \texttt{Phys-UViT 3D} já calcula em $t = 0$ ($\approx 20\,\text{ms}$ de inferência) a cabeça auxiliar densa \texttt{blueprint\_head} com precisão média de contorno \texttt{ValWU Dice} $= 0{,}9071$ (\texttt{v4.2}) e $0{,}903$ (\texttt{v4.3 Gen 7}), mas essa predição global de banzos e diagonais é inteiramente ignorada como estado inicial do MCTS.
+
+\subsubsection{O Funil da \texttt{Policy Head} (\texttt{100\% $\to$ 10\% $\to$ 1\%}) e Mascaramento de Execução}
+A inspeção visual da lente \texttt{Policy Head} no \texttt{AlphaBuilder Studio} (caso \texttt{v42\_gen6\_prod\_\_S1\_}, passo 76/77, $R = +0{,}3786$, no qual os banzos externos exibem sinal verde de \texttt{ADD} e toda a alma neutra central exibe sinal vermelho intenso de \texttt{REM}) foi quantificada diretamente sobre os registros de \texttt{policy\_remove\_blob}, \texttt{mcts\_visit\_remove\_blob} e \texttt{selected\_actions\_json} nos bancos de avaliação (Figura~\ref{fig:autopsy}A):
+
+\begin{itemize}
+\item Em \texttt{S1}, \texttt{S4} e \texttt{G4}, \textbf{$100{,}0\%$} dos 24 maiores logits da \texttt{policy\_remove} recaem sobre a banda da alma neutra (\texttt{S6} $= 97{,}8\%$, \texttt{G1} $= 99{,}4\%$);
+\item Ao filtrar a seleção na árvore \texttt{MCTS}, a participação de visitas ao canal \texttt{REM} cai para apenas \textbf{$9{,}7\%$ em \texttt{S1}} ($11{,}2\%$ em \texttt{S4}, $8{,}7\%$ em \texttt{G1}, $9{,}0\%$ em \texttt{G4});
+\item Na execução efetiva na Fase~2, a fração de ações \texttt{REM} colapsa para \textbf{$1{,}1\%$ em \texttt{S1}} ($12$ remoções frente a $1{.}092$ adições), $5{,}0\%$ em \texttt{S4} e \textbf{$0{,}0\%$ em \texttt{G1} e \texttt{G4}}. No total canônico \texttt{S1--S6} de \texttt{v4.2 Gen 7}, somaram-se $8{.}524$ adições contra apenas $1{.}660$ remoções ($16{,}3\%$, concentradas em \texttt{S3} e \texttt{S6}).
+\end{itemize}
+
+Quatro travas algorítmicas produzem esse estrangulamento: (a)~\textbf{\texttt{surface\_only\_remove=True}} (\texttt{legal\_moves.py} e \texttt{engine.py}) aplica erosão 6-conectada que proíbe \textbf{$13{,}8\%$ a $21{,}9\%$ dos voxels sólidos internos} ($z = 1..6$ e miolo \texttt{XY}) de serem removidos diretamente --- após quatro gerações de auto-jogo treinando \texttt{policy\_remove} contra visitas já mascaradas na superfície \citep{huang2022closer}, a massa \emph{softmax} residual no interior erodido reduziu-se para $0{,}20\%$--$2{,}19\%$; (b)~\textbf{expansão \texttt{ADD}-viesada} em \texttt{expand\_macro} (\texttt{node.py}), restringindo \texttt{SWAP} a $K//2$ e impondo limiar volumétrico mínimo para \texttt{REM} puro; (c)~\textbf{contração do lote} \texttt{p2\_batch\_schedule = [48, 32, 16, 8, 4]} acima de $V = 12{,}5\%$, limitando cada passo \texttt{SWAP} a $\le 2$--$4$ voxels removidos num volume de $16{.}384$ elementos; e (d)~\textbf{término precoce} por \texttt{MCTS\_STOP} ($23$--$32$ passos em \texttt{S1/S2/S4/S5}) e \texttt{REWARD\_CONVERGENCE} ($12/16$ passos em \texttt{S3}).
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_beso_atk_02_why_current_fails_autopsy.png}
+\caption{Autópsia mecanística em três dimensões: funil de atenuação entre proposta da \texttt{Policy Head}, visitas \texttt{MCTS} e execução real \texttt{REM} (A); déficit de $4\times$ a $8\times$ em inércia flexional $I_y$ nas vigas longas (B); e assimetria estrutural acumulada entre ações \texttt{ADD} e \texttt{REM} na Fase~2 (C).}
+\label{fig:autopsy}
+\end{figure}
+
+\subsubsection{Defeitos Específicos na Transição \texttt{v4.3 SED}}
+Embora a \texttt{v4.3} tenha zerado os colapsos \texttt{OOD} ($4/4$ conectados e resgate de \texttt{G2} para $+0{,}523$ na \texttt{Gen 7} e $+0{,}434$ na \texttt{Gen 8}) e elevado \texttt{ExtScore} para $+0{,}4568$ na \texttt{Gen 8} ($\log_{10}C\;\text{MAE} = 0{,}0911$, \texttt{Dice} $= 0{,}908$), a fração oca média canônica caiu de $7{,}7\%$ (\texttt{v4.2 Gen 7}) para \textbf{$0{,}3\%$--$1{,}5\%$ (\texttt{v4.3 Gen 6--8})}, regredindo \texttt{S3} de $23{,}0\%$ para $0{,}0\%$--$4{,}0\%$ e zerando \texttt{S1/S2/S4} em $0{,}0\%$. Ao atingir $10{,}55\,\text{h} \ge 10{,}54\,\text{h}$, o \texttt{WALL GUARD} interrompeu o ciclo antes da \texttt{Gen 9} ($\approx 5{,}16\,\text{h}$ preservadas). Os principais fatores no código-fonte são: (i)~\textbf{chamada incondicional de \texttt{mcts.clear\_tree()}} em 100\% dos passos de Fase~2 quando \texttt{sed\_input} está ativo (\texttt{runner.py} linha~853; \texttt{evaluate\_inference\_scenarios.py} linha~1052), eliminando qualquer reaproveitamento de árvore entre passos; (ii)~\textbf{condicionamento \texttt{sed\_map} apenas na raiz ($d=0$)}, deixando nós filhos $d \ge 1$ desalinhados; (iii)~\textbf{inércia do buffer de repetição} (\texttt{sp\_dbs\_window[-5:]} em \texttt{run\_selfplay\_pipeline.py}), mantendo $60\%$--$75\%$ de exemplos sólidos de \texttt{v4.2} nos retreinos iniciais; e (iv)~\textbf{\texttt{PHASE1\_V43\_CONFIG}} (\texttt{engine.py} linha~143) herdando \texttt{bidirectional\_p1=False}.
+
+\subsubsection{Miopia Temporal da \texttt{Value Head} e Rigidez da \texttt{Trust Region}}
+Abrir uma janela central numa viga maciça é uma transição não convexa: nos primeiros $2$ a $4$ passos intermediários, o corte pode elevar momentaneamente $C$ antes que a redistribuição de caminhos estabilize os banzos. Como a \texttt{Value Head} atual não observou tais transições no buffer e o guarda \texttt{is\_trust\_region\_accepted} (\texttt{p2\_control.py}) rejeita qualquer passo com queda $>0{,}08$ ou razão $C_{\text{cand}}/C_{\text{cur}} > 1{,}80$ (encerrando após 3 rejeições, observado em \texttt{S6} na \texttt{v4.3 Gen 7}), o controlador aborta precisamente no limiar de perfuração.
+
+\subsubsection{Síntese Causal}
+A estagnação em $R \approx +0{,}44$ não advém de limitação expressiva da rede neural, mas do acoplamento entre inicialização \texttt{Bottom-Up}, bloqueio interno \texttt{surface\_only\_remove=True}, contração de lote $[48 \to 4]$, limpeza de árvore a cada passo em \texttt{v4.3} e rejeição de transições não convexas.
+
+\FloatBarrier
+% ==============================================================================
+\section{\texorpdfstring{Parte II — Auditoria do \texttt{BESO 3D} e Prova Construtiva de Existência em \texttt{DOLFINx}}{Parte II — Auditoria do BESO 3D e Prova Construtiva em DOLFINx}}
+\sectionmark{Parte II — Prova Construtiva em DOLFINx}
+% ==============================================================================
+
+\subsection{Formulação Soft-Kill do \texttt{BESO 3D} e Vulnerabilidades Exploráveis}
+
+O método \emph{Bi-directional Evolutionary Structural Optimization} (\texttt{BESO 3D}) convergente \citep{huang2007convergent,huang2010evolutionary}, implementado em \texttt{alphabuilder/src/logic/benchmarks/beso3d.py} sobre \texttt{fast\_amg} com paridade validada frente ao \texttt{DOLFINx 0.10.0} \citep{baratta2023dolfinx,jia2024fenitop} (erro relativo $< 2 \times 10^{-8}$ em \texttt{S1} e \texttt{G2}), parte do domínio totalmente sólido ($V_0 = 100\%$). Em cada iteração $k$, resolve $\mathbf{K}\mathbf{u} = \mathbf{f}$, calcula a densidade de energia de deformação elementar ($\alpha_e^{(0)} = \tfrac{1}{2}\mathbf{u}_e^T\mathbf{K}_e\mathbf{u}_e$), suaviza por filtro nodal espacial de raio $r_{\min} = 2{,}0$ voxels seguido de média temporal com o passo $k-1$, reduz a meta volumétrica por passo evolutivo $\mathrm{ER} = 0{,}03 \to 0{,}02$ com reinserção limitada a $\mathrm{AR}_{\max} = 0{,}02$, protege o halo das condições de contorno (\texttt{protect\_cg1\_halo=True}) e poda componentes desconexos.
+
+Em linguagem de otimização combinatória e aprendizado por reforço \citep{sigmund2022benchmarking,woldseth2022use}, o \texttt{BESO 3D} comporta-se como uma busca local gulosa partindo da bacia superior ($V = 100\%$) sob um operador de regularização espacial rígido. A auditoria direta de suas malhas Pareto finais em \texttt{DOLFINx 0.10.0} (\texttt{scripts/audit\_beso\_optimality\_gap.py}) revelou \textbf{quatro vulnerabilidades quantificáveis}:
+
+\begin{enumerate}
+\item \textbf{Massa morta aprisionada por $r_{\min} = 2{,}0$:} o filtro nodal difunde a energia elevada de banzos delgados sobre $2{,}0$ camadas vizinhas, mascarando material que quase não participa da rigidez. Avaliando a \texttt{SED} exata não filtrada na solução final do \texttt{BESO 3D Pareto} (Figura~\ref{fig:beso_gap}A), \textbf{$18{,}7\%$ de todos os voxels sólidos} nos 10 cenários estão abaixo de $0{,}10\,\bar{u}$ ($\bar{u}$ sendo a energia média nos elementos sólidos) e \textbf{$25{,}0\%$ estão abaixo de $0{,}25\,\bar{u}$} (alcançando $30{,}6\%$ em \texttt{S2} e $30{,}7\%$ em \texttt{G2}).
+\item \textbf{Incapacidade de realocação não local (\texttt{SWAP}):} em regime estacionário, o limite $\mathrm{AR}_{\max} = 0{,}02$ e o limiar filtrado único impedem transferir massa ociosa de um nó sub-solicitado diretamente para afinar banzos externos ou refinar nós tracionados distantes.
+\item \textbf{Cegueira ao equilíbrio KKT e à saturação $c_{\text{sat}}$:} o \texttt{BESO 3D} minimiza $C$ para metas discretas de volume ditadas por \texttt{ER}, desconectado de $V^*(p) = 0{,}060801\,p$ e do teto $c_{\text{sat}} = 51{,}79\,\text{J}$.
+\item \textbf{Elevado custo computacional de partida fria:} requer em média \textbf{$97{,}8$ resoluções FEM completas} por geometria ($83$ em \texttt{G3} até $115$ em \texttt{S6}).
+\end{enumerate}
+
+\subsection{Prova Construtiva de Existência em \texttt{DOLFINx 0.10.0} (10/10 Cenários)}
+
+Para demonstrar de forma construtiva e reproduzível se a malha discreta binária ($64 \times 32 \times 8$ em \texttt{S1--S6}, \texttt{G1--G3} e $48 \times 24 \times 12$ em \texttt{G4}) admite topologias estritamente superiores ao \texttt{BESO 3D Pareto} em \emph{ambas} as métricas --- mantendo integralmente conectividade de $1$ única ilha e avaliação idêntica no \texttt{DOLFINx 0.10.0} --- foram executadas duas trilhas no script auditável \texttt{scripts/audit\_beso\_optimality\_gap.py}:
+
+\begin{itemize}
+\item \textbf{Trilha A (\texttt{Iso-V SWAP}):} parte do sólido \texttt{BESO 3D Pareto} mantendo rigorosamente $V \le V_{\text{BESO}}$, realizando apenas transferências de massa guiadas pelo campo exato de \texttt{SED} não filtrado e verificadas por BFS (1 ilha) e \texttt{DOLFINx} até estrita redução de \emph{compliance}.
+\item \textbf{Trilha B (\texttt{Direct-R KKT}):} aplica trocas iso-volumétricas associadas a remoção KKT orientada por $\partial R/\partial V > 0$ e $c_{\text{sat}} = 51{,}79\,\text{J}$, aceitando somente estados de 1 ilha com ganho estrito em $R_{\text{FEM}}$.
+\end{itemize}
+
+\begin{table}[ht]
+\centering
+\caption{Prova construtiva em \texttt{DOLFINx 0.10.0} nos dez cenários (\texttt{S1--S6} Canônica e \texttt{G1--G4} \texttt{OOD}): comparação entre \texttt{BESO 3D Pareto}, Trilha A (\texttt{Iso-V}) e Trilha B (\texttt{Direct-R}), todas com conectividade \texttt{1 ilha}.}
+\label{tab:beso_proof}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcrrrrrrr@{}}
+\toprule
+Cenário & Suíte & \texttt{BESO Pareto} ($V\%$ / $C$ [J] / $R$) & Massa Morta ($<0{,}1\bar{u}$ / $<0{,}25\bar{u}$) & Trilha A \texttt{Iso-V}: $C$ [J] ($\Delta C\%$) & Cham. A & Trilha B \texttt{Direct-R}: $V\%$ / $C$ [J] / $R$ ($\Delta R$) & \texttt{hol} / $I_y$ Super & Ilhas \\
+\midrule
+\texttt{S1\_cantilever\_long\_center} & Can. & $12{,}83\%$ / $289{,}6$ / $+0{,}5676$ & $10{,}0\%$ / $15{,}6\%$ & $243{,}1$ (\textbf{$-16{,}1\%$}) & $9$ & $12{,}83\%$ / $243{,}1$ / $+0{,}5943$ (\textbf{$+0{,}0266$}) & $64{,}3\%$ / $0{,}476$ & $1$ \\
+\texttt{S2\_cantilever\_tip\_bottom} & Can. & $13{,}02\%$ / $381{,}1$ / $+0{,}5210$ & $23{,}4\%$ / $30{,}6\%$ & $296{,}2$ (\textbf{$-22{,}3\%$}) & $10$ & $13{,}02\%$ / $296{,}2$ / $+0{,}5593$ (\textbf{$+0{,}0383$}) & $60{,}0\%$ / $0{,}394$ & $1$ \\
+\texttt{S3\_cantilever\_midspan\_top} & Can. & $10{,}85\%$ / $162{,}9$ / $+0{,}7046$ & $12{,}7\%$ / $17{,}8\%$ & $156{,}1$ (\textbf{$-4{,}2\%$}) & $6$ & $10{,}85\%$ / $156{,}1$ / $+0{,}7111$ (\textbf{$+0{,}0065$}) & $53{,}5\%$ / $0{,}385$ & $1$ \\
+\texttt{S4\_rail\_xy\_center} & Can. & $11{,}54\%$ / $471{,}5$ / $+0{,}5259$ & $25{,}2\%$ / $27{,}4\%$ & $332{,}3$ (\textbf{$-29{,}5\%$}) & $8$ & $11{,}39\%$ / $332{,}4$ / $+0{,}5827$ (\textbf{$+0{,}0568$}) & $61{,}7\%$ / $0{,}486$ & $1$ \\
+\texttt{S5\_rail\_xy\_3d\_eccentric} & Can. & $9{,}91\%$ / $364{,}8$ / $+0{,}6056$ & $21{,}2\%$ / $26{,}1\%$ & $321{,}4$ (\textbf{$-11{,}9\%$}) & $7$ & $9{,}91\%$ / $321{,}4$ / $+0{,}6249$ (\textbf{$+0{,}0192$}) & $63{,}1\%$ / $0{,}445$ & $1$ \\
+\texttt{S6\_short\_deep\_clamp} & Can. & $8{,}04\%$ / $124{,}3$ / $+0{,}8160$ & $16{,}3\%$ / $25{,}4\%$ & $121{,}5$ (\textbf{$-2{,}2\%$}) & $8$ & $8{,}04\%$ / $121{,}5$ / $+0{,}8194$ (\textbf{$+0{,}0034$}) & $58{,}2\%$ / $0{,}278$ & $1$ \\
+\midrule
+\texttt{G1\_dual\_pad\_angled} & \texttt{OOD} & $16{,}99\%$ / $203{,}0$ / $+0{,}5176$ & $22{,}3\%$ / $25{,}8\%$ & $167{,}9$ (\textbf{$-17{,}3\%$}) & $6$ & $16{,}75\%$ / $168{,}0$ / $+0{,}5525$ (\textbf{$+0{,}0349$}) & $54{,}7\%$ / $0{,}447$ & $1$ \\
+\texttt{G2\_bridge\_mbb} & \texttt{OOD} & $13{,}23\%$ / $50{,}2$ / $+0{,}8192$ & $22{,}7\%$ / $30{,}7\%$ & $38{,}6$ (\textbf{$-23{,}1\%$}) & $5$ & $10{,}53\%$ / $51{,}4$ / $+0{,}8868$ (\textbf{$+0{,}0676$}) & $56{,}3\%$ / $0{,}493$ & $1$ \\
+\texttt{G3\_keepout\_window} & \texttt{OOD} & $12{,}97\%$ / $601{,}8$ / $+0{,}4529$ & $21{,}2\%$ / $24{,}3\%$ & $418{,}7$ (\textbf{$-30{,}4\%$}) & $7$ & $12{,}97\%$ / $418{,}7$ / $+0{,}5081$ (\textbf{$+0{,}0551$}) & $57{,}7\%$ / $0{,}382$ & $1$ \\
+\texttt{G4\_thick\_3d\_48x24x12} & \texttt{OOD} & $10{,}45\%$ / $231{,}0$ / $+0{,}6616$ & $11{,}8\%$ / $26{,}5\%$ & $230{,}1$ (\textbf{$-0{,}4\%$}) & $8$ & $10{,}45\%$ / $230{,}1$ / $+0{,}6622$ (\textbf{$+0{,}0006$}) & $49{,}1\%$ / $0{,}416$ & $1$ \\
+\midrule
+\textbf{Média Canônica (\texttt{S1--S6})} & \textbf{$6/6$} & $11{,}03\%$ / $299{,}02$ / $+0{,}6235$ & $18{,}1\%$ / $23{,}8\%$ & $245{,}09$ (\textbf{$-14{,}36\%$}) & $8{,}0$ & $11{,}01\%$ / $245{,}10$ / \textbf{$+0{,}6486$} (\textbf{$+0{,}0251$}) & $60{,}1\%$ / $0{,}411$ & $6/6$ \\
+\textbf{Média \texttt{OOD} (\texttt{G1--G4})} & \textbf{$4/4$} & $13{,}41\%$ / $271{,}50$ / $+0{,}6128$ & $19{,}5\%$ / $26{,}8\%$ & $213{,}82$ (\textbf{$-17{,}79\%$}) & $6{,}5$ & $12{,}67\%$ / $217{,}04$ / \textbf{$+0{,}6524$} (\textbf{$+0{,}0396$}) & $54{,}5\%$ / $0{,}435$ & $4/4$ \\
+\textbf{Média Global (\texttt{10/10})} & \textbf{$10/10$} & $11{,}98\%$ / $288{,}01$ / $+0{,}6192$ & $18{,}7\%$ / $25{,}0\%$ & $232{,}58$ (\textbf{$-15{,}73\%$}) & $7{,}4$ & $11{,}67\%$ / $233{,}88$ / \textbf{$+0{,}6501$} (\textbf{$+0{,}0309$}) & $57{,}9\%$ / $0{,}420$ & $10/10$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_beso_atk_03_beso_vulnerabilities_and_existence_proof.png}
+\caption{Fração de massa morta aprisionada por $r_{\min} = 2{,}0$ no \texttt{BESO 3D Pareto} (A) e prova construtiva em \texttt{DOLFINx 0.10.0} demonstrando superação estrita em $10/10$ cenários tanto em \emph{compliance} iso-volumétrica (B) quanto em recompensa composta KKT (C).}
+\label{fig:beso_gap}
+\end{figure}
+
+Os números da Tabela~\ref{tab:beso_proof} e da Figura~\ref{fig:beso_gap} fecham a questão teórica da viabilidade: em apenas $5$ a $10$ passos discretos de refinamento na Trilha A (média $7{,}4$ chamadas FEM mantendo $V \le V_{\text{BESO}}$), a \emph{compliance} cai em média \textbf{$-14{,}36\%$ nos canônicos} e \textbf{$-17{,}79\%$ fora da distribuição} (atingindo $-30{,}4\%$ em \texttt{G3}, $-29{,}5\%$ em \texttt{S4} e $-22{,}3\%$ em \texttt{S2}). Na Trilha B, o ganho líquido médio na métrica v3.3 alcança $+0{,}0309$ pontos ($+0{,}6192 \to +0{,}6501$), com pico de $+0{,}0676$ em \texttt{G2} e $100\%$ de conectividade sem ilhas soltas.
+
+% ==============================================================================
+\section{\texorpdfstring{Parte III — Padrão Permanente de Visualização Ortográfica em 3 Vistas (\texttt{XY}, \texttt{YZ} [$-X$], Corte \texttt{A--A'})}{Parte III — Padrão Permanente de Visualização Ortográfica em 3 Vistas}}
+\sectionmark{Parte III — Padrão Ortográfico 3 Vistas}
+% ==============================================================================
+
+\subsection{Especificação Normativa para Estudos Técnicos e Texto Final do TCC}
+
+Visualizações anteriores restritas à fachada \texttt{XY} e a uma vista \texttt{YZ} olhada no sentido $+X$ ocultavam a geometria imediata sob a carga na extremidade livre (interpondo primeiro o engaste espesso em $x = 0$) e não revelavam a arquitetura interna das almas na seção média do vão. Para atender integralmente ao requisito de clareza estrutural tridimensional e padronizar definitivamente os próximos relatórios e o texto final do TCC, implementou-se e validou-se no módulo \texttt{scripts/study\_viz\_standard.py} a convenção ortográfica acoplada em \textbf{três vistas obrigatórias}:
+
+\begin{enumerate}
+\item \textbf{Vista 1 (\texttt{XY} --- Fachada Lateral em Espessura Média):} representa a fração média sólida ao longo de $Z$, engastes/apoios à esquerda, janela \emph{keepout} hachurada quando aplicável, vetor de carga em vermelho e a linha arquitetônica de seção \textbf{\texttt{A--A'}} posicionada exatamente na seção média da extensão ocupada em $X$:
+\begin{align}
+x_{\text{mid}} &= \operatorname{round}\!\left(\frac{x_{\min} + x_{\max}}{2}\right), \\
+x_{\min} &= \min\{x \mid \exists y, z : \rho_{x,y,z} > 0{,}5\}, \qquad
+x_{\max} = \max\{x \mid \exists y, z : \rho_{x,y,z} > 0{,}5\},
+\end{align}
+com setas indicativas apontando no sentido \textbf{$-X$} (da extremidade carregada em direção aos apoios).
+\item \textbf{Vista 2 (\texttt{YZ} --- Fachada Frontal no Sentido $-X$):} adota um observador situado em $+X$ olhando para os apoios no sentido inverso ao eixo $X$. Pela orientação destrógira com $+Y$ apontando para cima e $+X$ apontando para o observador, o eixo $+Z$ corre da direita para a esquerda (\texttt{Z = nz - 1} à esquerda e \texttt{Z = 0} à direita). A proximidade monotônica colore elementos próximos da carga ($x \to x_{\max}$) em azul escuro e elementos distantes nos apoios ($x \to x_{\min}$) em azul claro, destacando o ponto de carga em vermelho no primeiro plano.
+\item \textbf{Vista 3 (Corte \texttt{A--A'} --- Seção Transversal Média no Sentido $-X$):} exibe na mesma orientação destrógira de $Z$ (\texttt{nz - 1 $\to$ 0}) os voxels exatamente seccionados no plano $x = x_{\text{mid}}$ em grafite escuro (\texttt{\#0F172A}), sobrepostos à silhueta esmaecida dos elementos recuados ao fundo ($x < x_{\text{mid}}$).
+\end{enumerate}
+
+\subsection{Leitura Morfológica Comparativa em Cinco Morfologias (\texttt{S1, S4, S5, S6, G1})}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_beso_atk_04_geometry_3view_standard_comparison.png}
+\caption{Comparação morfológica no padrão ortográfico permanente em três vistas (\texttt{XY}, \texttt{YZ} em sentido $-X$ e Corte \texttt{A--A'} em $x_{\text{mid}}$): \texttt{AlphaBuilder v4.2} (linha superior), \texttt{BESO 3D Pareto} (linha central) e \texttt{Super-BESO DOLFINx} (linha inferior).}
+\label{fig:3view_morph}
+\end{figure}
+
+A Figura~\ref{fig:3view_morph} permite ler de forma imediata as causas da discrepância de rigidez por meio do Corte \texttt{A--A'} e da vista \texttt{YZ} ($-X$):
+nos cenários longos (\texttt{S1}, \texttt{S4}, \texttt{S5}), o \texttt{AlphaBuilder} fecha a seção média em bloco compacto (\texttt{oco} $= 0\%$--$1\%$, $I_y \approx 0{,}05$), ao passo que o \texttt{BESO 3D} e o \texttt{Super-BESO} esculpem dois banzos nítidos em torno de uma cavidade aberta no eixo neutro (\texttt{oco} $= 62\%$--$65\%$, $I_y = 0{,}40$--$0{,}49$). No cenário excêntrico tridimensional \texttt{S5}, a fachada \texttt{YZ} ($-X$) evidencia a carga deslocada para a direita ($z = 1{,}5$, próximo a $Z = 0$) em primeiro plano e a seção em \texttt{C} assimétrica formada pelas referências ótimas, reduzindo $C$ para $321{,}4\,\text{J}$ com $9{,}91\%$ de volume. Por outro lado, onde a cavidade chegou a se abrir (\texttt{S6} com $C = 96{,}0\,\text{J}$ e \texttt{G1} com $R = +0{,}5310$), o sistema já iguala ou supera o \texttt{BESO 3D Pareto}.
+
+% ==============================================================================
+\section{\texorpdfstring{Parte IV — Tese Conclusiva e Arquitetura Proposta (\texttt{v4.4 / v5.0}) para Aprovação}{Parte IV — Tese Conclusiva e Arquitetura Proposta v4.4 / v5.0}}
+\sectionmark{Parte IV — Tese Conclusiva e Proposta v4.4}
+% ==============================================================================
+
+\subsection{Tese Conclusiva}
+
+As evidências obtidas nas Partes I a III sustentam uma resposta objetiva em três proposições:
+
+\begin{enumerate}
+\item \textbf{Possibilidade comprovada:} o \texttt{BESO 3D Pareto} é estritamente superável na malha discreta atual tanto em \textbf{\emph{compliance} a volume idêntico ou menor} ($10/10$ cenários vencidos em \texttt{DOLFINx 0.10.0}, média de $-14{,}36\%$ nos canônicos, $-17{,}79\%$ nos \texttt{OOD} e $-15{,}73\%$ global) quanto em \textbf{recompensa v3.3} ($10/10$ cenários vencidos, $+0{,}6501$ vs.\ $+0{,}6192$, com $1$ ilha conectada).
+\item \textbf{Inviabilidade da continuação inalterada:} estender gerações no protocolo atual \texttt{v4.2/v4.3} não rompe o platô em $+0{,}445$, porque o pipeline aprisiona a busca na bacia de vigas maciças desde o fio inicial de Fase~1, mascara o miolo interno com \texttt{surface\_only\_remove=True}, contrai o lote a $4$ voxels, reinicia a árvore MCTS a cada passo em \texttt{v4.3} e rejeita transições não convexas de abertura de janela.
+\item \textbf{Método eficaz e computacionalmente mais barato:} a arquitetura \texttt{v4.4 / v5.0} ancora a inicialização na cabeça \texttt{blueprint\_head} da própria \texttt{Phys-UViT 3D} (\texttt{ValWU Dice} $= 0{,}9071$ em $\approx 20\,\text{ms}$, substituindo o crescimento lento em Fase~1 e $\approx 70$--$80$ iterações iniciais do BESO), associada à remoção em cavidade livre protegida por BFS e a operadores balanceados \texttt{SWAP/CARVE} guiados por KKT ($V^*(p) = 0{,}060801\,p$ e $c_{\text{sat}} = 51{,}79\,\text{J}$).
+\end{enumerate}
+
+\subsection{Arquitetura Proposta \texttt{v4.4 / v5.0} em Cinco Pilares}
+
+A Figura~\ref{fig:tikz_v44} esquematiza o fluxo completo de inferência híbrida proposto antes de qualquer nova rodada de treinamento distribuído, enquanto a Tabela~\ref{tab:v44_pilares} detalha os alvos exatos de alteração no código-fonte.
+
+\begin{figure}[ht]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[node distance=14mm and 6.5mm]
+  \node[studybox, text width=3.1cm] (inp) {\textbf{1. Entrada Física} ($t=0$)\\ \texttt{bc\_masks}, \texttt{forces}, \texttt{load\_map}};
+  \node[studybox, right=of inp, text width=3.6cm] (bp) {\textbf{2. Semente \texttt{blueprint\_head}}\\ \texttt{Phys-UViT} ($\approx 20\,\text{ms}$, \texttt{Dice} $0{,}907$)\\ Banda KKT + poda BFS $1$ ilha};
+  \node[studybox, right=of bp, text width=3.4cm] (fem) {\textbf{3. FEM Inicial (\texttt{DOLFINx})}\\ Mede $(C_0, V_0, R_0)$ e\\ \texttt{SED} real não filtrada};
+  \node[studybox, below=of bp, text width=4.0cm] (mcts) {\textbf{5. \texttt{Free-Cavity BFS-Safe MCTS}}\\ \texttt{REM} interno + \texttt{SWAP} de longo alcance\\ Lote $[48..12]$, reuso sem \texttt{clear\_tree()}};
+  \node[studybox, right=of mcts, text width=3.4cm] (kkt) {\textbf{4. Decisor KKT}\\ Checa $C \le c_{\text{sat}}$ ($51{,}79\,\text{J}$)\\ e saldo $V$ vs.\ $V^*(p) = 0{,}0608\,p$};
+  \node[studyterm, left=of mcts, text width=3.1cm] (out) {\textbf{6. Saída Discreta}\\ Orçamento $20$--$30$ FEM\\ Topologia oca $1$ ilha};
+
+  \draw[studyarr] (inp) -- (bp);
+  \draw[studyarr] (bp) -- (fem);
+  \draw[studyarr] (fem) -- (kkt);
+  \draw[studyarr] (kkt) -- (mcts);
+  \draw[studyarr] (mcts) -- (out);
+  \draw[studyarr] ([xshift=14mm]mcts.north) -- ++(0, 6.2mm) -| node[pos=0.25, fill=white, inner sep=1.5pt, font=\scriptsize] {iter.\ $1..26$ (reuso + janela $3$ passos)} ([xshift=-5mm]fem.south);
+\end{tikzpicture}%
+}
+\caption{Fluxo arquitetural proposto para o controlador \texttt{v4.4} (\emph{Blueprint-Seeded Free-Cavity KKT-MCTS}), combinando proposta global instantânea em \texttt{Phys-UViT 3D} com busca local livre de bloqueio de superfície e guiada pelas condições KKT de v3.3.}
+\label{fig:tikz_v44}
+\end{figure}
+
+\begin{table}[ht]
+\centering
+\caption{Especificação técnica dos cinco pilares arquiteturais de \texttt{v4.4 / v5.0} para superação do \texttt{BESO 3D Pareto}.}
+\label{tab:v44_pilares}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}ll>{\raggedright\arraybackslash}p{3.9cm}>{\raggedright\arraybackslash}p{5.4cm}>{\raggedright\arraybackslash}p{4.8cm}@{}}
+\toprule
+Pilar & Etapa & Módulos Alvo & Mecanismo Proposto & Gargalo Neutralizado \\
+\midrule
+\textbf{Pilar 1} & \texttt{v4.4} & \texttt{runner.py}, \texttt{evaluate\_\allowbreak inference\_\allowbreak scenarios.py} & \textbf{\texttt{Blueprint-Seeded Warm-Start}}: iniciar Fase 2 diretamente da projeção binarizada do \texttt{blueprint\_head} ($t=0$) em $1$ ilha & Substitui fios \texttt{Bottom-Up} ($I_y = 0{,}02$--$0{,}05$) e economiza $\approx 70$--$80$ iterações iniciais do BESO \\
+\textbf{Pilar 2} & \texttt{v4.4} & \texttt{legal\_moves.py}, \texttt{node.py}, \texttt{engine.py} & \textbf{\texttt{Free-Cavity BFS-Safe REM}}: suspender \texttt{surface\_only\_remove} para miolo de baixa \texttt{SED} / alta \texttt{Policy} com guarda BFS em lote & Libera os $13{,}8\%$--$21{,}9\%$ de voxels internos hoje bloqueados e rompe o funil $100\% \to 10\% \to 1\%$ \\
+\textbf{Pilar 3} & \texttt{v4.4} & \texttt{p2\_control.py}, \texttt{node.py}, \texttt{engine.py} & \textbf{\texttt{KKT-Coupled Balanced SWAP / CARVE}}: agenda de lote $[48, 32, 24, 16, 12]$, \texttt{SWAP} não local e detector $c_{\text{sat}}$ & Elimina a contração $48 \to 4$ e enxuga os $18{,}7\%$--$25{,}0\%$ de massa morta retida por $r_{\min}=2{,}0$ \\
+\textbf{Pilar 4} & \texttt{v4.4} & \texttt{runner.py}, \texttt{run\_\allowbreak selfplay\_\allowbreak pipeline.py} & \textbf{Correções \texttt{v4.3} e \texttt{Trust Region} multi-passo}: remover \texttt{clear\_tree()} na P2, ativar \texttt{bidirectional\_p1}, janela \texttt{3} passos & Restaura reuso da árvore MCTS (corrigindo \texttt{S3}: $23\% \to 0\%$) e tolera aberturas não convexas \\
+\textbf{Pilar 5} & \texttt{v5.0} & \texttt{dataset.py}, \texttt{train\_\allowbreak selfplay\_\allowbreak step.py} & \textbf{Calibração Pós-Blueprint (Offline-to-Online)} \citep{wang2020warmstart,nakamoto2023calql}: buffer limpo com trajetórias ocas & Remove viés histórico da \texttt{Value Head} concentrada em vigas maciças de \texttt{v4.2/v4.3} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_beso_atk_05_v44_architecture_and_gates.png}
+\caption{Comparativo entre baselines empíricos medidos e envelope projetado (*) da arquitetura \texttt{v4.4} nos \texttt{Gates A*} e \texttt{B*} (A), junto ao orçamento computacional projetado de $\approx 26$ chamadas FEM contra $97{,}8$ iterações médias do \texttt{BESO 3D} (B).}
+\label{fig:v44_gates}
+\end{figure}
+
+\subsection{\texorpdfstring{Protocolo Falsificável em Três Gates (\texttt{Gate A} $\to$ \texttt{Gate B} $\to$ \texttt{Gate C})}{Protocolo Falsificavel em Tres Gates (Gate A, Gate B e Gate C)}}
+
+Para evitar consumo de GPU sem validação prévia de controle, a execução de \texttt{v4.4 / v5.0} obedece a três portões objetivos descritos na Figura~\ref{fig:v44_gates}:
+
+\begin{enumerate}
+\item \textbf{\texttt{Gate A} (Validação Local Pré-GPU --- $0\,\text{h}$ GPU, \emph{Zero Retrain}):} implementar os Pilares~1 a~4 utilizando exatamente os pesos já treinados da \texttt{Phys-UViT 3D}. Meta de avanço: atingir em \texttt{S1--S6} \textbf{$\bar{R}_{\text{Can}} \ge +0{,}54$} (acima de \texttt{SIMP contínuo} $+0{,}5092$) e \textbf{\texttt{hollow\_xy} $\ge 35\%$}, com $\bar{R}_{\text{OOD}} \ge +0{,}52$ em \texttt{G1--G4}, conectividade $10/10$ e no máximo $32$ chamadas FEM por cenário.
+\item \textbf{\texttt{Gate B} (Auto-jogo Focalizado no Kaggle --- 2 Gerações com Buffer Limpo):} treinar \texttt{Value} e \texttt{Policy} sobre trajetórias pós-\emph{blueprint} na bacia oca \citep{wu2019accelerating,jacob2022modeling}. Meta de aprovação: superar \textbf{$+0{,}6235$ em \texttt{S1--S6}} e \textbf{$+0{,}6128$ em \texttt{G1--G4}} com vitória em $\ge 7/10$ cenários individuais frente ao \texttt{BESO 3D Pareto}.
+\item \textbf{\texttt{Gate C} (Auditoria Final Discreta em 10 Cenários --- Consolidação \texttt{v5.0}):} validar paridade completa em \texttt{Studio} e consolidar o comparativo final do TCC com redução média de $\approx 3{,}7\times$ em chamadas FEM reais frente ao \texttt{BESO 3D} (de $97{,}8$ para cerca de $26$ resoluções).
+\end{enumerate}
+
+\FloatBarrier
+\subsection{Quadro de Decisões para Aprovação}
+
+Submetem-se quatro decisões objetivas antes de qualquer alteração no núcleo \texttt{alphabuilder/src/}:
+
+\begin{enumerate}
+\item \textbf{Congelamento da linha \texttt{v4.3} após o \texttt{WALL GUARD} em \texttt{Gen 8}:} formalizar o encerramento da linha \texttt{v4.3} diante do resultado final medido na \texttt{Gen 8} (\texttt{ExtScore} $= +0{,}4568$, \texttt{OOD} $= +0{,}3729$, \texttt{hol} $= 1{,}5\%$, sem avanço à \texttt{Gen 9}), direcionando as $\approx 5{,}16\,\text{h}$ de GPU preservadas para a arquitetura \texttt{v4.4/v5.0}.
+\item \textbf{Adoção de \texttt{Blueprint-Seeded Warm-Start} (\texttt{v4.4}):} substituir o crescimento obrigatório \texttt{Bottom-Up} na inferência pela semente densa do \texttt{blueprint\_head} como estado inicial da Fase~2.
+\item \textbf{Liberação de cavidade interna e lote KKT (\texttt{Gate A} pré-GPU):} ativar \texttt{Free-Cavity BFS-Safe REM} e \texttt{SWAP/CARVE} KKT condicionando qualquer submissão ao Kaggle à aprovação prévia do \texttt{Gate A} local sem retreinamento.
+\item \textbf{Normatização do padrão de 3 vistas (\texttt{scripts/study\_viz\_standard.py}):} adotar oficialmente as fachadas \texttt{XY} (com plano \texttt{A--A'} em $x_{\text{mid}}$), \texttt{YZ} em sentido $-X$ e Corte \texttt{A--A'} em $x_{\text{mid}}$ nos próximos estudos e no texto final do TCC.
+\end{enumerate}
+
+\FloatBarrier
+\setlength{\bibsep}{3pt plus 1pt}
+\bibliographystyle{unsrtnat}
+\bibliography{tcc/referencias}
+
+\end{document}

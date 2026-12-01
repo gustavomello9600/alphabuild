@@ -49,3 +49,11 @@ Thumbs.db
 htmlcov/
 coverage.xml
 alphabuilder/.coverage
+
+# Kaggle staging downloads & LaTeX build intermediates
+data/kaggle_stage/
+docs/*.aux
+docs/*.bbl
+docs/*.blg
+docs/*.out
+docs/*.toc

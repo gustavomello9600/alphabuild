@@ -1,0 +1,487 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{fontspec}
+\usepackage[brazilian]{babel}
+\usepackage[top=2.4cm,bottom=2.4cm,left=2.3cm,right=2.3cm,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[most]{tcolorbox}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[plainpages=false,pdfpagelabels=true]{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=black!80!blue,
+  citecolor=black!75,
+  urlcolor=black!80!blue,
+  pdftitle={AlphaBuilder Stage 6 (v4.1 para v4.2): Estudo Empirico, Autopsia Mecanistica e Controle com Trust-Region},
+  pdfauthor={Projeto AlphaBuilder}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\sectionmark}[1]{\markboth{#1}{}}
+\fancyhead[L]{\footnotesize\color{black!60}\textit{AlphaBuilder Stage 6 — Estudo Empírico v4.1 $\to$ v4.2}}
+\fancyhead[R]{\footnotesize\color{black!75}\nouppercase{\leftmark}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\titleformat{\section}
+  {\normalfont\Large\bfseries\raggedright}
+  {\thesection}{0.65em}{}
+\titlespacing*{\section}{0pt}{16pt}{6pt}
+
+\titleformat{\subsection}
+  {\normalfont\large\bfseries\raggedright}
+  {\thesubsection}{0.6em}{}
+\titlespacing*{\subsection}{0pt}{12pt}{4pt}
+
+\titleformat{\subsubsection}
+  {\normalfont\normalsize\bfseries\raggedright}
+  {\thesubsubsection}{0.55em}{}
+\titlespacing*{\subsubsection}{0pt}{9pt}{3pt}
+
+\newtcolorbox{notaclas}{
+  enhanced,
+  colback=white,
+  colframe=white,
+  frame hidden,
+  borderline west={1.2pt}{0pt}{black!35},
+  left=10pt,
+  right=4pt,
+  top=2pt,
+  bottom=2pt,
+  before skip=8pt,
+  after skip=8pt
+}
+
+\tikzset{
+  studybox/.style={
+    rectangle,rounded corners=3pt,draw=black!80,fill=black!4,thick,
+    minimum height=1.05cm,align=center,font=\small,inner sep=5pt
+  },
+  studyterm/.style={
+    rectangle,rounded corners=3pt,draw=black!85,fill=black!10,thick,
+    minimum height=1.05cm,align=center,font=\small,inner sep=5pt
+  },
+  studyarr/.style={-{Stealth[length=2.3mm]},thick,black!80}
+}
+
+\graphicspath{{figures/}}
+\linespread{1.06}
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{0pt}
+\setcounter{tocdepth}{2}
+\emergencystretch=2.2em
+\raggedbottom
+
+\begin{document}
+
+{\raggedright
+{\LARGE\bfseries AlphaBuilder Stage 6 (\texttt{v4.1} $\to$ \texttt{v4.2}): Campanha Completa de Auto-Jogo Físico, Autópsia Mecanística em Vigas Esbeltas e Controle de Inércia com Trust-Region\par}
+\vspace{0.35em}
+{\normalsize Análise empírica integral de 320 jogos (\texttt{Gate 0} $\to$ \texttt{Gen 5}, 25,37 GPU-h), autópsia mecanística, engenharia \texttt{v4.2} e validação \texttt{v4.2 Smoke} (5,86 GPU-h)\par}
+\vspace{0.35em}
+{\small\color{black!70} Repositório: \texttt{alphabuild} (\texttt{feat/stage6-v42-expansion}) \quad|\quad Modelo: \texttt{Phys-UViT 3D} ($4{,}913{,}838$ parâmetros) \quad|\quad Novembro de 2026\par}
+}
+\vspace{0.5em}
+\hrule height 0.5pt
+\vspace{0.6em}
+
+\tableofcontents
+
+\vspace{0.8em}
+\hrule height 0.4pt
+\vspace{0.8em}
+
+% ==============================================================================
+\section{Parte I — Campanha Completa \texttt{Stage 6 v4.1} (\texorpdfstring{\texttt{Gate 0} $\to$ \texttt{Gen 5}}{Gate 0 para Gen 5})}
+\sectionmark{Parte I — Campanha Stage 6 v4.1}
+% ==============================================================================
+
+\subsection{Protocolo Experimental, Calibração Física e \emph{Baselines} SOTA}
+
+A Etapa 6 do AlphaBuilder investiga se um agente baseado em busca em árvore de Monte Carlo (MCTS) \cite{kocsis2006bandit,silver2017mastering,silver2018general}, guiado pela rede tridimensional multi-cabeça \texttt{Phys-UViT 3D} \cite{hatamizadeh2022swin,alphabuilder2025repo}, consegue superar métodos evolucionários e baseados em gradiente contínuo — especificamente \texttt{SIMP} \cite{bendsoe2003topology,sigmund2013topology,jia2024fenitop} e \texttt{BESO 3D} \cite{huang2007convergent,huang2010evolutionary} — em problemas inéditos de otimização topológica tridimensional.
+
+Toda a campanha utilizou o solucionador de elementos finitos esparso \texttt{fast\_amg} sobre elementos finitos hexaédricos trilineares (\texttt{Hex8}) de aresta unitária $h = 1$, com módulo de Young $E_0 = 100$ e coeficiente de Poisson $\nu = 0{,}25$. A paridade numérica foi aferida diretamente contra o motor contínuo de referência \texttt{DOLFINx}/\texttt{FEniCSx} \cite{baratta2023dolfinx,jia2024fenitop}, registrando erro relativo $\varepsilon_{\text{rel}} = 5{,}94 \times 10^{-11}$ em \texttt{S1\_cantilever\_long\_center} ($C = 289{,}594\,\text{J}$) e $\varepsilon_{\text{rel}} = 1{,}95 \times 10^{-8}$ em \texttt{G2\_bridge\_mbb} ($C = 50{,}200\,\text{J}$).
+
+A recompensa física aditiva calibrada (\texttt{reward.py}, versão \texttt{v3.3}) equilibra rigidez global, medida pela energia interna de deformação ou \emph{compliance} $C$, e economia de material expressa pela fração volumétrica sólida $V \in [0, 1]$:
+\begin{equation}
+S_C(C) = \operatorname{clip}\!\Big(1{,}15 - 0{,}35\big(\log_{10}\max(C, 1) - 1\big),\; -0{,}60,\; +0{,}90\Big),
+\end{equation}
+\begin{equation}
+B_V(V) = \operatorname{clip}\!\big((0{,}10 - V)\cdot 2{,}5,\; -0{,}60,\; +0{,}30\big), \quad
+R_{\text{FEM}}(C, V) = \operatorname{clip}\!\big(S_C(C) + B_V(V),\; -1{,}0,\; +1{,}0\big).
+\end{equation}
+Para evitar colapsos elásticos iminentes, incide uma penalização linear contínua $P_{\text{disp}}(u_{\max}) = 0{,}50\,\operatorname{clip}((u_{\max}/u_{\lim} - 0{,}70)/0{,}30,\, 0,\, 1)$ quando o deslocamento máximo excede $70\%$ do limite $u_{\lim} = 128{,}000$, atribuindo-se colapso ($R = -1{,}0$) se $u_{\max} > u_{\lim}$ fora da janela inicial de tolerância na Fase 2 (\texttt{p2\_grace\_steps = 5}). Descontam-se ainda penalidades de ilhas desconexas antes do corte final $R_{\text{total}} = \operatorname{clip}(R_{\text{FEM}} - P_{\text{ilha}}, -1, +1)$.
+
+\begin{notaclas}
+\textbf{Leitura para engenheiros de estruturas:} As constantes \texttt{COMPLIANCE\_SLOPE = 0,35} e \texttt{VOLUME\_SENSITIVITY = 2,5} estabelecem uma relação de troca objetiva entre rigidez e massa. Reduzir a \emph{compliance} em uma década ($10\times$) rende $+0{,}350$ na função objetivo, enquanto enxugar a fração volumétrica de $10\%$ para $4\%$ acrescenta apenas $+0{,}150$. Como na flexão de vigas esbeltas $C \propto I_y^{-1} \propto h^{-3}$, sacrificar braço de alavanca estrutural penaliza rapidamente o desempenho global.
+\end{notaclas}
+
+O modelo inicial (\texttt{Gen 0}) deriva do \emph{checkpoint} supervisionado de pré-treino (\texttt{phys\_uvit\_v4\_\allowbreak stage5\_best.pt}, $4{,}912{,}683$ parâmetros incluindo \texttt{sed\_head}), estendido com a cabeça de operação \texttt{op\_head} ($+1{,}155$ pesos, perfazendo $4{,}913{,}838$ parâmetros). Ao longo das $5$ gerações da versão \texttt{v4.1} em duas GPUs \texttt{Tesla T4}, coletaram-se $64$ episódios por geração ($320$ episódios totais e $14{,}958$ transições gravadas), progressivamente distribuídos em quatro níveis (\emph{Tiers}) curriculares:
+\begin{itemize}
+\item \textbf{\texttt{Tier 0} (\emph{Cantilevers}):} domínios $64\times 32\times 8$ com engaste completo (\texttt{FULL\_CLAMP}) ou trilho (\texttt{RAIL\_XY}) e cargas fora dos cenários canônicos.
+\item \textbf{\texttt{Tier 1} (Dupla aba e duas cargas):} engaste em dupla aba com carregamento angular ($\pm 25^\circ$, $\pm 35^\circ$), engaste parcial central com componente em $Z$ e carregamento bifocal simultâneo.
+\item \textbf{\texttt{Tier 2} (\emph{MBB} / \texttt{L} / \emph{Keepout}):} vigas bi-apoiadas tipo \emph{Messerschmitt--Bölkow--Blohm} (pino + rolete), consolos em \texttt{L} e domínios com janela interna interdita (\texttt{domain\_mask}).
+\item \textbf{\texttt{Tier 3} (Multirresolução):} cenários dos três níveis anteriores amostrados nas grades $48\times 32\times 8$, $64\times 24\times 8$ e $48\times 24\times 12$.
+\end{itemize}
+Os pesos curriculares avançaram dinamicamente mediante conectividade $\ge 65\%$ na Fase 1: $[0{,}60;\, 0{,}40;\, 0;\, 0]$ (\texttt{Gen 1}), $[0{,}425;\, 0{,}425;\, 0{,}15;\, 0]$ (\texttt{Gen 2}), $[0{,}4375;\, 0{,}4375;\, 0{,}125;\, 0]$ (\texttt{Gen 3}), $[0{,}20;\, 0{,}25;\, 0{,}30;\, 0{,}25]$ (\texttt{Gen 4}) e $[0{,}15;\, 0{,}25;\, 0{,}30;\, 0{,}30]$ (\texttt{Gen 5}). O treinamento por geração ocorreu em $6$ épocas via DDP com mistura fixa $60\%$ auto-jogo e $40\%$ âncora \emph{warmup} ($\text{lr} = 5\times 10^{-5} \to 5\times 10^{-6}$), funcionando como mecanismo de calibração conservativa anti-esquecimento \cite{nakamoto2023calql,jacob2022modeling}.
+
+\subsection{Evolução Quantitativa da Campanha (\texorpdfstring{\texttt{Gate 0} $\to$ \texttt{Gen 5}}{Gate 0 para Gen 5})}
+
+As Tabelas~\ref{tab:stage6_v41_perf} e~\ref{tab:stage6_v41_calib} sintetizam as métricas de avaliação determinística (suíte canônica \texttt{S1--S6} \cite{sigmund2022benchmarking} e suíte fora de distribuição \texttt{OOD G1--G4}), calibração física, preservação no domínio de pré-treino e progresso curricular ao longo das cinco gerações.
+
+\begin{table}[htbp]
+\centering
+\caption{Desempenho estrutural e geométrico em avaliação determinística (\texttt{Stage 6 v4.1} vs. \emph{baselines}).}
+\label{tab:stage6_v41_perf}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccc}
+\toprule
+Versão / Geração & GPU-h Acum. & \texttt{S1--S6} Final (Best) & \texttt{OOD G1--G4} Final (Best) & $\bar{V}_{\text{S1--S6}}$ (\%) & $\bar{C}_{\text{final}}$ (J) & $\bar{I}_y$ Norm. & \emph{Hollow} XY (\%) \\
+\midrule
+\texttt{Gen 0 v4.0} (legado) & --- & $+0{,}0762$ ($+0{,}0762$) & --- & $7{,}67$ & $23{.}645{,}8$ & $0{,}0370$ & $3{,}41$ \\
+\texttt{Gate 0 (Gen0+v4.1)} & $0{,}00$ & $+0{,}0147$ ($+0{,}0318$) & --- & $5{,}62$ & $48{.}512{,}0$ & $0{,}0243$ & $1{,}96$ \\
+\texttt{Gen 1 v4.1} & $5{,}97$ & $-0{,}0317$ ($-0{,}0098$) & $+0{,}0023$ ($+0{,}0114$) & $4{,}10$ & $67{.}445{,}2$ & $0{,}0235$ & $0{,}60$ \\
+\texttt{Gen 2 v4.1} & $10{,}41$ & $-0{,}0684$ ($+0{,}0372$) & $+0{,}1062$ ($+0{,}1471$) & $3{,}69$ & $126{.}381{,}8$ & $0{,}0207$ & $1{,}16$ \\
+\texttt{Gen 3 v4.1} & $15{,}61$ & $-0{,}0178$ ($+0{,}0050$) & $+0{,}0839$ ($+0{,}1222$) & $3{,}62$ & $69{.}544{,}1$ & $0{,}0213$ & $0{,}50$ \\
+\texttt{Gen 4 v4.1} & $20{,}39$ & $-0{,}0363$ ($+0{,}0372$) & $+0{,}0590$ ($+0{,}0656$) & $3{,}86$ & $129{.}124{,}3$ & $0{,}0237$ & $1{,}14$ \\
+\texttt{Gen 5 v4.1} & $25{,}37$ & $+0{,}0107$ ($+0{,}0296$) & $+0{,}0914$ ($+0{,}1337$) & $3{,}84$ & $59{.}033{,}1$ & $0{,}0233$ & $1{,}50$ \\
+\midrule
+\texttt{SIMP\_cont} & --- & $+0{,}5092$ ($+0{,}5092$) & --- & $13{,}51$ & $459{,}7$ & --- & --- \\
+\texttt{SIMP\_bin} ($>0{,}5$) & --- & $-0{,}8253$ ($-0{,}8253$) & --- & $11{,}98$ & $71{.}083{,}8$ & $0{,}4453$ & $50{,}19$ \\
+\texttt{BESO 3D iso-V} & --- & $+0{,}6074$ & $+0{,}5845$ & $13{,}45$ & $241{,}8$ & $0{,}3967$ & $54{,}67$ \\
+\texttt{BESO 3D Pareto} & --- & $\mathbf{+0{,}6235}$ & $\mathbf{+0{,}6128}$ & $11{,}03$ & $299{,}0$ & $\mathbf{0{,}3844}$ & $\mathbf{60{,}78}$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Calibração física fora da distribuição (\texttt{S1--S6}), preservação no \emph{warmup} e progressão curricular em 4 \emph{Tiers}.}
+\label{tab:stage6_v41_calib}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+Geração & $\log_{10}(C)$ OOD MAE & Value MAE [Viés] & ValWU Dice & Conexão Coleta [T0 / T1 / T2 / T3] & Probes Adot./Exec. \\
+\midrule
+\texttt{Gen 0 v4.0} & $1{,}103$ & $0{,}463$ & $0{,}9081$ & --- & --- \\
+\texttt{Gate 0 (Gen0+v4.1)} & $1{,}3272$ & $0{,}5211\,[+0{,}5211]$ & $0{,}9081$ & --- & --- \\
+\texttt{Gen 1 v4.1} & $0{,}4255$ & $0{,}0985\,[+0{,}0985]$ & $0{,}9068$ & $76{,}6\%$ [92,3 / 52,0 / --- / ---] & $270 / 359$ \\
+\texttt{Gen 2 v4.1} & $0{,}3719$ & $0{,}0983\,[+0{,}0963]$ & $0{,}9082$ & $81{,}2\%$ [100 / 50,0 / 100 / ---] & $67 / 85$ \\
+\texttt{Gen 3 v4.1} & $0{,}1741$ & $0{,}0566\,[+0{,}0091]$ & $0{,}9092$ & $84{,}4\%$ [100 / 70,6 / 100 / ---] & $148 / 209$ \\
+\texttt{Gen 4 v4.1} & $0{,}2071$ & $0{,}0617\,[+0{,}0188]$ & $0{,}9062$ & $92{,}2\%$ [100 / 76,9 / 95,7 / 93,3] & $172 / 196$ \\
+\texttt{Gen 5 v4.1} & $\mathbf{0{,}1660}$ & $\mathbf{0{,}0666\,[-0{,}0193]}$ & $\mathbf{0{,}9071}$ & $89{,}1\%$ [100 / 72,2 / 92,3 / 95,2] & $174 / 237$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Os dados das Tabelas~\ref{tab:stage6_v41_perf} e~\ref{tab:stage6_v41_calib} e da Figura~\ref{fig:st6_01} estabelecem três fatos centrais:
+\begin{enumerate}
+\item \textbf{Calibração física bem-sucedida fora da distribuição:} O erro médio absoluto na cabeça auxiliar de rigidez $\log_{10}(C)$ nos cenários \texttt{S1--S6} recuou $8{,}00\times$ ($1{,}3272 \to 0{,}1660$), enquanto o \texttt{Value Head MAE} caiu $7{,}82\times$ ($0{,}5211 \to 0{,}0666$), praticamente anulando o viés otimista herdado do pré-treino supervisionado ($+0{,}5211 \to -0{,}0193$). O \texttt{Val Warmup Blueprint Dice} oscilou apenas entre $0{,}9062$ e $0{,}9092$, demonstrando ausência de esquecimento catastrófico.
+\item \textbf{Generalização curricular em quatro níveis:} A taxa de conexão em Fase 1 elevou-se de $76{,}6\%$ (\texttt{Gen 1}) até o ápice de $92{,}2\%$ (\texttt{Gen 4}), atingindo $100\%$ no \texttt{Tier 0}, até $95{,}7\%$ no \texttt{Tier 2} e $95{,}2\%$ em geometrias multirresolução do \texttt{Tier 3} (\texttt{Gen 5}). Na suíte OOD \texttt{G1--G4}, todos os $4$ cenários foram conectados em todas as gerações, com média de $+0{,}1062$ (\texttt{Gen 2}) e $+0{,}0914$ (\texttt{Gen 5}, pico médio $+0{,}1337$).
+\item \textbf{Estagnação geométrica canônica e invariância de orçamento:} O escore canônico médio permaneceu preso abaixo de $+0{,}02$ ($+0{,}0107$ na \texttt{Gen 5}), enquanto a avaliação estendida ($60$ passos de lote $4$) repetiu exatamente, até a última casa decimal, todos os resultados da avaliação padrão ($30\times 8$) nas cinco gerações.
+\end{enumerate}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_st6_01_evolution_5gens.png}
+\caption{Trajetória completa das cinco gerações de \texttt{Stage 6 v4.1}: desempenho versus \emph{baselines} SOTA (A), queda de $8{,}0\times$ no erro físico OOD $\log_{10}(C)$ com preservação de \emph{Dice} (B), expansão curricular em quatro \emph{Tiers} (C) e confinamento geométrico em baixo volume e inércia $I_y$ (D).}
+\label{fig:st6_01}
+\end{figure}
+
+\subsection{Comparação Cenário a Cenário na \texttt{Gen 5} versus \texttt{BESO 3D Pareto}}
+
+A Tabela~\ref{tab:gen5_vs_beso} contrasta diretamente os resultados individuais da \texttt{Gen 5 v4.1} com as topologias de referência obtidas pelo algoritmo \texttt{BESO 3D Pareto}, enquanto a Figura~\ref{fig:st6_03} apresenta os campos espaciais em projeção longitudinal ($XY$) e seção transversal ($YZ$). Cabe notar que, enquanto o \texttt{SIMP\_bin} binário desconecta em $5/6$ cenários canônicos (escore médio $-0{,}8253$, conectando apenas \texttt{S6} com $C = 6{.}800{,}8\,\text{J}$ e $R = +0{,}0483$), a rede da \texttt{Gen 5} mantém conectividade estrutural em $10/10$ cenários canônicos e OOD, porém exibe um abismo geométrico explícito nos cantilevers engastados de ponta a ponta.
+
+\begin{table}[htbp]
+\centering
+\caption{Comparação cenário a cenário entre \texttt{Stage 6 v4.1 Gen 5} e \texttt{BESO 3D Pareto} nos $6$ casos canônicos (\texttt{S1--S6}) e $4$ casos OOD (\texttt{G1--G4}).}
+\label{tab:gen5_vs_beso}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llcccccc|ccccc}
+\toprule
+Cenário & Encerramento \texttt{Gen 5} & $V_{\text{G5}}$ (\%) & $C_{\text{G5}}$ (J) & $I_{y,\text{G5}}$ & Oco$_{\text{G5}}$ (\%) & Score \texttt{G5} (Best) & ADD/REM & $V_{\text{BESO}}$ (\%) & $C_{\text{BESO}}$ (J) & $I_{y,\text{BESO}}$ & Oco$_{\text{BESO}}$ (\%) & Score \texttt{BESO} \\
+\midrule
+\multicolumn{13}{l}{\textit{Suíte Canônica (\texttt{S1--S6})}} \\
+\texttt{S1\_cantilever\_long\_center} & \texttt{CYCLE\_DETECTED} & $4{,}35$ & $73{.}798{,}2$ & $0{,}0069$ & $4{,}5$ & $-0{,}0625\,(-0{,}0585)$ & $32/52$ & $12{,}83$ & $289{,}6$ & $0{,}4620$ & $65{,}2$ & $+0{,}5676$ \\
+\texttt{S2\_cantilever\_tip\_bottom} & \texttt{CYCLE\_DETECTED} & $5{,}26$ & $27{.}426{,}8$ & $0{,}0610$ & $0{,}6$ & $+0{,}0651\,(+0{,}0668)$ & $36/32$ & $13{,}02$ & $381{,}1$ & $0{,}3866$ & $61{,}3$ & $+0{,}5210$ \\
+\texttt{S3\_cantilever\_midspan\_top} & \texttt{REWARD\_CONVERGENCE} & $3{,}72$ & $21{.}813{,}8$ & $0{,}0410$ & $0{,}0$ & $+0{,}1182\,(+0{,}1563)$ & $49/47$ & $10{,}85$ & $162{,}9$ & $0{,}3745$ & $54{,}3$ & $+0{,}7046$ \\
+\texttt{S4\_rail\_xy\_center} & \texttt{CYCLE\_DETECTED} & $3{,}68$ & $127{.}339{,}8$ & $0{,}0057$ & $1{,}8$ & $-0{,}1287\,(-0{,}1272)$ & $60/48$ & $11{,}54$ & $471{,}5$ & $0{,}4069$ & $62{,}3$ & $+0{,}5259$ \\
+\texttt{S5\_rail\_xy\_3d\_eccentric} & \texttt{REWARD\_CONVERGENCE} & $3{,}47$ & $77{.}862{,}1$ & $0{,}0178$ & $0{,}0$ & $-0{,}0486\,(-0{,}0309)$ & $34/46$ & $9{,}91$ & $364{,}8$ & $0{,}4019$ & $63{,}5$ & $+0{,}6056$ \\
+\texttt{S6\_short\_deep\_clamp} & \texttt{CYCLE\_DETECTED} & $2{,}56$ & $25{.}958{,}0$ & $0{,}0072$ & $2{,}0$ & $+0{,}1208\,(+0{,}1712)$ & $36/24$ & $8{,}04$ & $124{,}3$ & $0{,}2748$ & $58{,}1$ & $+0{,}8160$ \\
+\midrule
+\multicolumn{13}{l}{\textit{Suíte Fora de Distribuição (\texttt{OOD G1--G4})}} \\
+\texttt{G1\_dual\_pad\_angled} & \texttt{REWARD\_CONVERGENCE} & $5{,}89$ & $8{.}699{,}8$ & $0{,}1704$ & $51{,}5$ & $+0{,}2239\,(+0{,}3873)$ & $60/36$ & $16{,}99$ & $203{,}0$ & $0{,}4014$ & $53{,}8$ & $+0{,}5176$ \\
+\texttt{G2\_bridge\_mbb} & \texttt{CYCLE\_DETECTED} & $6{,}26$ & $2{.}133{,}6$ & $0{,}2600$ & $7{,}4$ & $+0{,}4283\,(+0{,}4320)$ & $22/114$ & $13{,}23$ & $50{,}2$ & $0{,}4812$ & $54{,}3$ & $+0{,}8192$ \\
+\texttt{G3\_keepout\_window} & \texttt{MCTS\_STOP} & $10{,}96$ & $81{.}694{,}9$ & $0{,}0805$ & $23{,}4$ & $-0{,}2433\,(-0{,}2427)$ & $72/36$ & $12{,}97$ & $601{,}8$ & $0{,}3456$ & $60{,}5$ & $+0{,}4529$ \\
+\texttt{G4\_thick\_3d\_48x24x12} & \texttt{CYCLE\_DETECTED} & $3{,}76$ & $57{.}771{,}6$ & $0{,}0140$ & $0{,}0$ & $-0{,}0433\,(-0{,}0416)$ & $50/40$ & $10{,}45$ & $231{,}0$ & $0{,}4123$ & $49{,}0$ & $+0{,}6616$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_st6_03_geometry_beso_vs_gen5.png}
+\caption{Geometrias tridimensionais reais (projeção média ao longo de $Z$ no plano $XY$ e seção transversal $YZ$) da \texttt{Gen 5 v4.1} contra \texttt{BESO 3D Pareto}: nos casos em que o engaste não força abertura vertical (\texttt{S1}, \texttt{S6}), o agente permanece em vigas esbeltas maciças junto ao eixo neutro ($I_y = 0{,}007$), enquanto \texttt{BESO 3D} forma treliças ocas de grande braço de alavanca.}
+\label{fig:st6_03}
+\end{figure}
+
+% ==============================================================================
+\section{Parte II — Autópsia Mecanística em Quatro Níveis do Platô Geométrico}
+\sectionmark{Parte II — Autópsia Mecanística em 4 Níveis}
+% ==============================================================================
+
+A inspeção cruzada de todos os bancos de auto-jogo (\texttt{320} jogos, \texttt{14.958} passos, \texttt{1.086} \texttt{fem\_probes}) e das \texttt{618} transições únicas de Fase 2 extraídas de \texttt{eval\_gen1..5.db} demonstra que a estagnação canônica de \texttt{S1--S6} decorre da interação destrutiva entre quatro mecanismos exatos, ilustrados em ciclo fechado na Figura~\ref{fig:loop_v41} e quantificados na Figura~\ref{fig:st6_02}.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=0.85cm and 0.95cm]
+\node[studybox,text width=3.5cm] (p1) {\textbf{1. Saída da Fase 1}\\Tira mínima conectada\\($V_0 \approx 2{,}5\%\text{--}4{,}5\%$, $I_y \approx 0{,}007$)};
+\node[studybox,right=of p1,text width=3.7cm] (floor) {\textbf{2. Piso \texttt{REM = 0,25}}\\Poda forçada $-16/-8$\\estrangula pescoços ($12{,}1\times$)};
+\node[studybox,right=of floor,text width=3.7cm] (sed) {\textbf{3. Ponto Cego SED}\\$48{,}0\%$ dos passos em P2\\têm $V < 5{,}5\%$ (zero \emph{probes})};
+\node[studyterm,below=0.95cm of sed,text width=3.7cm] (cycle) {\textbf{4. Ciclos \texttt{ADD/REM}}\\Teto $+16$ trava volume ($<7\%$);\\$4/6$ encerram por ciclo};
+\node[studybox,left=of cycle,text width=3.7cm] (vnet) {\textbf{Rede \texttt{V\_net} Estática}\\Aprende rigidez ($8{,}0\times$), mas\\não vê treliças espessas};
+
+\draw[studyarr] (p1) -- (floor);
+\draw[studyarr] (floor) -- (sed);
+\draw[studyarr] (sed) -- (cycle);
+\draw[studyarr] (cycle) -- (vnet);
+\draw[studyarr] (vnet.west) -- (vnet.west -| p1.south) node[midway,below=3pt,font=\scriptsize] {Sem exemplos de expansão} -- (p1.south);
+\end{tikzpicture}
+\caption{Laço de retroalimentação mecânica e algorítmica na \texttt{Stage 6 v4.1}: a combinação de saída esbelta da Fase 1, poda forçada, ausência de \emph{probes} abaixo de $V = 5{,}5\%$ e ciclos de ordem 2 impede o treinamento de explorar geometrias de alta inércia.}
+\label{fig:loop_v41}
+\end{figure}
+
+\subsection{Nível 1 — Física de Flexão (\texorpdfstring{$I_y \propto h^3$}{Iy proporcional a h\textasciicircum 3}) e Custo Cúbico de Tiras Axiais}
+
+Em uma viga em balanço de comprimento $L$, sujeita à força de ponta $P$, o trabalho das forças externas decompondo os efeitos de flexão e cisalhamento escreve-se por:
+\begin{equation}
+C = \mathbf{f}^\top \mathbf{u} \;\approx\; \frac{P^2 L^3}{3 E I_y} + \frac{P^2 L}{\kappa G A_{\text{cis}}}.
+\end{equation}
+Enquanto a massa de uma seção retangular varia linearmente com a altura ($A = b h$), seu momento de inércia cresce com o cubo da altura ($I_y = b h^3 / 12$), e em uma treliça ou caixa oca de dois banzos separados por altura $H$ domina o termo de Steiner $I_y \approx 2 A_{\text{banzo}}(H/2)^2$.
+
+No caso \texttt{S1\_cantilever\_long\_center}, a Fase 1 conecta o engaste à carga em linha reta por economia de passos, entregando à Fase 2 uma lâmina estreita centrada em $y = 16$ ($V = 4{,}49\%$, \emph{hollow} $= 4{,}5\%$, $I_y = 0{,}0069$). Comparada à treliça \texttt{BESO 3D Pareto} ($V = 12{,}83\%$, \emph{hollow} $= 65{,}2\%$, $I_y = 0{,}4620$), a razão de momentos de inércia atinge $67\times$, explicando diretamente o salto de $C = 289{,}6\,\text{J}$ para $C = 73{.}798{,}2\,\text{J}$ ($255\times$, equivalente a $\Delta S_C = -0{,}842$).
+
+\subsection{Nível 2 — Poda Forçada (\texttt{remove\_prior\_floor = 0,25}) e Estrangulamento Local}
+
+Em \texttt{PHASE2\_V41\_CONFIG}, \texttt{remove\_prior\_floor = 0.25} é aplicado indistintamente na expansão de macro-ações (\texttt{node.py}), forçando pelo menos $25\%$ da massa de probabilidade sobre ações puras \texttt{REM} ($-8$ ou $-16$ \emph{voxels}) independentemente do quão esbelta já esteja a viga. Três episódios canônicos e OOD documentam o dano imediato dessa regra:
+\begin{itemize}
+\item \textbf{Estrangulamento de seção em \texttt{Gen 4 S1} ($V = 4{,}49\%$):} No passo $23$, a estrutura apresentava $C = 52{.}537{,}8\,\text{J}$ e $R_{\text{FEM}} = -0{,}0145$. Dois cortes $+0/-16$ e um corte $+0/-8$ (\texttt{p26} $\to$ \texttt{p27}, $V = 4{,}39\% \to 4{,}30\%$) estreitaram o pescoço próximo ao engaste: $C$ multiplicou-se por $\mathbf{12{,}1\times}$ em um único passo ($68{.}626{,}1 \to 637{.}628{,}3\,\text{J}$), derrubando a recompensa real para $R_{\text{FEM}} = -0{,}3890$ ($\Delta R = -0{,}3364$), enquanto $V_{\text{net}}$ permanecia estático em $-0{,}0745$.
+\item \textbf{Poda na entrada da Fase 2 em \texttt{Gen 5 S6} ($V = 2{,}54\%$):} No primeiro passo refinador (passo $13$, $R_{\text{FEM}} = +0{,}1712$), mesmo com apenas $2{,}54\%$ do domínio preenchido, a primeira macro-ação escolhida pelo MCTS foi $+0/-16$ ($V = 2{,}44\%$, $C: 21{.}349{,}0 \to 25{.}463{,}1\,\text{J}$), seguida de novo corte $-8$ no passo $15$ ($C \to 35{.}963{,}2\,\text{J}$, $R_{\text{FEM}} = +0{,}0932$).
+\item \textbf{Erosão pós-pico em \texttt{Gen 5 G1} (OOD):} A rede construiu banzos inclinados até atingir o pico $\mathbf{R_{\text{FEM}} = +0{,}3873}$ no passo $35$ ($C = 2{.}979{,}5\,\text{J}$, $V = 5{,}87\%$). Logo no passo seguinte, uma remoção $-8$ iniciou uma cascata de estrangulamento que multiplicou $C$ por $2{,}92\times$ ($2{.}979{,}5 \to 8{.}699{,}8\,\text{J}$, final $+0{,}2239$).
+\end{itemize}
+
+Em contraste direto, o episódio \texttt{Gen 5 G2\_bridge\_mbb} fornece confirmação positiva de que a política espacial apreendeu o reposicionamento estrutural válido: entre os passos $35$ e $37$, duas operações \texttt{SWAP} ($+8/-8$) em volume constante ($V = 6{,}84\%$) reduziram a \emph{compliance} em $\mathbf{-16{,}7\%}$ ($2{.}275{,}0 \to 1{.}894{,}3\,\text{J}$, pico $+0{,}4320$), até que quatro cortes $-16$ consecutivos retornassem $C$ acima de $2{.}100\,\text{J}$.
+
+\subsection{Nível 3 — Ponto Cego dos \emph{Probes SED} (\texorpdfstring{$V < 5{,}5\%$}{V < 5,5\%}) e Cegueira Expansiva}
+
+Nos jogos de auto-jogo, o algoritmo utiliza ensaios contrafactuais FEM guiados pela densidade de energia de deformação (\texttt{SED}) para destilar alvos espaciais superiores à árvore MCTS. Todavia, a trava \texttt{p2\_remove\_probe\_min\_vol = 0.055} bloqueava qualquer \emph{probe} quando $V < 5{,}5\%$. Ao longo das $5$ gerações da \texttt{v4.1}, dos $4{.}635$ passos conectados em Fase 2, $\mathbf{2{.}226}$ \textbf{passos ($48{,}0\%$)} situaram-se abaixo de $5{,}5\%$ (atingindo $74{,}3\%$ na \texttt{Gen 2}) e absolutamente nenhum dos $1{.}086$ \emph{fem\_probes} executados ocorreu abaixo de $V = 5{,}505\%$. Além disso, mesmo acima de $5{,}5\%$, não existia um modo de expansão pura ($100\%$ \texttt{ADD}) orientado ao redor dos máximos de SED para ensinar ao MCTS o benefício de engrossar e separar os banzos.
+
+\subsection{Nível 4 — Teto de Lote e Ciclos Binários \texttt{ADD/REM}}
+
+Com o teto \texttt{max\_k = 16} e redução rápida para $8 \to 4 \to 2$, partindo de $V_0 = 4{,}0\%$ na grade canônica ($16{.}384$ \emph{voxels}), mesmo $30$ passos ininterruptos de adição pura atingiriam no máximo $4{,}0\% + 30 \times (16/16{.}384) = 6{,}93\%$ — muito aquém da banda Pareto do BESO ($10{,}5\%\text{--}13{,}5\%$). Sem memória contra revisita na escolha da raiz, os ramos oscilavam em ciclos de comprimento $2$ ($+16/-16$ ou $+8/-8$), encerrando $4$ dos $6$ casos canônicos por \texttt{CYCLE\_DETECTED}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_st6_02_mechanistic_autopsy_trajectories.png}
+\caption{Evidência empírica dos quatro mecanismos de falha na \texttt{v4.1}: estrangulamento de $12{,}1\times$ em \texttt{Gen 4 S1} (A), degradação pós-pico em \texttt{Gen 5 G1} e corte inicial $-16$ em \texttt{Gen 5 S6} (B), ganho de $-16{,}7\%$ via \texttt{SWAP} em \texttt{Gen 5 G2} (C) e ponto cego de $48{,}0\%$ dos \emph{probes SED} abaixo de $5{,}5\%$ (D).}
+\label{fig:st6_02}
+\end{figure}
+
+% ==============================================================================
+\section{Parte III — Engenharia Algorítmica da \texttt{Stage 6 v4.2}}
+\sectionmark{Parte III — Engenharia da Stage 6 v4.2}
+% ==============================================================================
+
+Preservando intactos os pesos de \texttt{Phys-UViT 3D} e todo o núcleo científico \texttt{alphabuilder/src/}, a atualização \texttt{Stage 6 v4.2} (branch \texttt{feat/stage6-v42-expansion}, \emph{commit} \texttt{1f26ff5}) fecha quatro lacunas do controlador de Fase 2, conforme o diagrama em malha fechada da Figura~\ref{fig:ctrl_v42}.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=1.05cm and 0.95cm]
+\node[studybox,text width=3.2cm] (vol) {\textbf{Roteador de Volume}\\$V < 8{,}0\%$ / $[8{,}0, 10{,}5)\%$\\$/ \ge 10{,}5\%$};
+\node[studybox,right=of vol,text width=3.8cm] (exp) {\textbf{Expansão \& Probes SED}\\Agenda \texttt{(48,32,16,8,4)};\\rampa REM; \texttt{sed\_expand\_topk}};
+\node[studybox,right=of exp,text width=3.6cm] (noncyc) {\textbf{Seleção Não-Cíclica}\\Primeira aresta raiz fora de\\\texttt{seen\_p2\_hashes}};
+\node[studyterm,below=of noncyc,text width=3.6cm] (tr) {\textbf{Guarda Trust-Region}\\Aceita só se $C_{\text{cand}} \le 1{,}80\,C_{\text{cur}}$\\e $\Delta R \ge -0{,}08$ (reuso FEM)};
+\node[studybox,below=of exp,text width=3.8cm] (rej) {\textbf{Se Rejeitada (Descarte)}\\Grava \texttt{rejected\_throttle} nos\\\emph{probes}; encolhe lote e limpa};
+\node[studybox,below=of vol,text width=3.2cm] (acc) {\textbf{Se Aceita (Avança)}\\Muta estado e zera\\contador de rejeições};
+
+\draw[studyarr] (vol) -- (exp);
+\draw[studyarr] (exp) -- (noncyc);
+\draw[studyarr] (noncyc) -- (tr);
+\draw[studyarr] (tr.west) -- node[above,font=\scriptsize] {Não} (tr.west -| rej.east);
+\draw[studyarr] (rej.north) -- node[right,font=\scriptsize,align=left] {Rebusca no\\mesmo estado} (exp.south);
+\draw[studyarr] (tr.south) -- ++(0,-0.42) -| node[pos=0.26,below=2pt,font=\scriptsize] {Sim (candidata válida: avança estado e passo)} (acc.south);
+\draw[studyarr] (acc.north) -- (vol.south);
+\end{tikzpicture}
+\caption{Malha fechada de controle da Fase 2 na \texttt{Stage 6 v4.2}: escalonamento expansivo condicionado ao volume, sondagem SED bidirecional a partir de $V = 1{,}5\%$, quebra determinística de ciclos e filtro \emph{trust-region} com reuso de FEM antes da mutação do estado.}
+\label{fig:ctrl_v42}
+\end{figure}
+
+\subsection{Expansão Macro Condicionada ao Volume e Agenda Escalável}
+
+Na perspectiva da busca heurística, a função \texttt{MCTSNode.expand\_macro} (\texttt{node.py}) e a configuração \texttt{PHASE2\_V42\_CONFIG} (\texttt{engine.py}) ajustam dinamicamente a disponibilidade e a prioridade mínima de cortes puros conforme o regime volumétrico, bloqueando totalmente \texttt{REM} pura (\texttt{allow\_pure\_rem = False}) e repartindo os pesos entre \texttt{ADD} ($w_{\text{ADD}} = 0{,}78$) e \texttt{GROW\_SWAP} ($w_{\text{SWAP}} = 0{,}22$) abaixo de $8{,}0\%$:
+\begin{equation}
+\text{piso}_{\text{REM}}(V) =
+\begin{cases}
+0{,}00, & V < 0{,}080 \quad (\text{apenas } \texttt{ADD} \text{ / } \texttt{GROW\_SWAP}), \\
+0{,}25 \cdot \dfrac{V - 0{,}080}{0{,}025}, & 0{,}080 \le V < 0{,}105 \quad (\text{rampa linear em } [8{,}0\%, 10{,}5\%)), \\
+0{,}25, & V \ge 0{,}105 \quad (\text{escultura bidirecional padrão}).
+\end{cases}
+\end{equation}
+No regime de viga esbelta ($V < 8{,}0\%$), as trocas são convertidas em \texttt{GROW\_SWAP} líquido positivo ($k_{\text{rem}} = \max(1, \lfloor K/4 \rfloor)$, $k_{\text{add}} = K - k_{\text{rem}}$), somadas aos vieses de afastamento vertical em \texttt{expand\_macro} ($+1{,}6$ para banzos superiores/inferiores e $+1{,}4$ para fibras externas). O módulo \texttt{p2\_control.py} escala a agenda base \texttt{(48, 32, 16, 8, 4)} proporcionalmente à raiz cúbica do volume do domínio $(|\Omega| / 16{.}384)^{1/3}$, preservando exatamente $48$ \emph{voxels} iniciais em $64\times 32\times 8$ para transpor $V = 10{,}5\%$ dentro dos $30$ passos canônicos.
+
+\subsection{Probes SED Adaptativos em Quatro Regimes (\texorpdfstring{$V \ge 1{,}5\%$}{V >= 1,5\%})}
+
+A densidade de energia de deformação local funciona como gradiente discreto de primeira ordem: enquanto regiões de baixa SED indicam material ocioso removível, a vizinhança externa imediata dos máximos de SED (obtida via filtro morfológico máximo tridimensional $3\times 3\times 3$, \texttt{ndimage.maximum\_filter}) aponta onde novos \emph{voxels} mais elevam a rigidez por unidade de massa. A rotina \texttt{select\_sed\_probe\_mode} abaixa o piso para \texttt{eff\_probe\_min\_vol = 0.015} e seleciona o balanço contrafactual entre adição e remoção em quatro faixas:
+\begin{itemize}
+\item $V < 8{,}0\%$ (\texttt{sed\_expand\_topk}): $0\%$ remoção / $100\%$ adição externa guiada por SED;
+\item $8{,}0\% \le V < 10{,}5\%$ (\texttt{sed\_grow\_swap\_topk}): $25\%$ remoção mínima SED / $75\%$ adição máxima SED;
+\item $10{,}5\% \le V \le 14{,}5\%$ (\texttt{sed\_hybrid\_topk}): $50\%$ remoção / $50\%$ adição isovolumétrica;
+\item $V > 14{,}5\%$ (\texttt{sed\_carve\_topk}): $66{,}7\%$ remoção / $33{,}3\%$ adição para alívio de massa.
+\end{itemize}
+
+\subsection{Seleção Não-Cíclica e Guarda \emph{Trust-Region} Anti-Estrangulamento}
+
+Em otimização contínua e aprendizado por reforço, uma região de confiança (\emph{trust region}) impede que um passo individual destrua a aproximação local do objetivo físico. Em \texttt{engine.py} e \texttt{p2\_control.py}:
+\begin{enumerate}
+\item \texttt{select\_non\_cycling\_root\_action} percorre os filhos da raiz em ordem decrescente de $(\texttt{visit\_count}, \texttt{mean\_value})$ e escolhe a primeira ação não terminal cujo \emph{hash} resultante ainda não pertença a \texttt{seen\_p2\_hashes}.
+\item \texttt{is\_trust\_region\_accepted} avalia o candidato no solucionador FEM antes da transição efetiva (reaproveitando integralmente o resultado caso aprovado) e veta movimentos desconectados, colapsados ou que violem:
+\begin{equation}
+R_{\text{cand}} \ge R_{\text{cur}} - 0{,}08
+\qquad \text{e} \qquad
+C_{\text{cand}} \le 1{,}80 \cdot C_{\text{cur}}
+\end{equation}
+(durante o período de graça acima de $u_{\lim}$, exige-se $R_{\text{cand}} \ge R_{\text{cur}} - 0{,}02$). Candidatos bloqueados são registrados em \texttt{fem\_probes} com \texttt{probe\_type = rejected\_throttle} sem alterar a trajetória, ensinando diretamente à \texttt{Value Head} as bordas de colapso.
+\end{enumerate}
+Aplicado às $618$ transições reais da campanha \texttt{v4.1} (Figura~\ref{fig:st6_04}B), o filtro rejeita precisamente os $3$ estrangulamentos puros abaixo de $V = 4{,}5\%$: \texttt{Gen 2 S6} ($2{,}19\times$, $\Delta R = -0{,}1178$), \texttt{Gen 2 S1} ($5{,}25\times$, $\Delta R = -0{,}2508$) e \texttt{Gen 4 S1 p26$\to$27} ($9{,}29\times$, $\Delta R = -0{,}3364$). Localmente, toda a suíte unitária \texttt{pytest tests/unit/test\_stage6\_v42\_upgrades.py -v} foi executada após a última edição e aprovada ($5$ aprovados em $0{,}64\,\text{s}$), com verificação estática \texttt{ruff check} limpa nos $7$ arquivos modificados.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_st6_04_v42_control_and_trust_region.png}
+\caption{Engenharia algorítmica da \texttt{Stage 6 v4.2}: piso dinâmico de remoção por faixa de volume (A), filtragem exata das $618$ transições reais de \texttt{v4.1} sob a região de confiança \emph{trust-region} (B) e alcance volumétrico da agenda \texttt{(48, 32, 16, 8, 4)} até a faixa Pareto do \texttt{BESO 3D} dentro de $30$ passos (C).}
+\label{fig:st6_04}
+\end{figure}
+
+% ==============================================================================
+\section{Parte IV — Validação Empírica (\texttt{v4.2 Smoke}) e Critérios Falsificáveis rumo ao \texttt{BESO 3D Pareto}}
+\sectionmark{Parte IV — Validação Empírica v4.2 Smoke}
+% ==============================================================================
+
+O kernel paralelo \texttt{gustavomello9600/alphabuilder-v4-2-stage-6-smoke} executou integralmente no ambiente Kaggle (\texttt{2 $\times$ Tesla T4}, branch \texttt{feat/stage6-v42-expansion @ 1f26ff5}), abrindo com \texttt{14 passed in 11.78s} na suíte unitária (\texttt{test\_stage6\_v41\_upgrades.py} + \texttt{test\_stage6\_v42\_upgrades.py}) sob \texttt{fast\_amg} e completando \texttt{Gate 0A}, \texttt{Gate 0B} e duas gerações completas de auto-jogo ($5{,}863$ GPU-h acumuladas, $48$ jogos de auto-jogo, $2{.}294$ passos e $471$ \emph{probes} FEM). Todos os bancos SQLite (\texttt{eval\_gen1.db}, \texttt{eval\_gen2.db}, \texttt{selfplay\_gen1.db}, \texttt{selfplay\_gen2.db}) passaram em \texttt{PRAGMA quick\_check = ok}.
+
+\subsection{\texorpdfstring{Desbloqueio Sem Retreino (\texttt{Gate 0A/0B}) e Saltos em \texttt{v4.2 Smoke Gen 1--2}}{Desbloqueio Sem Retreino (Gate 0A/0B) e Saltos em v4.2 Smoke Gen 1-2}}
+
+A Tabela~\ref{tab:v42_smoke} consolida a trajetória quantitativa completa da transição \texttt{v4.1} $\to$ \texttt{Gate 0A/0B} $\to$ \texttt{v4.2 Smoke} frente aos \emph{baselines} clássicos.
+
+\begin{table}[ht]
+\centering
+\caption{Trajetória empírica integral (\texttt{v4.1} $\to$ \texttt{Gate 0A/0B} $\to$ \texttt{v4.2 Smoke Gen 1--2}) frente a \texttt{SIMP} e \texttt{BESO 3D Pareto}.}
+\label{tab:v42_smoke}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llrrrrrrrrr@{}}
+\toprule
+Etapa / Checkpoint & Orçamento / Modo & Score \texttt{S1--S6} & Best \texttt{S1--S6} & $C_{\text{mean}}$ [J] & $V$ [\%] & $I_y$ & \texttt{hol} [\%] & $\log_{10}(C)$ MAE & \texttt{ValWU Dice} & Ciclos \\
+\midrule
+\texttt{Gen 0 v4.0} (Stage 5) & \texttt{v4.0} ($30\times 8$) & $+0{,}0761$ & $+0{,}0761$ & --- & $6{,}34\%$ & $0{,}0535$ & $3{,}35\%$ & --- & $0{,}9081$ & --- \\
+\texttt{Gate 0 v4.1} & \texttt{v4.1} ($30\times 8$) & $+0{,}0146$ & $+0{,}0314$ & --- & $4{,}21\%$ & $0{,}0243$ & $1{,}30\%$ & $1{,}3300$ & $0{,}9081$ & --- \\
+\texttt{Gen 5 v4.1} (320 jogos) & \texttt{v4.1} ($30\times 8$) & $+0{,}0111$ & $+0{,}0199$ & $59{.}033{,}0$ & $3{,}88\%$ & $0{,}0233$ & $1{,}53\%$ & $0{,}1643$ & $0{,}9071$ & $5/6$ \\
+\midrule
+\textbf{\texttt{Gate 0A}} (\texttt{Gen 0 + v4.2}) & \texttt{v4.2} ($30\times 8$, 0 retreino) & $+0{,}0257$ & $+0{,}0613$ & $24{.}547{,}6$ & $7{,}86\%$ & $0{,}0769$ & $6{,}87\%$ & $1{,}0657$ & $0{,}9081$ & \textbf{$0/6$} \\
+\textbf{\texttt{Gate 0B}} (\texttt{Gen 4 + v4.2}) & \texttt{v4.2} ($30\times 8$, 0 retreino) & \textbf{$+0{,}1752$} & $+0{,}1973$ & $10{.}258{,}9$ & $7{,}54\%$ & \textbf{$0{,}1094$} & $6{,}08\%$ & $0{,}2018$ & $0{,}9062$ & \textbf{$0/6$} \\
+\textbf{\texttt{v4.2 Smoke Gen 1}} & $2{,}74$ GPU-h ($30\times 8$) & $+0{,}2191$ & $+0{,}2518$ & $7{.}865{,}9$ & $7{,}88\%$ & $0{,}0749$ & $5{,}13\%$ & $0{,}2312$ & $0{,}9061$ & \textbf{$0/6$} \\
+\textbf{\texttt{v4.2 Smoke Gen 1}} & $2{,}74$ GPU-h (\texttt{Ext} $48\times 4$) & $+0{,}2100$ & $+0{,}2525$ & $8{.}344{,}3$ & $7{,}91\%$ & $0{,}0785$ & $5{,}65\%$ & --- & $0{,}9061$ & \textbf{$0/6$} \\
+\textbf{\texttt{v4.2 Smoke Gen 2}} & $5{,}86$ GPU-h ($30\times 8$) & \textbf{$+0{,}3569$} & $+0{,}3713$ & \textbf{$3{.}833{,}6$} & $8{,}03\%$ & $0{,}0720$ & $10{,}05\%$ & \textbf{$0{,}1614$} & \textbf{$0{,}9073$} & \textbf{$0/6$} \\
+\textbf{\texttt{v4.2 Smoke Gen 2}} & $5{,}86$ GPU-h (\texttt{Ext} $48\times 4$) & \textbf{$+0{,}3846$} & $+0{,}3876$ & \textbf{$3{.}316{,}9$} & $8{,}13\%$ & $0{,}0872$ & \textbf{$13{,}31\%$} & $0{,}1649$ & \textbf{$0{,}9073$} & \textbf{$0/6$} \\
+\texttt{v4.2 Smoke Gen 2 (OOD)} & \texttt{G1--G4} ($30\times 8$) & \textbf{$+0{,}2196$} & $+0{,}2368$ & $22{.}390{,}9$ & $8{,}00\%$ & $0{,}1517$ & $15{,}66\%$ & $0{,}1958$ & $0{,}9073$ & --- \\
+\midrule
+\texttt{SIMP contínuo} & Otimizador clássico & $+0{,}5092$ & $+0{,}5092$ & $1{.}124{,}0$ & $12{,}18\%$ & --- & --- & --- & --- & --- \\
+\texttt{BESO 3D Pareto} & Otimizador clássico & $+0{,}6235$ & $+0{,}6235$ & $279{,}3$ & $11{,}76\%$ & --- & --- & --- & --- & --- \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Quatro evidências mecanísticas emergem diretamente da Tabela~\ref{tab:v42_smoke}:
+
+\begin{enumerate}
+\item \textbf{Validação causal pura antes do retreino (\texttt{Gate 0B}):} aplicando apenas o controlador \texttt{v4.2} sobre os pesos congelados da \texttt{Gen 4 v4.1}, a média \texttt{S1--S6} saltou $+0{,}2115$ (de $-0{,}0363$ para $+0{,}1752$), as paradas por \texttt{CYCLE\_DETECTED} caíram de $4/6$ para $0/6$, e a inércia vertical normalizada $I_y$ multiplicou por $4{,}70\times$ frente à \texttt{Gen 5 v4.1} ($0{,}0233 \to 0{,}1094$). Isso confirma empiricamente que o colapso da \texttt{v4.1} era majoritariamente estrutural-algorítmico, não degradação irreversível dos pesos.
+\item \textbf{Aceleração contínua no auto-jogo (\texttt{Gen 1} $\to$ \texttt{Gen 2}):} a conectividade dos episódios de auto-jogo subiu de $79{,}17\%$ na \texttt{Gen 1} (\texttt{T0}=100\%, \texttt{T1}=37,5\%) para $95{,}83\%$ na \texttt{Gen 2} (\texttt{T0}=100\%, \texttt{T1}=85,71\%, \texttt{T2}=100\%), com adoção de \emph{probes} SED de $93{,}1\%$ ($202/217$) na \texttt{Gen 1} e $79{,}0\%$ ($192/243$) na \texttt{Gen 2}, além de $10$ ativações da trava \emph{trust-region} (\texttt{rejected\_throttle}). A \emph{compliance} média canônica caiu $17{,}8\times$ em relação à \texttt{Gen 5 v4.1} ($59{.}033{,}0\,\text{J} \to 3{.}316{,}9\,\text{J}$ em \texttt{Ext} $48\times 4$).
+\item \textbf{Preservação anti-esquecimento e calibração OOD intactas:} o \texttt{Val Warmup Blueprint Dice} permaneceu em $0{,}9073$ (acima da própria \texttt{Gen 5 v4.1}), enquanto $\log_{10}(C)$ MAE em \texttt{S1--S6} caiu para $0{,}1614$ e o \texttt{Value Head MAE} caiu para $0{,}0563$ (com \texttt{OOD G1--G4} atingindo $\text{Score} = +0{,}2196$, frente a $+0{,}093$ na \texttt{Gen 5 v4.1}).
+\item \textbf{Abertura oca emergente:} a fração oca média \texttt{hollow\_ratio\_xy} saltou de $1{,}53\%$ (\texttt{Gen 5 v4.1}) para $13{,}31\%$ (\texttt{Gen 2 Ext}), superando $23\%$ em \texttt{S3} e \texttt{S6} e $44{,}0\%$ em \texttt{G1 OOD}.
+\end{enumerate}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_st6_05_v42_smoke_validation.png}
+\caption{Validação empírica da campanha \texttt{Stage 6 v4.2 Smoke} (\texttt{Gate 0A/0B} + 2 gerações, $5{,}86$ GPU-h): desbloqueio do \emph{score}, redução de $6\times$ a $102\times$ em \emph{compliance}, salto de volume/inércia até o teto atual de $8{,}0\%$ e estabilidade da calibração OOD.}
+\label{fig:v42_smoke}
+\end{figure}
+
+\subsection{\texorpdfstring{Desempenho por Cenário Canônico e OOD Frente ao \texttt{BESO 3D Pareto}}{Desempenho por Cenário Canônico e OOD Frente ao BESO 3D Pareto}}
+
+A Tabela~\ref{tab:v42_per_scenario} detalha a evolução cenário a cenário entre \texttt{Gen 5 v4.1}, \texttt{v4.2 Smoke Gen 2} (\texttt{Ext} $48\times 4$ / \texttt{OOD}) e \texttt{BESO 3D Pareto}.
+
+\begin{table}[ht]
+\centering
+\caption{Comparação cenário a cenário (\texttt{S1--S6} e \texttt{G1--G4} OOD): \texttt{Gen 5 v4.1} vs. \texttt{v4.2 Smoke Gen 2} vs. \texttt{BESO 3D Pareto}.}
+\label{tab:v42_per_scenario}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Cenário & \texttt{Gen 5 v4.1} Score ($C$ [J]) & \texttt{v4.2 Gen 2} Score ($C$ [J]) & Ganho em $C$ & \texttt{v4.2} $V$ [\%] / $I_y$ / \texttt{hol} & \texttt{BESO 3D Pareto} Score ($C$ [J]) \\
+\midrule
+\texttt{S1\_cantilever\_long\_center} & $-0{,}0618$ ($73{.}798{,}0$) & \textbf{$+0{,}2442$} ($5{.}204{,}1$) & $14\times$ & $8{,}20\%$ / $0{,}0346$ / $0{,}6\%$ & $+0{,}5682$ ($290{,}3$) \\
+\texttt{S2\_cantilever\_tip\_bottom} & $-0{,}0655$ ($27{.}513{,}2$) & \textbf{$+0{,}2741$} ($4{.}343{,}7$) & $6\times$ & $8{,}11\%$ / $0{,}1099$ / $17{,}6\%$ & $+0{,}5458$ ($376{,}7$) \\
+\texttt{S3\_cantilever\_midspan\_top} & $+0{,}1179$ ($21{.}814{,}2$) & \textbf{$+0{,}5408$} ($751{,}3$) & $29\times$ & $8{,}11\%$ / $0{,}1196$ / $23{,}0\%$ & $+0{,}7054$ ($163{,}4$) \\
+\texttt{S4\_rail\_xy\_center} & $-0{,}0573$ ($125{.}134{,}5$) & \textbf{$+0{,}2209$} ($6{.}263{,}7$) & $20\times$ & $8{,}01\%$ / $0{,}0600$ / $9{,}0\%$ & $+0{,}4920$ ($468{,}9$) \\
+\texttt{S5\_rail\_xy\_3d\_eccentric} & $+0{,}0126$ ($76{.}980{,}7$) & \textbf{$+0{,}3250$} ($3{.}083{,}3$) & $25\times$ & $8{,}15\%$ / $0{,}0402$ / $6{,}4\%$ & $+0{,}6136$ ($359{,}0$) \\
+\texttt{S6\_short\_deep\_clamp} & $+0{,}1208$ ($25{.}957{,}7$) & \textbf{$+0{,}7026$} ($255{,}0$) & $102\times$ & $8{,}20\%$ / $0{,}1588$ / $23{,}3\%$ & $+0{,}8162$ ($124{,}0$) \\
+\midrule
+\texttt{G1\_dual\_pad\_angled} (OOD) & $+0{,}224$ ($8{.}700{,}4$) & \textbf{$+0{,}4194$} ($1{.}716{,}4$) & $5\times$ & $7{,}94\%$ / $0{,}2028$ / $44{,}0\%$ & $+0{,}518$ ($203{,}3$) \\
+\texttt{G2\_off\_center\_load\_z} (OOD) & $+0{,}247$ ($5{.}469{,}4$) & \textbf{$+0{,}4913$} ($1{.}040{,}5$) & $5\times$ & $8{,}11\%$ / $0{,}2524$ / $0{,}0\%$ & $+0{,}664$ ($124{,}2$) \\
+\texttt{G3\_torsion\_couple\_y} (OOD) & $-0{,}116$ ($66{.}774{,}0$) & $-0{,}1590$ ($76{.}562{,}5$) & $0{,}9\times$ & $7{,}98\%$ / $0{,}0917$ / $18{,}3\%$ & $+0{,}491$ ($374{,}9$) \\
+\texttt{G4\_double\_load\_arch} (OOD) & $+0{,}015$ ($34{.}725{,}4$) & \textbf{$+0{,}1266$} ($10{.}244{,}4$) & $3{,}4\times$ & $7{,}99\%$ / $0{,}0598$ / $0{,}3\%$ & $+0{,}331$ ($781{,}1$) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Destaca-se \texttt{S6\_short\_deep\_clamp}, onde a \texttt{v4.2 Smoke Gen 2} atingiu $+0{,}7026$ ($255{,}0\,\text{J}$, redução de $102\times$ em \emph{compliance}), superando o próprio \texttt{SIMP contínuo} ($+0{,}6839$) já na segunda geração do \emph{smoke}. A Figura~\ref{fig:v42_geo} compara as projeções \texttt{XY} e seções \texttt{YZ} entre \texttt{Gen 5 v4.1}, \texttt{v4.2 Smoke Gen 2} e \texttt{BESO 3D Pareto}, evidenciando a transição de vigas esbeltas maciças ($V \approx 2{,}6\%$--$4{,}4\%$) para seções expandidas e abertas em treliça ($V \approx 8{,}0\%$--$8{,}2\%$).
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_st6_06_geometry_v42_vs_beso.png}
+\caption{Evolução geométrica 3D (projeção \texttt{XY} e seção transversal \texttt{YZ}) entre \texttt{Gen 5 v4.1}, \texttt{v4.2 Smoke Gen 2} e \texttt{BESO 3D Pareto} em \texttt{S1}, \texttt{S3}, \texttt{S6} e \texttt{G1 OOD}.}
+\label{fig:v42_geo}
+\end{figure}
+
+\subsection{\texorpdfstring{Veredito Falsificável (\texttt{GO}) e Diagnóstico da Nova Fronteira $V \approx 8{,}0\%$}{Veredito Falsificável (GO) e Diagnóstico da Nova Fronteira V aprox 8.0\%}}
+
+Todos os critérios objetivos de decisão definidos a priori foram superados com ampla margem:
+
+\begin{enumerate}
+\item \textbf{Verificação mecanística sem retreino (\texttt{Gate 0B}):} ciclos reduzidos de $4/6$ para $0/6$, \texttt{trust\_rejects} ativo (\texttt{rej=1} em \texttt{S6}), volume médio elevado para $7{,}54\% > 6{,}5\%$ e $I_y = 0{,}1094$ ($4{,}70\times$ vs. \texttt{Gen 5 v4.1}). $\to$ \textbf{APROVADO.}
+\item \textbf{Critério de promoção para \texttt{v4.2 Full}:} $\text{Score}(\texttt{S1--S6}) = +0{,}3569$ ($30\times 8$) / $+0{,}3846$ (\texttt{Ext}) vs. meta $\ge +0{,}20$; queda de $15{,}4\times$ / $17{,}8\times$ em $C_{\text{mean}}$ vs. meta $\ge 5\times$; $\log_{10}(C)\;\text{OOD MAE} = 0{,}1614$ (e $0{,}1958$ em \texttt{G1--G4}) vs. meta $\le 0{,}25$; \texttt{Val Warmup Blueprint Dice} $= 0{,}9073$ vs. meta $\ge 0{,}895$. $\to$ \textbf{VEREDITO: \texttt{GO} PARA \texttt{v4.2 FULL}.}
+\end{enumerate}
+
+\textbf{Diagnóstico de segunda ordem para o \texttt{v4.2 Full}:} a análise conjunta da Figura~\ref{fig:v42_smoke}C e da Tabela~\ref{tab:v42_per_scenario} revela por que a \texttt{v4.2 Smoke Gen 2} ainda ficou aquém do \texttt{BESO 3D Pareto} em vigas longas (\texttt{S1}, \texttt{S4}, \texttt{S5}) e em torção (\texttt{G3}): todas as trajetórias de \texttt{Gen 1}, \texttt{Gen 2} e \texttt{OOD} estacionaram precisamente na faixa $V = 7{,}81\%$--$8{,}20\%$ (média \texttt{Ext} $= 8{,}13\%$). O motivo é geométrico-algorítmico: ao cruzar \texttt{remove\_min\_vol\_frac = 0.080} vindo de cima, o controlador reabilita cortes \texttt{REM} puros, e o critério legado de parada \texttt{MCTS\_STOP} encerra o episódio antes que a busca atravesse até a banda ótima do \texttt{BESO 3D Pareto} ($V = 10{,}5\%$--$13{,}5\%$, onde $I_y$ salta para $0{,}37$--$0{,}46$).
+
+\textbf{Protocolo de Retomada Definido (\texttt{v4.2 Full}):} em vez de reiniciar a partir da \texttt{v4.1}, a campanha completa \texttt{v4.2 Full} \textbf{retomará diretamente do \emph{checkpoint} \texttt{v42\_phys\_\allowbreak uvit\_selfplay\_gen2.pt}} (preservando os pesos já calibrados nos \emph{probes} SED e na geometria $V \approx 8\%$), elevando a banda protetora de volume em Fase~2 para \texttt{remove\_min\_vol\_frac: 0.080 $\to$ 0.105} e \texttt{remove\_floor\_vol\_frac: 0.105 $\to$ 0.130}, além de suprimir \texttt{MCTS\_STOP} precoce abaixo de $V = 10\%$. Essa calibração direta alinha a zona de transição do controlador exatamente ao corredor de Pareto do \texttt{BESO 3D}.
+
+\bibliographystyle{unsrtnat}
+\bibliography{tcc/referencias}
+
+\end{document}
