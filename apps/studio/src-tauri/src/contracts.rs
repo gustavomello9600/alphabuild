@@ -49,6 +49,27 @@ pub struct SupportVoxel {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct LoadPatch {
+    pub x: f64,
+    pub y: f64,
+    pub z_start: f64,
+    pub z_end: f64,
+    pub fx: f64,
+    pub fy: f64,
+    pub fz: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct KeepoutBox {
+    pub x0: i32,
+    pub x1: i32,
+    pub y0: i32,
+    pub y1: i32,
+    pub z0: i32,
+    pub z1: i32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MeshOptions {
     #[serde(default = "default_threshold")]
     pub density_threshold: f32,
@@ -148,6 +169,10 @@ pub struct EntryMetadata {
     pub has_displacement: bool,
     pub supports: Vec<SupportVoxel>,
     pub forces: Vec<ForceVector>,
+    #[serde(default)]
+    pub load_patches: Vec<LoadPatch>,
+    #[serde(default)]
+    pub keepout_boxes: Vec<KeepoutBox>,
     pub phase_history: Vec<String>,
     pub value_history: Vec<f64>,
     pub volume_history: Vec<Option<f64>>,
@@ -160,6 +185,10 @@ pub struct StudioVoxelState {
     pub resolution: [u32; 3],
     pub bc_type: String,
     pub load_config: LoadConfig,
+    #[serde(default)]
+    pub load_patches: Vec<LoadPatch>,
+    #[serde(default)]
+    pub keepout_boxes: Vec<KeepoutBox>,
     pub custom_supports: Option<Vec<SupportVoxel>>,
     pub custom_forces: Option<Vec<ForceVector>>,
     pub solid_voxels: Vec<u32>,
@@ -365,6 +394,14 @@ pub struct SessionCommandPayload {
     pub remove_voxels: Vec<u32>,
     pub load_config: Option<LoadConfig>,
     pub bc_type: Option<String>,
+    #[serde(default)]
+    pub custom_supports: Option<Vec<SupportVoxel>>,
+    #[serde(default)]
+    pub custom_forces: Option<Vec<ForceVector>>,
+    #[serde(default)]
+    pub load_patches: Option<Vec<LoadPatch>>,
+    #[serde(default)]
+    pub keepout_boxes: Option<Vec<KeepoutBox>>,
     pub phase1_mcts: Option<serde_json::Value>,
     pub phase2_mcts: Option<serde_json::Value>,
     pub use_guided_value: Option<bool>,
@@ -376,6 +413,14 @@ pub struct StartSessionRequest {
     pub resolution: [u32; 3],
     pub bc_type: String,
     pub load_config: LoadConfig,
+    #[serde(default)]
+    pub custom_supports: Option<Vec<SupportVoxel>>,
+    #[serde(default)]
+    pub custom_forces: Option<Vec<ForceVector>>,
+    #[serde(default)]
+    pub load_patches: Option<Vec<LoadPatch>>,
+    #[serde(default)]
+    pub keepout_boxes: Option<Vec<KeepoutBox>>,
     #[serde(default)]
     pub initial_solid_voxels: Vec<u32>,
     pub resume_game_id: Option<String>,

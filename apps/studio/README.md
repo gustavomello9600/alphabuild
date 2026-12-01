@@ -2,7 +2,7 @@
   <img src="src/assets/brand/p6_wordmark_dark.png" width="420" alt="AlphaBuilder Studio — 3D Structural Optimization" />
 </p>
 
-# AlphaBuilder Studio v4.0
+# AlphaBuilder Studio v4.3.0
 
 Desktop cross-platform para inspecionar e editar estruturas AlphaBuilder v3.3.
 
@@ -65,6 +65,13 @@ A fixture `src/lib/__fixtures__/abmesh_fixture.bin` é gerada por `cargo run -p 
 - `src/store/` — Zustand stores (app, compute, inspector, studio, compare).
 - `src/lib/` — IPC tipado, parser zero-copy ABMESH01, Turbo, formatters.
 - `src-tauri/` — comandos IPC, cache LRU, sidecar, ws_bridge e contratos snake_case.
+
+## Condições de contorno v4.3
+
+- Presets: `FULL_CLAMP`, `RAIL_XY`, `ROLLER_Y`, `ROLLER_Z`, `DUAL_PAD_CLAMP`, `PARTIAL_CLAMP`, `BRIDGE_MBB`, `CORNER_L`, `KEEPOUT_WINDOW` e `CUSTOM`.
+- Múltiplos patches de carga com `Fx/Fy/Fz`, sem limite de um único ponto.
+- Keepout por caixas no Estúdio; o MCTS ao vivo respeita `domain_mask` nas jogadas legais.
+- Bancos Stage 6 self-play são lidos em modo somente leitura, incluindo keepout e múltiplas cargas.
 
 ## Comparador A/B
 

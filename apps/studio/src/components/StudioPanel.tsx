@@ -17,8 +17,9 @@ import {
 import { useComputeStore } from "../store/useComputeStore";
 import { useInspectorStore } from "../store/useInspectorStore";
 import { resolveStudioTopology, useStudioStore } from "../store/useStudioStore";
-import type { BcType, LoadConfig, SupportVoxel } from "../types/contracts";
+import type { BcType, LoadConfig, LoadPatch } from "../types/contracts";
 import { parseAbMesh01 } from "../lib/abmesh";
+import { BC_PRESET_LABELS, BC_PRESETS, buildBoundaryPreview, buildForces } from "../lib/boundaryPresets";
 import { getActiveEngine } from "../lib/engineBus";
 import {
   computeEvaluateFem,
@@ -69,31 +70,6 @@ function bridgeSolid(dims: [number, number, number]): Set<number> {
   return solid;
 }
 
-function bridgeSupports(dims: [number, number, number]): SupportVoxel[] {
-  const [d, h, w] = dims;
-  const supports: SupportVoxel[] = [];
-  for (const x of [0, d - 1]) {
-    for (let y = 0; y < h; y += 1) {
-      for (let z = 0; z < w; z += 1) {
-        supports.push({ x, y, z, mask_x: true, mask_y: true, mask_z: true });
-      }
-    }
-  }
-  return supports;
-}
-
-function outsideSupports(dims: [number, number, number]): SupportVoxel[] {
-  const [d, h, w] = dims;
-  const supports: SupportVoxel[] = [];
-  for (let y = 0; y < h; y += 1) {
-    for (let z = 0; z < w; z += 1) {
-      supports.push({ x: 0, y, z, mask_x: true, mask_y: true, mask_z: true });
-      supports.push({ x: d - 1, y, z, mask_x: true, mask_y: true, mask_z: true });
-    }
-  }
-  return supports;
-}
-
 function setsEqual(a: Set<number>, b: Set<number>): boolean {
   if (a.size !== b.size) return false;
   for (const item of a) {
@@ -136,7 +112,7 @@ export function StudioPanel() {
         : kind === "bridge"
           ? bridgeSolid(dims)
           : new Set<number>();
-    const bcType: BcType = kind === "bridge" ? "CUSTOM" : "FULL_CLAMP";
+    const bcType: BcType = kind === "bridge" ? "BRIDGE_MBB" : "FULL_CLAMP";
     const loadConfig: LoadConfig = {
       x: kind === "bridge" ? Math.floor(dims[0] / 2) : dims[0] - 1,
       y: kind === "bridge" ? Math.max(2, Math.floor(dims[1] / 3)) : dims[1] / 2,
@@ -144,13 +120,27 @@ export function StudioPanel() {
       z_end: Math.floor(dims[2] / 2) + 1,
       bc_type: bcType,
     };
+    const loadPatches: LoadPatch[] = [
+      {
+        x: loadConfig.x,
+        y: loadConfig.y,
+        z_start: loadConfig.z_start,
+        z_end: loadConfig.z_end,
+        fx: 0,
+        fy: -1,
+        fz: 0,
+      },
+    ];
+    const preview = buildBoundaryPreview(bcType, dims, loadPatches);
     useStudioStore.setState({
       resolution: dims,
       bcType,
       loadConfig,
+      loadPatches,
+      keepoutBoxes: preview.keepout_boxes,
       solidVoxels: solid,
-      customSupports: kind === "bridge" ? bridgeSupports(dims) : null,
-      customForces: null,
+      customSupports: preview.supports,
+      customForces: preview.forces,
       overlay: null,
       session: null,
       sessionFrame: null,
@@ -172,13 +162,28 @@ export function StudioPanel() {
       return;
     }
     const solid = new Set<number>(inspectorFrame.voxelIds);
+    const loadPatches: LoadPatch[] = metadata.load_patches?.length
+      ? metadata.load_patches
+      : [
+          {
+            x: metadata.load_config.x,
+            y: metadata.load_config.y,
+            z_start: metadata.load_config.z_start,
+            z_end: metadata.load_config.z_end,
+            fx: 0,
+            fy: -1,
+            fz: 0,
+          },
+        ];
     useStudioStore.setState({
       resolution: metadata.resolution,
       bcType: metadata.bc_type,
       loadConfig: metadata.load_config,
+      loadPatches,
+      keepoutBoxes: metadata.keepout_boxes ?? [],
       solidVoxels: solid,
-      customSupports: null,
-      customForces: null,
+      customSupports: metadata.supports,
+      customForces: buildForces(metadata.resolution, loadPatches),
       overlay: null,
       inferenceValue: null,
       inferenceError: null,
@@ -273,6 +278,10 @@ export function StudioPanel() {
         resolution: state.resolution,
         bc_type: state.bc_type,
         load_config: state.load_config,
+        custom_supports: state.bc_type === "CUSTOM" ? state.custom_supports : null,
+        custom_forces: null,
+        load_patches: state.load_patches,
+        keepout_boxes: state.keepout_boxes,
         initial_solid_voxels: state.solid_voxels,
         persist_to_db: false,
         start_paused: false,
@@ -321,6 +330,10 @@ export function StudioPanel() {
     const features = compute.capabilities?.features;
     if (!features?.has_fenitop_simp || !features.has_fenics) {
       setLocalError("FEniTop SIMP exige FEniCSx/fenitop no servidor.");
+      return;
+    }
+    if (store.bcType !== "FULL_CLAMP" && store.bcType !== "RAIL_XY") {
+      setLocalError("SIMP legado aceita apenas FULL_CLAMP ou RAIL_XY. Use MCTS para os novos presets.");
       return;
     }
     const state = store.voxelState();
@@ -374,6 +387,10 @@ export function StudioPanel() {
         remove_voxels: removed,
         load_config: store.loadConfig,
         bc_type: store.bcType,
+        custom_supports: store.bcType === "CUSTOM" ? store.customSupports : null,
+        custom_forces: null,
+        load_patches: store.loadPatches,
+        keepout_boxes: store.keepoutBoxes,
       });
       lastSent.current = new Set(current);
       await sessionSendCommand(store.session.session_id, { op: "resume" });
@@ -434,67 +451,162 @@ export function StudioPanel() {
 
         <section className="panel-section">
           <div className="panel-heading">
-            <span>Suportes</span>
-            <span className="mono">{store.customSupports?.length ?? "auto"}</span>
+            <span>Condições de contorno</span>
+            <span className="mono">{store.bcType}</span>
           </div>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
-            {(["FULL_CLAMP", "RAIL_XY", "ROLLER_Y", "CUSTOM"] as BcType[]).map((bc) => (
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4 }}>
+            {BC_PRESETS.map((bc) => (
               <button
                 key={bc}
                 type="button"
                 className="pill-button"
                 data-active={store.bcType === bc}
-                onClick={() => {
-                  useStudioStore.setState({ bcType: bc });
-                  if (bc !== "CUSTOM") useStudioStore.setState({ customSupports: null });
-                  if (bc === "CUSTOM" && !store.customSupports) {
-                    useStudioStore.setState({ customSupports: outsideSupports(store.resolution) });
-                  }
-                }}
+                title={bc}
+                onClick={() => store.applyBcPreset(bc)}
+                style={{ height: 26, padding: "0 7px", fontSize: 9.5, justifyContent: "center" }}
               >
-                {bc}
+                {BC_PRESET_LABELS[bc]}
               </button>
             ))}
           </div>
           <div className="mono muted" style={{ fontSize: 9.5 }}>
-            Pincel de suporte: ferramenta “Support” no dock esquerdo (DOFs Ux/Uy/Uz).
+            {store.customSupports?.length ?? 0} apoios · {store.loadPatches.length} carga(s)
+            {store.keepoutBoxes.length ? ` · ${store.keepoutBoxes.length} keepout` : ""}
+          </div>
+          <div className="mono muted" style={{ fontSize: 8.5 }}>
+            ciano=engaste · laranja=rolete · violeta=trilho/pino · vermelho=keepout
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4 }}>
+            {([
+              [64, 32, 8],
+              [48, 32, 8],
+              [64, 24, 8],
+              [48, 24, 12],
+            ] as Array<[number, number, number]>).map((resolution) => (
+              <button
+                key={resolution.join("x")}
+                type="button"
+                className="pill-button"
+                data-active={
+                  store.resolution[0] === resolution[0] &&
+                  store.resolution[1] === resolution[1] &&
+                  store.resolution[2] === resolution[2]
+                }
+                onClick={() => store.setResolution(resolution)}
+                style={{ height: 24, padding: "0 6px", fontSize: 9, justifyContent: "center" }}
+              >
+                {resolution.join("×")}
+              </button>
+            ))}
           </div>
         </section>
 
         <section className="panel-section">
           <div className="panel-heading">
-            <span>Carga externa</span>
-            <span className="mono">(Fx,Fy,Fz)=(0,−1,0)</span>
+            <span>Cargas (patches)</span>
+            <button
+              type="button"
+              className="pill-button"
+              onClick={() => store.addLoadPatch()}
+              style={{ height: 20, padding: "0 7px", fontSize: 9 }}
+            >
+              + carga
+            </button>
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 4 }}>
-            <NumberField
-              label="x"
-              value={store.loadConfig.x}
-              max={store.resolution[0] - 1}
-              onChange={(value) => store.setLoadConfig({ ...store.loadConfig, x: value })}
-            />
-            <NumberField
-              label="y"
-              value={store.loadConfig.y}
-              max={store.resolution[1] - 1}
-              onChange={(value) => store.setLoadConfig({ ...store.loadConfig, y: value })}
-            />
-            <NumberField
-              label="z0"
-              value={store.loadConfig.z_start}
-              max={store.resolution[2] - 1}
-              onChange={(value) => store.setLoadConfig({ ...store.loadConfig, z_start: value })}
-            />
-            <NumberField
-              label="z1"
-              value={store.loadConfig.z_end}
-              max={store.resolution[2] - 1}
-              onChange={(value) => store.setLoadConfig({ ...store.loadConfig, z_end: value })}
-            />
+          {store.loadPatches.map((patch, index) => (
+            <div
+              key={`load-${index}`}
+              style={{
+                border: "1px solid var(--hairline)",
+                borderRadius: 9,
+                padding: 6,
+                display: "flex",
+                flexDirection: "column",
+                gap: 4,
+              }}
+            >
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span className="badge" data-tone="accent">P{index + 1}</span>
+                <button
+                  type="button"
+                  className="icon-button"
+                  onClick={() => store.removeLoadPatch(index)}
+                  disabled={store.loadPatches.length <= 1}
+                  title="Remover carga"
+                  style={{ width: 20, height: 20 }}
+                >
+                  <Trash2 size={10} />
+                </button>
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 3 }}>
+                <NumberField label="x" value={patch.x} max={store.resolution[0] - 1} onChange={(x) => store.updateLoadPatch(index, { ...patch, x })} />
+                <NumberField label="y" value={patch.y} max={store.resolution[1] - 1} onChange={(y) => store.updateLoadPatch(index, { ...patch, y })} />
+                <NumberField label="z0" value={patch.z_start} max={store.resolution[2] - 1} onChange={(z_start) => store.updateLoadPatch(index, { ...patch, z_start })} />
+                <NumberField label="z1" value={patch.z_end} max={store.resolution[2] - 1} onChange={(z_end) => store.updateLoadPatch(index, { ...patch, z_end })} />
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 3 }}>
+                <NumberField label="Fx" value={patch.fx} max={1} min={-1} step={0.1} round={false} onChange={(fx) => store.updateLoadPatch(index, { ...patch, fx })} />
+                <NumberField label="Fy" value={patch.fy} max={1} min={-1} step={0.1} round={false} onChange={(fy) => store.updateLoadPatch(index, { ...patch, fy })} />
+                <NumberField label="Fz" value={patch.fz} max={1} min={-1} step={0.1} round={false} onChange={(fz) => store.updateLoadPatch(index, { ...patch, fz })} />
+              </div>
+            </div>
+          ))}
+        </section>
+
+        <section className="panel-section">
+          <div className="panel-heading">
+            <span>Keepout</span>
+            <button
+              type="button"
+              className="pill-button"
+              onClick={() => store.addKeepoutBox()}
+              style={{ height: 20, padding: "0 7px", fontSize: 9 }}
+            >
+              + caixa
+            </button>
           </div>
-          <div className="mono muted" style={{ fontSize: 9.5 }}>
-            Ferramenta “Load”: arraste a alça laranja no viewport; snap inteiro automático.
-          </div>
+          {store.keepoutBoxes.length === 0 ? (
+            <span className="mono muted" style={{ fontSize: 9.5 }}>
+              Nenhuma região proibida.
+            </span>
+          ) : null}
+          {store.keepoutBoxes.map((box, index) => (
+            <div
+              key={`keepout-${index}`}
+              style={{
+                border: "1px solid var(--hairline)",
+                borderRadius: 9,
+                padding: 6,
+                display: "flex",
+                flexDirection: "column",
+                gap: 4,
+              }}
+            >
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span className="badge" data-tone="danger">K{index + 1}</span>
+                <button
+                  type="button"
+                  className="icon-button"
+                  onClick={() => store.removeKeepoutBox(index)}
+                  title="Remover keepout"
+                  style={{ width: 20, height: 20 }}
+                >
+                  <Trash2 size={10} />
+                </button>
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 3 }}>
+                <NumberField label="x0" value={box.x0} max={store.resolution[0] - 1} onChange={(x0) => store.updateKeepoutBox(index, { ...box, x0 })} />
+                <NumberField label="x1" value={box.x1} max={store.resolution[0] - 1} onChange={(x1) => store.updateKeepoutBox(index, { ...box, x1 })} />
+                <span />
+                <NumberField label="y0" value={box.y0} max={store.resolution[1] - 1} onChange={(y0) => store.updateKeepoutBox(index, { ...box, y0 })} />
+                <NumberField label="y1" value={box.y1} max={store.resolution[1] - 1} onChange={(y1) => store.updateKeepoutBox(index, { ...box, y1 })} />
+                <span />
+                <NumberField label="z0" value={box.z0} max={store.resolution[2] - 1} onChange={(z0) => store.updateKeepoutBox(index, { ...box, z0 })} />
+                <NumberField label="z1" value={box.z1} max={store.resolution[2] - 1} onChange={(z1) => store.updateKeepoutBox(index, { ...box, z1 })} />
+                <span />
+              </div>
+            </div>
+          ))}
         </section>
 
         <section className="panel-section">
@@ -721,8 +833,14 @@ function NumberField(props: {
   label: string;
   value: number;
   max: number;
+  min?: number;
+  step?: number;
+  round?: boolean;
   onChange: (value: number) => void;
 }) {
+  const min = props.min ?? 0;
+  const step = props.step ?? 1;
+  const round = props.round ?? true;
   return (
     <label style={{ display: "flex", flexDirection: "column", gap: 2 }}>
       <span className="mono muted" style={{ fontSize: 8.5 }}>
@@ -731,12 +849,12 @@ function NumberField(props: {
       <input
         className="field-input"
         type="number"
-        min={0}
+        min={min}
         max={props.max}
-        step={1}
-        value={Math.round(props.value)}
+        step={step}
+        value={round ? Math.round(props.value) : props.value}
         onChange={(event) =>
-          props.onChange(Math.max(0, Math.min(props.max, Number(event.target.value))))
+          props.onChange(Math.max(min, Math.min(props.max, Number(event.target.value))))
         }
         style={{ height: 26, padding: "0 5px", fontSize: 10.5 }}
       />

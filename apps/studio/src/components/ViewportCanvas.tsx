@@ -12,10 +12,10 @@ import { useComputeStore } from "../store/useComputeStore";
 import { useInspectorStore } from "../store/useInspectorStore";
 import { useStudioStore } from "../store/useStudioStore";
 import { ViewportEngine } from "../engine3d/ViewportEngine";
+import { buildForces, buildSupports } from "../lib/boundaryPresets";
 import type {
   BcType,
   ForceVector,
-  LoadConfig,
   StudioVoxelState,
   SupportVoxel,
 } from "../types/contracts";
@@ -29,21 +29,7 @@ function supportPlane(
     return state.custom_supports;
   }
   if (bcType === "CUSTOM") return [];
-  const supports: SupportVoxel[] = [];
-  const [, h, w] = dims;
-  for (let y = 0; y < h; y += 1) {
-    for (let z = 0; z < w; z += 1) {
-      supports.push({
-        x: 0,
-        y,
-        z,
-        mask_x: true,
-        mask_y: true,
-        mask_z: bcType !== "RAIL_XY",
-      });
-    }
-  }
-  return supports;
+  return buildSupports(bcType, dims);
 }
 
 function loadForces(
@@ -51,21 +37,7 @@ function loadForces(
   dims: [number, number, number],
 ): ForceVector[] {
   if (state.custom_forces && state.custom_forces.length > 0) return state.custom_forces;
-  const [d, h, w] = dims;
-  const config: LoadConfig = state.load_config;
-  const lx = Math.min(d - 1, Math.max(0, Math.trunc(config.x)));
-  const lzCenter = (config.z_start + config.z_end) / 2;
-  const yMin = Math.max(0, Math.trunc(config.y - 1));
-  const yMax = Math.min(h, Math.trunc(config.y + 1) + 1);
-  const zMin = Math.max(0, Math.trunc(lzCenter - 1));
-  const zMax = Math.min(w, Math.trunc(lzCenter + 1) + 1);
-  const forces: ForceVector[] = [];
-  for (let y = yMin; y < yMax; y += 1) {
-    for (let z = zMin; z < zMax; z += 1) {
-      forces.push({ x: lx, y, z, fx: 0, fy: -1, fz: 0 });
-    }
-  }
-  return forces;
+  return buildForces(dims, state.load_patches ?? []);
 }
 
 export function ViewportCanvas() {
@@ -101,6 +73,7 @@ export function ViewportCanvas() {
   const studioSolid = useStudioStore((state) => state.solidVoxels);
   const studioSupports = useStudioStore((state) => state.customSupports);
   const studioForces = useStudioStore((state) => state.customForces);
+  const studioKeepout = useStudioStore((state) => state.keepoutBoxes);
   const studioOverlay = useStudioStore((state) => state.overlay);
   const sessionViewFrame = useStudioStore((state) => state.sessionViewFrame);
   const liveXray = useStudioStore((state) => state.liveXray);
@@ -153,7 +126,12 @@ export function ViewportCanvas() {
   useEffect(() => {
     if (mode !== "inspector") return;
     if (!metadata) return;
-    engineRef.current?.setBoundaries(metadata.supports, metadata.forces, metadata.bc_type);
+    engineRef.current?.setBoundaries(
+      metadata.supports,
+      metadata.forces,
+      metadata.bc_type,
+      metadata.keepout_boxes ?? [],
+    );
   }, [mode, metadata]);
 
   // Inspector playback fetch.
@@ -180,7 +158,12 @@ export function ViewportCanvas() {
           if (requestRef.current !== request) return;
           const parsed = parseAbMesh01(buffer);
           engineRef.current?.applyFrame(parsed);
-          engineRef.current?.setBoundaries(metadata.supports, metadata.forces, metadata.bc_type);
+          engineRef.current?.setBoundaries(
+      metadata.supports,
+      metadata.forces,
+      metadata.bc_type,
+      metadata.keepout_boxes ?? [],
+    );
           setFrame(parsed);
           setLoading(false);
           void prefetchFrames(source, entryId, step + 1, 12, {
@@ -251,8 +234,9 @@ export function ViewportCanvas() {
       supportPlane(state, dims, studioBc),
       loadForces(state, dims),
       studioBc,
+      studioKeepout,
     );
-  }, [mode, studioResolution, studioBc, studioLoad, studioSupports, studioForces]);
+  }, [mode, studioResolution, studioBc, studioLoad, studioSupports, studioForces, studioKeepout]);
 
   useEffect(() => {
     if (mode !== "studio" || !sessionViewFrame) return;

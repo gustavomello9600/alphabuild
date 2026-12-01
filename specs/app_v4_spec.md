@@ -435,6 +435,12 @@ NUNCA use offsets fixos como `left-[340px]`. Use uma grade de sobreposição fle
 - **Painel Delta A vs. B** no rodapé: exibe lado a lado e a diferença percentual ($\Delta\%$) para `Compliance Final`, `Volume %`, `Max Displacement`, `Reward v3.3`, `Passos Fase 1 / Fase 2`, `Taxa de Refutação MCTS`, além do **IoU Volumétrico 3D** ($\frac{|A \cap B|}{|A \cup B|}$) calculado em Rust!
 - Exportação conjunta **PNG A/B Side-by-Side 4K** pronta para figuras comparativas do TCC!
 
+#### Condições de Contorno v4.3
+- Presets canônicos: `FULL_CLAMP`, `RAIL_XY`, `ROLLER_Y`, `ROLLER_Z`, `DUAL_PAD_CLAMP`, `PARTIAL_CLAMP`, `BRIDGE_MBB`, `CORNER_L`, `KEEPOUT_WINDOW` e `CUSTOM`.
+- A fonte da verdade é `supports` (máscaras por DOF), `load_patches` (múltiplos pontos com `Fx/Fy/Fz`) e `keepout_boxes`; o preset apenas gera esses dados.
+- O MCTS ao vivo recebe `domain_mask` derivado do keepout e o aplica às jogadas legais.
+- Bancos self-play Stage 6 são lidos com suas máscaras e forças persistidas; keepout é exposto como caixas no metadata.
+
 ### 4.4 Mapa Canônico de Atalhos de Teclado
 
 | Tecla | Ação | Contexto |

@@ -32,6 +32,8 @@ pub struct FrameData {
     pub diff_removed: Vec<u32>,
     pub bc_masks: [Vec<f32>; 3],
     pub forces: [Vec<f32>; 3],
+    pub keepout_boxes: Vec<crate::contracts::KeepoutBox>,
+    pub load_patches: Vec<crate::contracts::LoadPatch>,
     pub metadata: Value,
 }
 
@@ -54,6 +56,8 @@ impl FrameData {
             diff_removed: Vec::new(),
             bc_masks: generate_bc_masks(dims, BcType::FullClamp),
             forces: [vec![0.0; total], vec![0.0; total], vec![0.0; total]],
+            keepout_boxes: Vec::new(),
+            load_patches: Vec::new(),
             metadata: json!({}),
         }
     }
@@ -78,6 +82,8 @@ impl FrameData {
         let bc = parse_bc_type(&state.bc_type);
         data.bc_masks = masks_for_mesh(state, dims, bc);
         data.forces = forces_for_mesh(state, dims);
+        data.keepout_boxes = state.keepout_boxes.clone();
+        data.load_patches = state.load_patches.clone();
         data.metadata = studio_metadata(state, &data);
         Ok(data)
     }
@@ -498,6 +504,8 @@ pub fn studio_metadata(state: &StudioVoxelState, data: &FrameData) -> Value {
         "resolution": [state.resolution[0], state.resolution[1], state.resolution[2]],
         "bc_type": state.bc_type,
         "load_config": state.load_config,
+        "load_patches": state.load_patches,
+        "keepout_boxes": state.keepout_boxes,
         "default_threshold": DEFAULT_THRESHOLD
     })
 }

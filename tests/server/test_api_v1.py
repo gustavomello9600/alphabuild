@@ -6,6 +6,7 @@ import json
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import numpy as np
@@ -601,3 +602,38 @@ def test_mcts_live_session_reports_connected_load_fraction_in_refinement(
             assert entry["connected_load_fraction"] == pytest.approx(1.0)
             assert isinstance(entry["legal_add_count"], int)
             assert isinstance(entry["legal_remove_count"], int)
+
+
+def test_session_accepts_new_boundary_presets_loads_and_keepout(tmp_path: Path):
+    client, _ = make_app(tmp_path)
+    body = session_body()
+    body["bc_type"] = "BRIDGE_MBB"
+    body["start_paused"] = True
+    body["load_patches"] = [
+        {"x": 6, "y": 1, "z_start": 0, "z_end": 1, "fx": 0.0, "fy": -0.5, "fz": 0.0},
+        {"x": 4, "y": 3, "z_start": 0, "z_end": 1, "fx": 0.25, "fy": -0.5, "fz": 0.0},
+    ]
+    body["keepout_boxes"] = [{"x0": 2, "x1": 3, "y0": 1, "y1": 2, "z0": 0, "z1": 1}]
+    with client:
+        load_dummy(client)
+        created = client.post("/api/v1/sessions", json=body)
+        assert created.status_code == 201, created.text
+        session_id = created.json()["session_id"]
+        detail = client.get(f"/api/v1/sessions/{session_id}")
+        assert detail.status_code == 200, detail.text
+        payload = detail.json()
+        assert payload["bc_type"] == "BRIDGE_MBB"
+        assert len(payload["load_patches"]) == 2
+        assert payload["keepout_boxes"] == [
+            {"x0": 2, "x1": 3, "y0": 1, "y1": 2, "z0": 0, "z1": 1}
+        ]
+        client.post(f"/api/v1/sessions/{session_id}/command", json={"op": "step_once"})
+        history = []
+        for _ in range(100):
+            detail = client.get(f"/api/v1/sessions/{session_id}")
+            history = detail.json().get("history", [])
+            if history:
+                break
+            time.sleep(0.05)
+        assert history, "step_once with domain_mask/load_patches did not produce a frame"
+        client.post(f"/api/v1/sessions/{session_id}/command", json={"op": "cancel"})

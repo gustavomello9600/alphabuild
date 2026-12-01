@@ -52,7 +52,15 @@ const metadata: EntryMetadata = {
 beforeEach(() => {
   useAppStore.setState({ mode: "inspector", theme: "dark", libraryOpen: false });
   useInspectorStore.getState().closeEntry();
-  useStudioStore.setState({ resolution: [64, 32, 8], solidVoxels: new Set() });
+  useStudioStore.setState({
+    resolution: [64, 32, 8],
+    bcType: "FULL_CLAMP",
+    loadPatches: [{ x: 31, y: 16, z_start: 3, z_end: 5, fx: 0, fy: -1, fz: 0 }],
+    keepoutBoxes: [],
+    customSupports: null,
+    customForces: null,
+    solidVoxels: new Set(),
+  });
   useCompareStore.setState({
     slotA: null,
     slotB: null,
@@ -189,6 +197,23 @@ function makeSessionFrame(overrides: Partial<StepFrameMetadata> = {}): ParsedAbM
 }
 
 describe("studio store", () => {
+  it("applies boundary presets, multi-patch loads and keepout to voxel state", () => {
+    useStudioStore.getState().applyBcPreset("BRIDGE_MBB");
+    expect(useStudioStore.getState().bcType).toBe("BRIDGE_MBB");
+    const supports = useStudioStore.getState().customSupports ?? [];
+    expect(supports.some((support) => support.x === 63 && support.mask_y && !support.mask_z)).toBe(true);
+    expect(supports.some((support) => support.x === 0 && support.mask_z)).toBe(true);
+
+    useStudioStore.getState().addLoadPatch();
+    expect(useStudioStore.getState().loadPatches).toHaveLength(2);
+    useStudioStore.getState().applyBcPreset("KEEPOUT_WINDOW");
+    expect(useStudioStore.getState().keepoutBoxes.length).toBeGreaterThan(0);
+    const state = useStudioStore.getState().voxelState();
+    expect(state.load_patches).toHaveLength(2);
+    expect(state.keepout_boxes.length).toBeGreaterThan(0);
+    expect(state.bc_type).toBe("KEEPOUT_WINDOW");
+  });
+
   it("paints a 3x3x3 brush and validates serialization", () => {
     useStudioStore.setState({ resolution: [4, 4, 4], solidVoxels: new Set() });
     useStudioStore.getState().setVoxel(2 * 16 + 2 * 4 + 2, true, 3);

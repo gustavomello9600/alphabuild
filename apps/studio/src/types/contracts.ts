@@ -1,6 +1,16 @@
 export type AppMode = "inspector" | "studio" | "compare";
 export type Phase = "GROWTH" | "REFINEMENT";
-export type BcType = "FULL_CLAMP" | "RAIL_XY" | "ROLLER_Y" | "ROLLER_Z" | "CUSTOM";
+export type BcType =
+  | "FULL_CLAMP"
+  | "RAIL_XY"
+  | "ROLLER_Y"
+  | "ROLLER_Z"
+  | "DUAL_PAD_CLAMP"
+  | "PARTIAL_CLAMP"
+  | "BRIDGE_MBB"
+  | "CORNER_L"
+  | "KEEPOUT_WINDOW"
+  | "CUSTOM";
 export type LensMode =
   | "structure"
   | "policy"
@@ -33,6 +43,25 @@ export interface ForceVector {
   fx: number;
   fy: number;
   fz: number;
+}
+
+export interface LoadPatch {
+  x: number;
+  y: number;
+  z_start: number;
+  z_end: number;
+  fx: number;
+  fy: number;
+  fz: number;
+}
+
+export interface KeepoutBox {
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
+  z0: number;
+  z1: number;
 }
 
 export interface SupportVoxel {
@@ -106,6 +135,8 @@ export interface StepFrameMetadata {
   legal_remove_count?: number | null;
   reward_components?: Record<string, number | null>;
   fem_enabled?: boolean;
+  load_patches?: LoadPatch[];
+  keepout_boxes?: KeepoutBox[];
 }
 
 export interface EntryMetadata {
@@ -132,6 +163,8 @@ export interface EntryMetadata {
   has_displacement: boolean;
   supports: SupportVoxel[];
   forces: ForceVector[];
+  load_patches?: LoadPatch[];
+  keepout_boxes?: KeepoutBox[];
   phase_history: Phase[];
   value_history: number[];
   volume_history: (number | null)[];
@@ -224,6 +257,8 @@ export interface StudioVoxelState {
   resolution: [number, number, number];
   bc_type: BcType;
   load_config: LoadConfig;
+  load_patches: LoadPatch[];
+  keepout_boxes: KeepoutBox[];
   custom_supports: SupportVoxel[] | null;
   custom_forces: ForceVector[] | null;
   solid_voxels: number[];
@@ -362,6 +397,10 @@ export interface StartSessionRequest {
   resolution: [number, number, number];
   bc_type: BcType;
   load_config: LoadConfig;
+  custom_supports?: SupportVoxel[] | null;
+  custom_forces?: ForceVector[] | null;
+  load_patches?: LoadPatch[] | null;
+  keepout_boxes?: KeepoutBox[] | null;
   initial_solid_voxels: number[];
   resume_game_id?: string | null;
   persist_to_db?: boolean;
@@ -393,6 +432,10 @@ export interface SessionCommand {
   remove_voxels?: number[];
   load_config?: LoadConfig | null;
   bc_type?: BcType | null;
+  custom_supports?: SupportVoxel[] | null;
+  custom_forces?: ForceVector[] | null;
+  load_patches?: LoadPatch[] | null;
+  keepout_boxes?: KeepoutBox[] | null;
   phase1_mcts?: Record<string, unknown> | null;
   phase2_mcts?: Record<string, unknown> | null;
   use_guided_value?: boolean | null;

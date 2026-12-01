@@ -26,10 +26,14 @@ from . import wire
 from .config import ServerConfig
 from .schemas import (
     ApiError,
+    ForceVector,
+    KeepoutBox,
     LoadConfig,
+    LoadPatch,
     MctsSettings,
     SessionCreateRequest,
     SessionEnded,
+    SupportVoxel,
 )
 
 
@@ -78,27 +82,58 @@ def load_region_bounds(
 def generate_bc_masks(
     resolution: tuple[int, int, int], bc_type: str
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Exact copy of the v3.3 harvest generator semantics."""
-    nx, ny, nz = resolution
-    mask_x = np.zeros((nx, ny, nz), dtype=np.float32)
-    mask_y = np.zeros((nx, ny, nz), dtype=np.float32)
-    mask_z = np.zeros((nx, ny, nz), dtype=np.float32)
-    if bc_type == "RAIL_XY":
-        mask_x[0, :, :] = 1.0
-        mask_y[0, :, :] = 1.0
-    else:
-        mask_x[0, :, :] = 1.0
-        mask_y[0, :, :] = 1.0
-        mask_z[0, :, :] = 1.0
-    return mask_x, mask_y, mask_z
+    """Generate canonical support masks for every supported BC preset."""
+    from alphabuilder.src.logic.boundary_presets import build_bc_masks
+
+    return build_bc_masks(resolution, bc_type)
 
 
 def generate_forces(resolution: tuple[int, int, int], load_config: LoadConfig | dict) -> np.ndarray:
+    from alphabuilder.src.logic.boundary_presets import build_forces
+
+    return build_forces(resolution, None, load_config)
+
+
+def masks_from_supports(
+    resolution: tuple[int, int, int], supports: list[SupportVoxel]
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    nx, ny, nz = resolution
+    masks = [np.zeros((nx, ny, nz), dtype=np.float32) for _ in range(3)]
+    for support in supports:
+        if not (0 <= support.x < nx and 0 <= support.y < ny and 0 <= support.z < nz):
+            raise ApiError(400, "INVALID_INPUT", "custom support outside domain")
+        masks[0][support.x, support.y, support.z] = 1.0 if support.mask_x else 0.0
+        masks[1][support.x, support.y, support.z] = 1.0 if support.mask_y else 0.0
+        masks[2][support.x, support.y, support.z] = 1.0 if support.mask_z else 0.0
+    return masks[0], masks[1], masks[2]
+
+
+def forces_from_vectors(
+    resolution: tuple[int, int, int], vectors: list[ForceVector]
+) -> np.ndarray:
     nx, ny, nz = resolution
     forces = np.zeros((3, nx, ny, nz), dtype=np.float32)
-    lx, y_min, y_max, z_min, z_max = load_region_bounds(resolution, load_config)
-    forces[1, lx, y_min:y_max, z_min:z_max] = -1.0
+    for force in vectors:
+        if not (0 <= force.x < nx and 0 <= force.y < ny and 0 <= force.z < nz):
+            raise ApiError(400, "INVALID_INPUT", "custom force outside domain")
+        forces[0, force.x, force.y, force.z] = force.fx
+        forces[1, force.x, force.y, force.z] = force.fy
+        forces[2, force.x, force.y, force.z] = force.fz
     return forces
+
+
+def patches_from_load_config(load_config: LoadConfig) -> list[dict[str, float]]:
+    return [
+        {
+            "x": float(load_config.x),
+            "y": float(load_config.y),
+            "z_start": float(load_config.z_start),
+            "z_end": float(load_config.z_end),
+            "fx": 0.0,
+            "fy": -1.0,
+            "fz": 0.0,
+        }
+    ]
 
 
 def validate_resolution(resolution: Any, max_voxels: int) -> tuple[int, int, int]:
@@ -400,8 +435,39 @@ class LiveSession:
                 raise ApiError(400, "INVALID_INPUT", f"initial voxel {idx} outside domain")
             current.reshape(-1)[idx] = 1.0
         self.density = current
-        self.bc_masks = generate_bc_masks(self.dims, self.bc_type)
-        self.forces = generate_forces(self.dims, self.load_config)
+        from alphabuilder.src.logic.boundary_presets import (
+            build_domain_mask,
+            build_forces,
+            default_keepout_boxes,
+            normalize_keepout_boxes,
+            normalize_load_patches,
+        )
+
+        self.custom_supports = request.custom_supports
+        self.custom_forces = request.custom_forces
+        self.load_patches = (
+            normalize_load_patches(self.dims, request.load_patches)
+            if request.load_patches is not None
+            else patches_from_load_config(self.load_config)
+        )
+        self.keepout_boxes = (
+            normalize_keepout_boxes(self.dims, request.keepout_boxes)
+            if request.keepout_boxes is not None
+            else default_keepout_boxes(self.dims, self.bc_type, self.load_patches)
+        )
+        self.bc_masks = (
+            masks_from_supports(self.dims, self.custom_supports)
+            if self.custom_supports is not None
+            else generate_bc_masks(self.dims, self.bc_type)
+        )
+        self.forces = (
+            forces_from_vectors(self.dims, self.custom_forces)
+            if self.custom_forces is not None
+            else build_forces(self.dims, self.load_patches, self.load_config)
+        )
+        self.domain_mask = (
+            build_domain_mask(self.dims, self.keepout_boxes) if self.keepout_boxes else None
+        )
         self.step = 0
         self.phase = "GROWTH"
         self.status = "PAUSED" if request.start_paused else "CREATED"
@@ -425,6 +491,23 @@ class LiveSession:
             target=self._run_loop, name=f"ab-session-{self.session_id[-6:]}", daemon=True
         )
         self._subscribers: set[asyncio.Queue] = set()
+
+    def _rebuild_boundary(self) -> None:
+        from alphabuilder.src.logic.boundary_presets import build_domain_mask, build_forces
+
+        self.bc_masks = (
+            masks_from_supports(self.dims, self.custom_supports)
+            if self.custom_supports is not None
+            else generate_bc_masks(self.dims, self.bc_type)
+        )
+        self.forces = (
+            forces_from_vectors(self.dims, self.custom_forces)
+            if self.custom_forces is not None
+            else build_forces(self.dims, self.load_patches, self.load_config)
+        )
+        self.domain_mask = (
+            build_domain_mask(self.dims, self.keepout_boxes) if self.keepout_boxes else None
+        )
 
     # ---------------------------------------------------------------- events
     def subscribe(self) -> asyncio.Queue:
@@ -465,6 +548,8 @@ class LiveSession:
                 "resolution": list(self.dims),
                 "bc_type": self.bc_type,
                 "load_config": self.load_config.model_dump(),
+                "load_patches": self.load_patches,
+                "keepout_boxes": self.keepout_boxes,
             }
 
     # ---------------------------------------------------------------- control
@@ -510,6 +595,10 @@ class LiveSession:
         remove_voxels: list[int],
         load_config: Optional[LoadConfig],
         bc_type: Optional[str],
+        custom_supports: Optional[list[SupportVoxel]] = None,
+        custom_forces: Optional[list[ForceVector]] = None,
+        load_patches: Optional[list[LoadPatch]] = None,
+        keepout_boxes: Optional[list[KeepoutBox]] = None,
     ) -> None:
         with self._lock:
             if self.status != "PAUSED":
@@ -523,12 +612,33 @@ class LiveSession:
                 if not 0 <= idx < flat.size:
                     raise ApiError(400, "INVALID_INPUT", f"remove voxel {idx} outside domain")
                 flat[idx] = 0.0
+            from alphabuilder.src.logic.boundary_presets import (
+                default_keepout_boxes,
+                normalize_keepout_boxes,
+                normalize_load_patches,
+            )
+
             if load_config is not None:
                 self.load_config = load_config
             if bc_type is not None:
                 self.bc_type = bc_type
-            self.bc_masks = generate_bc_masks(self.dims, self.bc_type)
-            self.forces = generate_forces(self.dims, self.load_config)
+                if bc_type != "CUSTOM":
+                    self.custom_supports = None
+                if keepout_boxes is None:
+                    self.keepout_boxes = default_keepout_boxes(self.dims, bc_type, self.load_patches)
+            if custom_supports is not None:
+                self.custom_supports = custom_supports
+            if custom_forces is not None:
+                self.custom_forces = custom_forces
+            if load_patches is not None:
+                self.load_patches = normalize_load_patches(self.dims, load_patches)
+                self.custom_forces = None
+            elif load_config is not None:
+                self.load_patches = patches_from_load_config(self.load_config)
+                self.custom_forces = None
+            if keepout_boxes is not None:
+                self.keepout_boxes = normalize_keepout_boxes(self.dims, keepout_boxes)
+            self._rebuild_boundary()
             self._state_generation += 1
             self._mcts = None
         self.publish_state()
@@ -569,6 +679,7 @@ class LiveSession:
                     density = self.density.copy()
                     bc_masks = tuple(m.copy() for m in self.bc_masks)
                     forces = self.forces.copy()
+                    domain_mask = self.domain_mask.copy() if self.domain_mask is not None else None
                     include_blueprint = self.include_blueprint
                     generation = self._state_generation
                 if paused and not one_step:
@@ -582,6 +693,7 @@ class LiveSession:
                     density,
                     bc_masks,
                     forces,
+                    domain_mask,
                     phase,
                     step,
                     include_blueprint,
@@ -769,6 +881,8 @@ class LiveSession:
                 "resolution": list(self.dims),
                 "bc_type": self.bc_type,
                 "load_config": self.load_config.model_dump(),
+                "load_patches": self.load_patches,
+                "keepout_boxes": self.keepout_boxes,
             }
             tensors: list[wire.WireTensor] = [
                 wire.dense_f16(wire.TAG_DENSITY, self.dims, density.reshape(-1))
@@ -843,6 +957,7 @@ class LiveSession:
         density: np.ndarray,
         bc_masks: tuple[np.ndarray, np.ndarray, np.ndarray],
         forces: np.ndarray,
+        domain_mask: Optional[np.ndarray],
         phase: str,
         step: int,
         include_blueprint: bool,
@@ -942,10 +1057,10 @@ class LiveSession:
         mcts.predict_fn = predict_fn
         mcts.predict_batch_fn = predict_batch_fn
         mcts.config = self._mcts_config(phase)
-        result = mcts.search(density, bc_masks, force_tuple)
+        result = mcts.search(density, bc_masks, force_tuple, domain_mask=domain_mask)
 
         valid_add, valid_remove = get_legal_moves(
-            density, 0.5, bc_masks=bc_masks, forces=force_tuple
+            density, 0.5, bc_masks=bc_masks, forces=force_tuple, domain_mask=domain_mask
         )
         prob_add, prob_remove = masked_softmax(
             p_add,
@@ -984,7 +1099,7 @@ class LiveSession:
         )
         connectivity_bonus = conn_bonus if phase == "GROWTH" else 0.0
         next_valid_add, next_valid_remove = get_legal_moves(
-            new_density, 0.5, bc_masks=bc_masks, forces=force_tuple
+            new_density, 0.5, bc_masks=bc_masks, forces=force_tuple, domain_mask=domain_mask
         )
         legal_add_count = int(next_valid_add.sum())
         legal_remove_count = int(next_valid_remove.sum())
@@ -1027,6 +1142,8 @@ class LiveSession:
                         self.load_config.model_dump(),
                         analysis["main_island_mask"],
                         bc_type=self.bc_type,
+                        bc_masks=np.stack(bc_masks).astype(np.float32),
+                        forces=forces,
                     )
                     if fem_result.valid:
                         compliance = float(fem_result.compliance)
@@ -1178,6 +1295,8 @@ class LiveSession:
             "resolution": list(self.dims),
             "bc_type": self.bc_type,
             "load_config": self.load_config.model_dump(),
+            "load_patches": self.load_patches,
+            "keepout_boxes": self.keepout_boxes,
         }
 
         tensors: list[wire.WireTensor] = [

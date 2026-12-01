@@ -91,7 +91,14 @@ async def session_command(request: Request, session_id: str, body: SessionComman
         session.cancel()
     elif body.op == "edit_state":
         session.edit_state(
-            body.add_voxels, body.remove_voxels, body.load_config, body.bc_type
+            body.add_voxels,
+            body.remove_voxels,
+            body.load_config,
+            body.bc_type,
+            body.custom_supports,
+            body.custom_forces,
+            body.load_patches,
+            body.keepout_boxes,
         )
     elif body.op == "update_config":
         session.update_config(body.phase1_mcts, body.phase2_mcts, body.use_guided_value)
@@ -171,6 +178,10 @@ async def session_ws(websocket: WebSocket, session_id: str) -> None:
                             command.remove_voxels,
                             command.load_config,
                             command.bc_type,
+                            command.custom_supports,
+                            command.custom_forces,
+                            command.load_patches,
+                            command.keepout_boxes,
                         )
                     elif command.op == "update_config":
                         session.update_config(

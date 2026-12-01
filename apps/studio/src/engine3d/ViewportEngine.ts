@@ -2,6 +2,7 @@ import * as THREE from "three";
 import type {
   BcType,
   ForceVector,
+  KeepoutBox,
   LensMode,
   ParsedAbMesh,
   SupportVoxel,
@@ -175,8 +176,9 @@ export class ViewportEngine {
     supports: SupportVoxel[],
     forces: ForceVector[],
     bcType: BcType,
+    keepoutBoxes: KeepoutBox[] = [],
   ): void {
-    this.boundaries.update(supports, forces, this.dims, bcType);
+    this.boundaries.update(supports, forces, this.dims, bcType, keepoutBoxes);
   }
 
   setLens(lens: LensMode): void {

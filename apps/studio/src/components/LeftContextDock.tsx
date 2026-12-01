@@ -14,6 +14,7 @@ import {
 import { useAppStore } from "../store/useAppStore";
 import { useInspectorStore } from "../store/useInspectorStore";
 import { useStudioStore } from "../store/useStudioStore";
+import { BC_PRESET_LABELS } from "../lib/boundaryPresets";
 
 export function LeftContextDock() {
   const [collapsed, setCollapsed] = useState(true);
@@ -67,6 +68,9 @@ export function LeftContextDock() {
                   <Layers size={12} />
                 </div>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+                  <span className="badge" data-tone="accent">
+                    {BC_PRESET_LABELS[metadata.bc_type] ?? metadata.bc_type}
+                  </span>
                   {(
                     [
                       ["structure", "Estrutura"],
@@ -93,6 +97,12 @@ export function LeftContextDock() {
                       {label}
                     </button>
                   ))}
+                </div>
+                <div className="mono muted" style={{ fontSize: 9 }}>
+                  {metadata.supports.length} apoios · {metadata.forces.length} cargas
+                  {metadata.keepout_boxes?.length
+                    ? ` · ${metadata.keepout_boxes.length} keepout`
+                    : ""}
                 </div>
                 {!metadata.has_displacement ? (
                   <span className="badge" data-tone="warn">

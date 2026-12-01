@@ -18,7 +18,7 @@ use crate::commands::frame::{
 };
 use crate::contracts::{
     ComparisonMetrics, DataSourceRef, DbKind, EntryListPage, EntryListQuery, EntryMetadata,
-    EntrySummary, FrameRef, LoadConfig, MeshOptions,
+    EntrySummary, FrameRef, KeepoutBox, LoadConfig, LoadPatch, MeshOptions,
 };
 use crate::state::{default_cache_key, AppState};
 
@@ -116,11 +116,13 @@ fn decode_coo(reader: &SqliteReader, blob: &[u8], total: usize) -> Result<Coo1, 
     }
 }
 
+type MasksForcesDomain = ([Vec<f32>; 3], [Vec<f32>; 3], Option<Vec<f32>>);
+
 fn masks_and_forces(
     reader: &SqliteReader,
     row: &HashMap<String, SqlValue>,
     dims: Dims,
-) -> ([Vec<f32>; 3], [Vec<f32>; 3]) {
+) -> MasksForcesDomain {
     let total = dims.len();
     let mut masks = [vec![0.0; total], vec![0.0; total], vec![0.0; total]];
     let mut forces = [vec![0.0; total], vec![0.0; total], vec![0.0; total]];
@@ -138,7 +140,39 @@ fn masks_and_forces(
             }
         }
     }
-    (masks, forces)
+    let domain_mask =
+        value_blob(row, "domain_mask_blob").and_then(|blob| decode_dense(reader, blob, total).ok());
+    (masks, forces, domain_mask)
+}
+
+fn keepout_boxes_from_mask(dims: Dims, mask: &[f32]) -> Vec<KeepoutBox> {
+    if mask.len() != dims.len() {
+        return Vec::new();
+    }
+    let mut min = (u32::MAX, u32::MAX, u32::MAX);
+    let mut max = (0_u32, 0_u32, 0_u32);
+    let mut found = false;
+    for (idx, value) in mask.iter().enumerate() {
+        if *value > 0.5 {
+            continue;
+        }
+        if let Some((x, y, z)) = dims.inverse(idx) {
+            found = true;
+            min = (min.0.min(x), min.1.min(y), min.2.min(z));
+            max = (max.0.max(x), max.1.max(y), max.2.max(z));
+        }
+    }
+    if !found {
+        return Vec::new();
+    }
+    vec![KeepoutBox {
+        x0: min.0 as i32,
+        x1: max.0 as i32,
+        y0: min.1 as i32,
+        y1: max.1 as i32,
+        z0: min.2 as i32,
+        z1: max.2 as i32,
+    }]
 }
 
 fn volume_fraction(density: &[f32]) -> f64 {
@@ -211,6 +245,8 @@ fn base_metadata(
     selected_actions: Value,
     bc_type: &str,
     load_config: &LoadConfig,
+    load_patches: &[LoadPatch],
+    keepout_boxes: &[KeepoutBox],
 ) -> Value {
     let reward = reward_json(
         compliance,
@@ -239,7 +275,9 @@ fn base_metadata(
         "selected_actions": selected_actions,
         "resolution": [dims.d, dims.h, dims.w],
         "bc_type": bc_type,
-        "load_config": load_config
+        "load_config": load_config,
+        "load_patches": load_patches,
+        "keepout_boxes": keepout_boxes
     })
 }
 
@@ -314,7 +352,7 @@ fn harvest_frame_data(
         .ok_or_else(|| format!("Step {step} not found for {entry_id}"))?;
     let bc_type = parse_bc_type_text(&episode);
     let load_config = parse_load_config(&episode);
-    let (masks, forces) = masks_and_forces(reader, &episode, dims);
+    let (masks, forces, _) = masks_and_forces(reader, &episode, dims);
 
     let density = match value_blob(&record, "density_blob") {
         Some(blob) => decode_dense(reader, blob, total)?,
@@ -409,6 +447,8 @@ fn harvest_frame_data(
         json!([]),
         &bc_type,
         &load_config,
+        &[],
+        &[],
     );
     let mut data = FrameData::new(dims);
     data.density = density;
@@ -453,7 +493,11 @@ fn selfplay_frame_data(
         .ok_or_else(|| format!("Step {step} not found for {entry_id}"))?;
     let bc_type = parse_bc_type_text(&game);
     let load_config = parse_load_config(&game);
-    let (masks, forces) = masks_and_forces(reader, &game, dims);
+    let (masks, forces, domain_mask) = masks_and_forces(reader, &game, dims);
+    let keepout_boxes = domain_mask
+        .as_deref()
+        .map(|mask| keepout_boxes_from_mask(dims, mask))
+        .unwrap_or_default();
     let density = match value_blob(&record, "density_blob") {
         Some(blob) => decode_dense(reader, blob, total)?,
         None => return Err("game step has no density_blob".to_string()),
@@ -559,10 +603,13 @@ fn selfplay_frame_data(
         actions,
         &bc_type,
         &load_config,
+        &[],
+        &keepout_boxes,
     );
     let mut data = FrameData::new(dims);
     data.density = density;
     data.displacement = displacement;
+    data.keepout_boxes = keepout_boxes;
     data.policy_add = policy_add;
     data.policy_remove = policy_remove;
     data.mcts_visit_add = visits_add;
@@ -1073,7 +1120,11 @@ fn metadata_from_row(
     let dims = Dims::new(resolution[0], resolution[1], resolution[2]);
     let load_config = parse_load_config(row);
     let bc_type = parse_bc_type_text(row);
-    let (masks, forces) = masks_and_forces(reader, row, dims);
+    let (masks, forces, domain_mask) = masks_and_forces(reader, row, dims);
+    let keepout_boxes = domain_mask
+        .as_deref()
+        .map(|mask| keepout_boxes_from_mask(dims, mask))
+        .unwrap_or_default();
     let (phase_history, value_history, volume_history, compliance_history, refutation_steps) =
         if kind == DbKind::Selfplay {
             let rows = reader
@@ -1206,6 +1257,8 @@ fn metadata_from_row(
         has_displacement,
         supports: supports_from_masks(dims, &masks),
         forces: forces_from_arrays(dims, &forces),
+        load_patches: Vec::new(),
+        keepout_boxes,
         phase_history,
         value_history,
         volume_history,
@@ -1635,5 +1688,23 @@ mod tests {
         assert!(data.blueprint.is_some());
         assert!(data.displacement.is_some());
         let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn converts_domain_mask_zeros_to_keepout_box() {
+        let dims = Dims::new(4, 2, 2);
+        let mut mask = vec![1.0_f32; dims.len()];
+        for x in 1..3 {
+            for y in 0..2 {
+                for z in 0..2 {
+                    mask[dims.flat_idx(x, y, z).unwrap()] = 0.0;
+                }
+            }
+        }
+        let boxes = keepout_boxes_from_mask(dims, &mask);
+        assert_eq!(boxes.len(), 1);
+        assert_eq!((boxes[0].x0, boxes[0].x1), (1, 2));
+        assert_eq!((boxes[0].y0, boxes[0].y1), (0, 1));
+        assert_eq!((boxes[0].z0, boxes[0].z1), (0, 1));
     }
 }

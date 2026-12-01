@@ -8,7 +8,18 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from . import __version__
 
-BcType = Literal["FULL_CLAMP", "RAIL_XY", "ROLLER_Y", "ROLLER_Z", "CUSTOM"]
+BcType = Literal[
+    "FULL_CLAMP",
+    "RAIL_XY",
+    "ROLLER_Y",
+    "ROLLER_Z",
+    "DUAL_PAD_CLAMP",
+    "PARTIAL_CLAMP",
+    "BRIDGE_MBB",
+    "CORNER_L",
+    "KEEPOUT_WINDOW",
+    "CUSTOM",
+]
 DeviceType = Literal["auto", "cuda", "xpu", "mps", "npu", "cpu"]
 PhaseType = Literal["GROWTH", "REFINEMENT"]
 SessionStatus = Literal["CREATED", "RUNNING", "PAUSED", "COMPLETED", "FAILED", "CANCELLED"]
@@ -92,6 +103,25 @@ class ForceVector(_StrictModel):
     fz: float = 0.0
 
 
+class LoadPatch(_StrictModel):
+    x: float
+    y: float
+    z_start: float
+    z_end: float
+    fx: float = 0.0
+    fy: float = -1.0
+    fz: float = 0.0
+
+
+class KeepoutBox(_StrictModel):
+    x0: int
+    x1: int
+    y0: int
+    y1: int
+    z0: int
+    z1: int
+
+
 class SupportVoxel(_StrictModel):
     x: int
     y: int
@@ -166,6 +196,10 @@ class SessionCreateRequest(_StrictModel):
     resolution: list[int] = Field(min_length=3, max_length=3)
     bc_type: BcType = "FULL_CLAMP"
     load_config: LoadConfig
+    custom_supports: Optional[list[SupportVoxel]] = None
+    custom_forces: Optional[list[ForceVector]] = None
+    load_patches: Optional[list[LoadPatch]] = None
+    keepout_boxes: Optional[list[KeepoutBox]] = None
     initial_solid_voxels: list[int] = Field(default_factory=list)
     resume_game_id: Optional[str] = None
     persist_to_db: bool = True
@@ -201,6 +235,10 @@ class SessionCommandRequest(_StrictModel):
     remove_voxels: list[int] = Field(default_factory=list)
     load_config: Optional[LoadConfig] = None
     bc_type: Optional[BcType] = None
+    custom_supports: Optional[list[SupportVoxel]] = None
+    custom_forces: Optional[list[ForceVector]] = None
+    load_patches: Optional[list[LoadPatch]] = None
+    keepout_boxes: Optional[list[KeepoutBox]] = None
     phase1_mcts: Optional[MctsSettings] = None
     phase2_mcts: Optional[MctsSettings] = None
     use_guided_value: Optional[bool] = None

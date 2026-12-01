@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { BcType, ForceVector, SupportVoxel } from "../types/contracts";
+import type { BcType, ForceVector, KeepoutBox, SupportVoxel } from "../types/contracts";
 
 function worldCenter(
   x: number,
@@ -17,6 +17,7 @@ export class BoundaryLayer {
   private dims: [number, number, number] = [64, 32, 8];
   private bcType: BcType = "FULL_CLAMP";
   private supportMesh: THREE.InstancedMesh | null = null;
+  private keepoutMesh: THREE.InstancedMesh | null = null;
   private forceGroup = new THREE.Group();
   private box = new THREE.BoxGeometry(1.04, 1.04, 1.04);
   private cylinder = new THREE.CylinderGeometry(0.045, 0.045, 1, 10);
@@ -28,16 +29,18 @@ export class BoundaryLayer {
     opacity: 0.65,
   });
   private supportMaterial = new THREE.MeshBasicMaterial({
-    color: "#00F0FF",
+    color: "#FFFFFF",
     transparent: true,
-    opacity: 0.28,
+    opacity: 0.3,
     depthWrite: false,
   });
-  private railMaterial = new THREE.MeshBasicMaterial({
-    color: "#8B5CF6",
+  private keepoutMaterial = new THREE.MeshBasicMaterial({
+    color: "#FF2466",
     transparent: true,
-    opacity: 0.34,
+    opacity: 0.18,
     depthWrite: false,
+    depthTest: false,
+    wireframe: true,
   });
   private forceMaterial = new THREE.MeshStandardMaterial({
     color: "#FF7A1A",
@@ -64,6 +67,7 @@ export class BoundaryLayer {
     forces: ForceVector[],
     dims: [number, number, number],
     bcType: BcType,
+    keepoutBoxes: KeepoutBox[] = [],
   ): void {
     this.supports = supports;
     this.forces = forces;
@@ -71,6 +75,7 @@ export class BoundaryLayer {
     this.bcType = bcType;
     this.rebuildSupports();
     this.rebuildForces();
+    this.rebuildKeepout(keepoutBoxes);
   }
 
   private rebuildSupports(): void {
@@ -80,18 +85,26 @@ export class BoundaryLayer {
       this.supportMesh = null;
     }
     if (this.supports.length === 0) return;
-    const clampCount = this.supports.filter((support) => support.mask_z).length;
-    const railCount = this.supports.length - clampCount;
-    const material = clampCount >= railCount ? this.supportMaterial : this.railMaterial;
-    const mesh = new THREE.InstancedMesh(this.box, material, Math.max(4096, this.supports.length));
+    const mesh = new THREE.InstancedMesh(
+      this.box,
+      this.supportMaterial,
+      Math.max(4096, this.supports.length),
+    );
     const matrix = new THREE.Matrix4();
-    const colorClamp = new THREE.Color("#00F0FF");
-    const colorRail = new THREE.Color("#8B5CF6");
     this.supports.forEach((support, index) => {
       const [x, y, z] = worldCenter(support.x, support.y, support.z, this.dims);
       matrix.makeTranslation(x, y, z);
       mesh.setMatrixAt(index, matrix);
-      mesh.setColorAt(index, support.mask_z ? colorClamp : colorRail);
+      const dofs = Number(support.mask_x) + Number(support.mask_y) + Number(support.mask_z);
+      const color =
+        dofs === 3
+          ? new THREE.Color("#00F0FF")
+          : support.mask_z && !support.mask_x && !support.mask_y
+            ? new THREE.Color("#F5B700")
+            : support.mask_y && !support.mask_z
+              ? new THREE.Color("#FF7A1A")
+              : new THREE.Color("#8B5CF6");
+      mesh.setColorAt(index, color);
     });
     mesh.count = this.supports.length;
     mesh.instanceMatrix.needsUpdate = true;
@@ -101,10 +114,47 @@ export class BoundaryLayer {
     this.group.add(mesh);
   }
 
+  private rebuildKeepout(boxes: KeepoutBox[]): void {
+    if (this.keepoutMesh) {
+      this.group.remove(this.keepoutMesh);
+      this.keepoutMesh.dispose();
+      this.keepoutMesh = null;
+    }
+    if (boxes.length === 0) return;
+    const mesh = new THREE.InstancedMesh(
+      this.box,
+      this.keepoutMaterial,
+      Math.max(64, boxes.length),
+    );
+    const matrix = new THREE.Matrix4();
+    const position = new THREE.Vector3();
+    const scale = new THREE.Vector3();
+    const quaternion = new THREE.Quaternion();
+    boxes.forEach((box, index) => {
+      const sx = Math.max(1, box.x1 - box.x0 + 1);
+      const sy = Math.max(1, box.y1 - box.y0 + 1);
+      const sz = Math.max(1, box.z1 - box.z0 + 1);
+      const [x, y, z] = worldCenter(
+        (box.x0 + box.x1) / 2,
+        (box.y0 + box.y1) / 2,
+        (box.z0 + box.z1) / 2,
+        this.dims,
+      );
+      position.set(x, y, z);
+      scale.set(sx, sy, sz);
+      matrix.compose(position, quaternion, scale);
+      mesh.setMatrixAt(index, matrix);
+    });
+    mesh.count = boxes.length;
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.renderOrder = 4;
+    this.keepoutMesh = mesh;
+    this.group.add(mesh);
+  }
+
   private rebuildForces(): void {
     for (const child of [...this.forceGroup.children]) {
       this.forceGroup.remove(child);
-
     }
     for (const force of this.forces) {
       const [x, y, z] = worldCenter(force.x, force.y, force.z, this.dims);
@@ -156,6 +206,11 @@ export class BoundaryLayer {
       this.group.remove(this.supportMesh);
       this.supportMesh.dispose();
     }
+    if (this.keepoutMesh) {
+      this.group.remove(this.keepoutMesh);
+      this.keepoutMesh.dispose();
+      this.keepoutMesh = null;
+    }
     for (const child of [...this.forceGroup.children]) {
       this.forceGroup.remove(child);
     }
@@ -165,7 +220,7 @@ export class BoundaryLayer {
     this.ringGeo.dispose();
     this.ringMaterial.dispose();
     this.supportMaterial.dispose();
-    this.railMaterial.dispose();
+    this.keepoutMaterial.dispose();
     this.forceMaterial.dispose();
     this.handleMaterial.dispose();
   }

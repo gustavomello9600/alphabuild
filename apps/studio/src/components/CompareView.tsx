@@ -386,7 +386,12 @@ function ComparePane(props: {
           const engine = engineRef.current;
           if (engine) {
             engine.applyFrame(parsed);
-            engine.setBoundaries(slot.metadata.supports, slot.metadata.forces, slot.metadata.bc_type);
+            engine.setBoundaries(
+              slot.metadata.supports,
+              slot.metadata.forces,
+              slot.metadata.bc_type,
+              slot.metadata.keepout_boxes ?? [],
+            );
             engine.setBlueprintVisible(false);
           }
         })
@@ -417,6 +422,9 @@ function ComparePane(props: {
           <>
             <span className="mono" style={{ fontSize: 9.5 }}>
               {slot.entryId.slice(0, 18)}
+            </span>
+            <span className="badge" title={slot.metadata.bc_type}>
+              {slot.metadata.bc_type}
             </span>
             <span className="badge" data-tone={phase === "GROWTH" ? "growth" : "refinement"}>
               {phase}
