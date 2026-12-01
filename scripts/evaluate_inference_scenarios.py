@@ -39,10 +39,12 @@ from alphabuilder.src.logic.mcts.engine import (
     PHASE1_V41_CONFIG,
     PHASE1_V42_CONFIG,
     PHASE1_V43_CONFIG,
+    PHASE1_V44_CONFIG,
     PHASE2_CONFIG,
     PHASE2_V41_CONFIG,
     PHASE2_V42_CONFIG,
     PHASE2_V43_CONFIG,
+    PHASE2_V44_CONFIG,
     SearchResult,
     build_state_tensor,
     select_non_cycling_root_action,
@@ -631,11 +633,15 @@ def run_neural_mcts_episode(
     v41_mcts: bool = False,
     v42_mcts: bool = False,
     v43_mcts: bool = False,
+    v44_mcts: bool = False,
+    no_swap_macro: bool = False,
+    sed_guided_candidates: bool = False,
+    forbid_p1_remove: bool = False,
 ) -> Dict[str, Any]:
     """Run one deterministic MCTS + FEM episode on `scenario` and persist to `db_path`."""
     import hashlib as _hl
 
-    eff_v42 = bool(v42_mcts or v43_mcts)
+    eff_v42 = bool(v42_mcts or v43_mcts or v44_mcts)
     eff_v41 = bool(v41_mcts or eff_v42)
     game_id = f"{prefix}__{scenario['id']}"
     load_cfg = dict(scenario["load_config"])
@@ -691,16 +697,23 @@ def run_neural_mcts_episode(
 
     alpha_guide = get_guidance_alpha(generation=0, decay_generations=5)
     phi_root = [0.0]
-    p1_base = (
-        PHASE1_V43_CONFIG
-        if v43_mcts
-        else (PHASE1_V42_CONFIG if v42_mcts else (PHASE1_V41_CONFIG if v41_mcts else PHASE1_CONFIG))
-    )
-    p2_base = (
-        PHASE2_V43_CONFIG
-        if v43_mcts
-        else (PHASE2_V42_CONFIG if v42_mcts else (PHASE2_V41_CONFIG if v41_mcts else PHASE2_CONFIG))
-    )
+    if v44_mcts:
+        p1_base = PHASE1_V44_CONFIG._replace(forbid_remove_in_growth=bool(forbid_p1_remove))
+        p2_base = PHASE2_V44_CONFIG._replace(
+            allow_swap_macro=not no_swap_macro,
+            sed_guided_candidates=bool(sed_guided_candidates),
+        )
+    else:
+        p1_base = (
+            PHASE1_V43_CONFIG
+            if v43_mcts
+            else (PHASE1_V42_CONFIG if v42_mcts else (PHASE1_V41_CONFIG if v41_mcts else PHASE1_CONFIG))
+        )
+        p2_base = (
+            PHASE2_V43_CONFIG
+            if v43_mcts
+            else (PHASE2_V42_CONFIG if v42_mcts else (PHASE2_V41_CONFIG if v41_mcts else PHASE2_CONFIG))
+        )
     bidirectional_p1 = bool(p1_base.bidirectional_p1)
     geodesic_fields = compute_geodesic_load_distance_fields(res, force_tuple, domain_mask=dm_arr)
     geodesic_dist = geodesic_fields[0] if geodesic_fields else None
@@ -799,9 +812,13 @@ def run_neural_mcts_episode(
     p1_conn_probs: List[float] = []
     p2_conn_probs: List[float] = []
     p2_batch_schedule = (
-        build_scaled_p2_schedule((48, 32, 16, 8, 4), int(np.prod(res)))
-        if eff_v42
-        else ([16, 8, 4, 2] if (v41_mcts or p2_stepped_batch) else [8])
+        build_scaled_p2_schedule((48, 32, 24, 16, 12), int(np.prod(res)))
+        if v44_mcts
+        else (
+            build_scaled_p2_schedule((48, 32, 16, 8, 4), int(np.prod(res)))
+            if eff_v42
+            else ([16, 8, 4, 2] if (v41_mcts or p2_stepped_batch) else [8])
+        )
     )
     p2_batch_idx = 0
     best_p1_phi = -float("inf")
@@ -822,12 +839,12 @@ def run_neural_mcts_episode(
     grace_saves = 0
     tree_reuse_hits = 0
     p2_grace_steps = 5 if eff_v41 else 0
-    p2_patience = 16 if v43_mcts else 12
-    p2_min_stop_steps = 6
-    p2_min_stop_vol = 0.100
-    p2_min_stop_steps_after_vol = 16
-    p2_min_stop_no_improve = 6
-    p1_stagnation_patience = 25 if v43_mcts else 22
+    p2_patience = 24 if v44_mcts else (16 if v43_mcts else 12)
+    p2_min_stop_steps = 16 if v44_mcts else 6
+    p2_min_stop_vol = 0.080 if v44_mcts else 0.100
+    p2_min_stop_steps_after_vol = 24 if v44_mcts else 16
+    p2_min_stop_no_improve = 10 if v44_mcts else 6
+    p1_stagnation_patience = 25 if (v43_mcts or v44_mcts) else 22
     use_best_targets = bool(eff_v41)
 
     def _compute_mcts_diagnostics(result: SearchResult, pa: np.ndarray, pr: np.ndarray) -> Tuple[float, bool, int]:
@@ -862,7 +879,7 @@ def run_neural_mcts_episode(
         else:
             batch_sz = p2_batch_schedule[min(p2_batch_idx, len(p2_batch_schedule) - 1)]
             stop_vol_ok = (not eff_v42) or (vol_frac >= p2_min_stop_vol)
-            if v43_mcts:
+            if v43_mcts or v44_mcts:
                 allow_stop_cur = bool(
                     eff_v41
                     and phase2_steps_run >= p2_min_stop_steps
@@ -975,7 +992,7 @@ def run_neural_mcts_episode(
                         backend=fem_backend,
                         bc_masks=bc_masks if has_custom_fields else None,
                         forces=forces if has_custom_fields else None,
-                        compute_sed=bool(v43_mcts),
+                        compute_sed=bool(v43_mcts or v44_mcts),
                     )
                     if fem_res.valid:
                         cached_p2_eval = (cur_density_hash, fem_res, isl)
@@ -983,7 +1000,7 @@ def run_neural_mcts_episode(
                     compliance = float(fem_res.compliance)
                     max_disp = float(fem_res.max_displacement)
                     displacement_map = fem_res.displacement_map
-                    sed_map = fem_res.sed_map if v43_mcts else None
+                    sed_map = fem_res.sed_map if (v43_mcts or v44_mcts) else None
                     fem_reward = float(
                         calculate_reward(
                             compliance=compliance,
@@ -1026,7 +1043,13 @@ def run_neural_mcts_episode(
                                     best_p2_score = cur_total
                                     best_p2_compliance = compliance
                                     best_p2_volume = vol_frac
-                            if eff_v42:
+                            if v44_mcts:
+                                if (p2_no_improve_streak > 0 and p2_no_improve_streak % 5 == 0) and (
+                                    p2_batch_idx < len(p2_batch_schedule) - 1
+                                ):
+                                    p2_batch_idx += 1
+                                    mcts.clear_tree()
+                            elif eff_v42:
                                 if p2_batch_idx == 0 and vol_frac >= p2_cfg.remove_floor_vol_frac and len(p2_batch_schedule) > 1:
                                     p2_batch_idx = 1
                                 elif (p2_no_improve_streak > 0 and p2_no_improve_streak % 3 == 0) and (
@@ -1046,10 +1069,11 @@ def run_neural_mcts_episode(
                     root_stop_val = -1.0
 
         root_pol_override: Optional[Tuple[np.ndarray, np.ndarray]] = None
-        if v43_mcts and cur_phase == Phase.REFINEMENT and not fem_collapsed:
+        if (v43_mcts or v44_mcts) and cur_phase == Phase.REFINEMENT and not fem_collapsed:
             root_stop_val = float(np.clip(float(raw_net_val) - isl_pen, -1.0, 1.0))
             if sed_map is not None and is_phys_uvit:
-                mcts.clear_tree()
+                if v43_mcts and not v44_mcts:
+                    mcts.clear_tree()
                 _, sed_pa, sed_pr, sed_aux = model.predict_with_aux(
                     state_tensor,
                     compute_sed=False,
@@ -1061,6 +1085,7 @@ def run_neural_mcts_episode(
                 if raw_sed_op is not None and len(raw_sed_op) == 3:
                     step_op_probs = (float(raw_sed_op[0]), float(raw_sed_op[1]), float(raw_sed_op[2]))
 
+        compliance_sat = bool(v44_mcts and compliance is not None and compliance <= 51.7947)
         result = mcts.search(
             state.density,
             bc_tuple,
@@ -1069,6 +1094,8 @@ def run_neural_mcts_episode(
             stop_value=root_stop_val,
             root_op_probs=step_op_probs,
             root_policy_override=root_pol_override,
+            root_sed_map=sed_map if v44_mcts else None,
+            compliance_saturated=compliance_sat,
         )
 
         best_child_pair = result.root.get_best_child() if result.root is not None else None
@@ -1159,7 +1186,7 @@ def run_neural_mcts_episode(
                     backend=fem_backend,
                     bc_masks=bc_masks if has_custom_fields else None,
                     forces=forces if has_custom_fields else None,
-                    compute_sed=bool(v43_mcts),
+                    compute_sed=bool(v43_mcts or v44_mcts),
                 )
                 if cand_isl["is_connected"]
                 else None
@@ -1189,6 +1216,9 @@ def run_neural_mcts_episode(
                     )
                     cand_score = float(np.clip(cand_fem_r - cand_isl_pen, -1.0, 1.0))
 
+            tr_drop_tol = 0.18 if v44_mcts else 0.08
+            tr_comp_mult = 3.50 if v44_mcts else 1.80
+            tr_max_rejects = 6 if v44_mcts else 3
             if not is_trust_region_accepted(
                 cand_connected=bool(cand_isl["is_connected"]),
                 cand_valid=cand_valid,
@@ -1198,17 +1228,25 @@ def run_neural_mcts_episode(
                 cand_compliance=cand_comp,
                 cur_compliance=compliance,
                 in_grace_cur=in_grace_cur,
-                drop_tol=0.08,
-                comp_mult=1.80,
+                drop_tol=tr_drop_tol,
+                comp_mult=tr_comp_mult,
             ):
                 seen_p2_hashes.add(cand_hash)
                 consecutive_rejects += 1
                 trust_rejects += 1
                 total_p2_attempts += 1
-                if p2_batch_idx < len(p2_batch_schedule) - 1:
-                    p2_batch_idx += 1
-                mcts.clear_tree()
-                if consecutive_rejects >= 3 or total_p2_attempts >= max_phase2_steps * 3:
+                if v44_mcts:
+                    batch_changed = False
+                    if consecutive_rejects >= 2 and p2_batch_idx < len(p2_batch_schedule) - 1:
+                        p2_batch_idx += 1
+                        batch_changed = True
+                    if batch_changed or consecutive_rejects >= 3:
+                        mcts.clear_tree()
+                else:
+                    if p2_batch_idx < len(p2_batch_schedule) - 1:
+                        p2_batch_idx += 1
+                    mcts.clear_tree()
+                if consecutive_rejects >= tr_max_rejects or total_p2_attempts >= max_phase2_steps * 3:
                     end_reason = "TRUST_REGION_CONVERGENCE"
                     break
                 continue
@@ -1621,6 +1659,10 @@ def run_neural_mcts_episode(
             "grace_saves": grace_saves,
             "trust_rejects": trust_rejects,
             "cycle_avoided": cycle_avoided,
+            "v44_mcts": bool(v44_mcts),
+            "allow_swap_macro": bool(p2_base.allow_swap_macro),
+            "sed_guided_candidates": bool(p2_base.sed_guided_candidates),
+            "forbid_p1_remove": bool(p1_base.forbid_remove_in_growth),
         },
         "best_score": float(best_p2_score) if best_p2_score > -float("inf") else float(last_final_score),
         "best_p2_compliance": best_p2_compliance,
@@ -1653,7 +1695,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--checkpoint-version", type=str, required=True, help="Label stored in games.checkpoint_version")
     parser.add_argument("--db-path", type=Path, default=Path("data/eval_inference_v3_3.db"))
     parser.add_argument("--json-out", type=Path, default=Path("data/analysis/eval_ep2_results.json"))
-    parser.add_argument("--device", type=str, default="xpu")
+    parser.add_argument("--device", type=str, default="auto")
     parser.add_argument("--num-simulations", type=int, default=160)
     parser.add_argument("--max-phase1-steps", type=int, default=60)
     parser.add_argument("--max-phase2-steps", type=int, default=30)
@@ -1667,6 +1709,10 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--v41-mcts", action="store_true", default=False, help="Enable Stage 6 v4.1 MCTS-DAG/macro/lifecycle upgrades")
     parser.add_argument("--v42-mcts", action="store_true", default=False, help="Enable Stage 6 v4.2 volume-aware expansion + trust-region upgrades")
     parser.add_argument("--v43-mcts", action="store_true", default=False, help="Enable Stage 6 v4.3 Phase-1 REM lock, symmetric STOP, and SED root conditioning")
+    parser.add_argument("--v44-mcts", action="store_true", default=False, help="Enable Stage 6 v4.4 unlocked Phase-2 MCTS (interior REM, persistent tree, extended patience)")
+    parser.add_argument("--no-swap-macro", action="store_true", default=False, help="Disable mixed SWAP macro-actions under --v44-mcts (pure ADD/REM only)")
+    parser.add_argument("--sed-guided-candidates", action="store_true", default=False, help="Inject FEM SED-ranked root macro candidates under --v44-mcts")
+    parser.add_argument("--forbid-p1-remove", action="store_true", default=False, help="Optionally lock REM during Phase-1 GROWTH under --v44-mcts")
     return parser.parse_args()
 
 
@@ -1730,6 +1776,10 @@ def main() -> None:
             v41_mcts=args.v41_mcts,
             v42_mcts=args.v42_mcts,
             v43_mcts=args.v43_mcts,
+            v44_mcts=args.v44_mcts,
+            no_swap_macro=args.no_swap_macro,
+            sed_guided_candidates=args.sed_guided_candidates,
+            forbid_p1_remove=args.forbid_p1_remove,
         )
         neural_results.append(res)
         gc.collect()
@@ -1752,6 +1802,10 @@ def main() -> None:
         "num_simulations": args.num_simulations,
         "max_phase1_steps": args.max_phase1_steps,
         "max_phase2_steps": args.max_phase2_steps,
+        "v44_mcts": bool(args.v44_mcts),
+        "allow_swap_macro": bool(not args.no_swap_macro),
+        "sed_guided_candidates": bool(args.sed_guided_candidates),
+        "forbid_p1_remove": bool(args.forbid_p1_remove),
         "db_path": str(args.db_path),
         "db_integrity": integrity,
         "db_total_games": game_count,

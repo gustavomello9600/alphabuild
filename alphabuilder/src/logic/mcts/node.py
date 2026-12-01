@@ -74,6 +74,147 @@ def _single_channel_softmax(logits: np.ndarray, valid_mask: np.ndarray, temperat
     return (exp_v / tot).astype(np.float32), True
 
 
+def _neighbor_max_3d(arr: np.ndarray) -> np.ndarray:
+    """Compute 6-connected face-neighbor maximum on a 3D non-negative scalar field."""
+    arr_f = np.maximum(np.asarray(arr, dtype=np.float64), 0.0)
+    out = np.zeros_like(arr_f, dtype=np.float64)
+    if arr_f.shape[0] > 1:
+        out[1:, :, :] = np.maximum(out[1:, :, :], arr_f[:-1, :, :])
+        out[:-1, :, :] = np.maximum(out[:-1, :, :], arr_f[1:, :, :])
+    if arr_f.shape[1] > 1:
+        out[:, 1:, :] = np.maximum(out[:, 1:, :], arr_f[:, :-1, :])
+        out[:, :-1, :] = np.maximum(out[:, :-1, :], arr_f[:, 1:, :])
+    if arr_f.shape[2] > 1:
+        out[:, :, 1:] = np.maximum(out[:, :, 1:], arr_f[:, :, :-1])
+        out[:, :, :-1] = np.maximum(out[:, :, :-1], arr_f[:, :, 1:])
+    return out
+
+
+def _build_sed_macro_candidates(
+    policy_add: np.ndarray,
+    policy_remove: np.ndarray,
+    valid_add: np.ndarray,
+    valid_remove: np.ndarray,
+    action_batch_size: int,
+    root_sed_map: Optional[np.ndarray],
+    allow_swap: bool = True,
+    allow_pure_rem: bool = True,
+    low_vol_expand_mode: bool = False,
+    compliance_saturated: bool = False,
+    temperature: float = 1.0,
+) -> List[Tuple[str, Tuple[Action, ...], float]]:
+    """Build FEM-SED-ranked pure REM, boundary ADD, and mixed SWAP macro candidates."""
+    if root_sed_map is None or root_sed_map.shape != valid_remove.shape:
+        return []
+
+    prob_add, _ = _single_channel_softmax(policy_add, valid_add, temperature)
+    prob_rem, _ = _single_channel_softmax(policy_remove, valid_remove, temperature)
+
+    sed = np.nan_to_num(np.asarray(root_sed_map, dtype=np.float64), nan=0.0, posinf=0.0, neginf=0.0)
+    sed = np.maximum(sed, 0.0)
+
+    k_batch = max(1, int(action_batch_size))
+    rem_coords = np.argwhere(valid_remove > 0)
+    add_coords = np.argwhere(valid_add > 0)
+
+    def _mean_log(pvals: np.ndarray) -> float:
+        if pvals.size == 0:
+            return -20.0
+        return float(np.mean(np.log(np.clip(pvals, 1e-8, 1.0))))
+
+    if rem_coords.size > 0:
+        sed_r = sed[rem_coords[:, 0], rem_coords[:, 1], rem_coords[:, 2]]
+        p_r = prob_rem[rem_coords[:, 0], rem_coords[:, 1], rem_coords[:, 2]].astype(np.float64)
+        pos_sed = sed_r[sed_r > 0.0]
+        kr = min(k_batch, len(rem_coords))
+        ref_score_r = _mean_log(np.sort(p_r)[::-1][:kr])
+    else:
+        sed_r = np.zeros((0,), dtype=np.float64)
+        p_r = np.zeros((0,), dtype=np.float64)
+        pos_sed = sed[sed > 0.0]
+        ref_score_r = -20.0
+    med_sed = float(np.median(pos_sed)) if pos_sed.size > 0 else 1.0
+
+    if add_coords.size > 0:
+        nbr_sed = _neighbor_max_3d(sed)
+        sed_a = nbr_sed[add_coords[:, 0], add_coords[:, 1], add_coords[:, 2]]
+        p_a = prob_add[add_coords[:, 0], add_coords[:, 1], add_coords[:, 2]].astype(np.float64)
+        ka = min(k_batch, len(add_coords))
+        ref_score_a = _mean_log(np.sort(p_a)[::-1][:ka])
+    else:
+        sed_a = np.zeros((0,), dtype=np.float64)
+        p_a = np.zeros((0,), dtype=np.float64)
+        ref_score_a = -20.0
+
+    out: List[Tuple[str, Tuple[Action, ...], float]] = []
+    seen: Set[Tuple[Action, ...]] = set()
+
+    def _push(kind: str, acts: List[Action], sc: float) -> None:
+        if not acts:
+            return
+        key = tuple(sorted(acts))
+        if key in seen:
+            return
+        seen.add(key)
+        out.append((kind, key, float(sc)))
+
+    blend_r = np.zeros((0,), dtype=np.float64)
+    if rem_coords.size > 0:
+        blend_r = np.log(np.clip(p_r, 1e-8, 1.0)) - 1.5 * np.log1p(sed_r / max(med_sed, 1e-12))
+
+    if allow_pure_rem and rem_coords.size > 0:
+        kr = min(k_batch, len(rem_coords))
+        idx_low = np.lexsort((-p_r, sed_r))[:kr]
+        acts_low = [(1, int(rem_coords[i, 0]), int(rem_coords[i, 1]), int(rem_coords[i, 2])) for i in idx_low]
+        bonus_low = 0.65 if compliance_saturated else 0.40
+        _push("REM", acts_low, max(_mean_log(p_r[idx_low]), ref_score_r - 0.15) + bonus_low)
+
+        idx_br = np.argsort(blend_r)[::-1][:kr]
+        acts_br = [(1, int(rem_coords[i, 0]), int(rem_coords[i, 1]), int(rem_coords[i, 2])) for i in idx_br]
+        bonus_br = 0.50 if compliance_saturated else 0.30
+        _push("REM", acts_br, max(_mean_log(p_r[idx_br]), ref_score_r - 0.25) + bonus_br)
+
+    blend_a = np.zeros((0,), dtype=np.float64)
+    if add_coords.size > 0:
+        blend_a = np.log(np.clip(p_a, 1e-8, 1.0)) + 1.5 * np.log1p(sed_a / max(med_sed, 1e-12))
+        ka = min(k_batch, len(add_coords))
+        idx_ha = np.lexsort((-p_a, -sed_a))[:ka]
+        acts_ha = [(0, int(add_coords[i, 0]), int(add_coords[i, 1]), int(add_coords[i, 2])) for i in idx_ha]
+        bonus_ha = 0.10 if compliance_saturated else 0.25
+        _push("ADD", acts_ha, max(_mean_log(p_a[idx_ha]), ref_score_a - 0.15) + bonus_ha)
+
+    if allow_swap and rem_coords.size > 0 and add_coords.size > 0:
+        kr_s = (
+            min(max(1, k_batch // 4), len(rem_coords))
+            if low_vol_expand_mode
+            else min(max(1, k_batch // 2), len(rem_coords))
+        )
+        ka_s = min(max(1, k_batch - kr_s), len(add_coords))
+        idx_r_s = np.lexsort((-p_r, sed_r))[:kr_s]
+        idx_a_s = np.lexsort((-p_a, -sed_a))[:ka_s]
+        acts_sw1 = [
+            (1, int(rem_coords[i, 0]), int(rem_coords[i, 1]), int(rem_coords[i, 2])) for i in idx_r_s
+        ] + [
+            (0, int(add_coords[i, 0]), int(add_coords[i, 1]), int(add_coords[i, 2])) for i in idx_a_s
+        ]
+        sc_r1 = max(_mean_log(p_r[idx_r_s]), ref_score_r - 0.15)
+        sc_a1 = max(_mean_log(p_a[idx_a_s]), ref_score_a - 0.15)
+        _push("SWAP", acts_sw1, 0.5 * (sc_r1 + sc_a1) + 0.40)
+
+        idx_br_s = np.argsort(blend_r)[::-1][:kr_s]
+        idx_ba_s = np.argsort(blend_a)[::-1][:ka_s]
+        acts_sw2 = [
+            (1, int(rem_coords[i, 0]), int(rem_coords[i, 1]), int(rem_coords[i, 2])) for i in idx_br_s
+        ] + [
+            (0, int(add_coords[i, 0]), int(add_coords[i, 1]), int(add_coords[i, 2])) for i in idx_ba_s
+        ]
+        sc_r2 = max(_mean_log(p_r[idx_br_s]), ref_score_r - 0.25)
+        sc_a2 = max(_mean_log(p_a[idx_ba_s]), ref_score_a - 0.25)
+        _push("SWAP", acts_sw2, 0.5 * (sc_r2 + sc_a2) + 0.30)
+
+    return out
+
+
 @dataclass
 class MCTSNode:
     """Tree/DAG node for MCTS with PUCT statistics."""
@@ -364,12 +505,16 @@ class MCTSNode:
         current_vol_frac: Optional[float] = None,
         remove_min_vol_frac: float = 0.0,
         remove_floor_vol_frac: float = 0.0,
+        allow_swap: bool = True,
+        root_sed_map: Optional[np.ndarray] = None,
+        sed_guided_candidates: bool = False,
+        compliance_saturated: bool = False,
     ) -> None:
         """
         Expand node with composite macro-actions of size `<= action_batch_size`:
         - Phase 1 (GROWTH): top-K ADD, upper/lower-flange ADD, and exploratory Gumbel ADD
-        - Phase 2 (REFINEMENT): pure ADD, volume-aware pure REMOVE, mass-conserving or
-          net-positive SWAP (REMOVE+ADD), and STOP
+        - Phase 2 (REFINEMENT): pure ADD, volume-aware pure REMOVE, optional mass-conserving or
+          net-positive SWAP (REMOVE+ADD), optional root FEM SED candidates, and STOP
         """
         if self.is_expanded:
             return
@@ -456,7 +601,7 @@ class MCTSNode:
                     _add_macro("ADD", [add_pool[int(i)] for i in idx_b], _score_logmean(add_p, idx_b) + bonus)
 
             # Gumbel-Top-K diverse ADD variants
-            n_g_add = 4 if phase == "GROWTH" else 2
+            n_g_add = 4 if phase == "GROWTH" else (3 if not allow_swap else 2)
             log_a = np.log(np.clip(add_p, 1e-8, 1.0))
             for _ in range(n_g_add):
                 gumbel = -np.log(-np.log(np.clip(rng.random(len(add_pool)), 1e-6, 1.0 - 1e-6)))
@@ -471,7 +616,7 @@ class MCTSNode:
                 idx_rtop = np.arange(kr)
                 _add_macro("REM", [rem_pool[i] for i in idx_rtop], _score_logmean(rem_p, idx_rtop) + 0.25)
 
-                n_g_rem = 2 if remove_min_vol_frac > 0.0 else 3
+                n_g_rem = 4 if not allow_swap else (2 if remove_min_vol_frac > 0.0 else 3)
                 for _ in range(n_g_rem):
                     gumbel = -np.log(-np.log(np.clip(rng.random(len(rem_pool)), 1e-6, 1.0 - 1e-6)))
                     idx_rg = np.argsort(log_r + 0.85 * gumbel)[::-1][:kr]
@@ -479,7 +624,7 @@ class MCTSNode:
 
             # 3. Mass-conserving SWAP (or net-positive GROW_SWAP below min vol):
             # move low-value/low-SED core mass out to stiff flanges
-            if add_pool:
+            if add_pool and allow_swap:
                 kr_s = min(max(1, K // 4), len(rem_pool)) if low_vol_expand_mode else min(max(1, K // 2), len(rem_pool))
                 ka_s = min(max(1, K - kr_s), len(add_pool))
                 swap_acts = [rem_pool[i] for i in range(kr_s)] + [add_pool[i] for i in range(ka_s)]
@@ -509,11 +654,28 @@ class MCTSNode:
                         0.5 * (_score_logmean(rem_p, ir) + _score_logmean(add_p, ia)),
                     )
 
+        # 4. Optional real-FEM SED-guided root macro candidates in Phase 2
+        if phase != "GROWTH" and sed_guided_candidates and root_sed_map is not None:
+            for kind, sed_key, sed_sc in _build_sed_macro_candidates(
+                policy_add=policy_add,
+                policy_remove=policy_remove,
+                valid_add=valid_add,
+                valid_remove=valid_remove,
+                action_batch_size=K,
+                root_sed_map=root_sed_map,
+                allow_swap=allow_swap,
+                allow_pure_rem=allow_pure_rem,
+                low_vol_expand_mode=low_vol_expand_mode,
+                compliance_saturated=compliance_saturated,
+                temperature=temp,
+            ):
+                _add_macro(kind, list(sed_key), sed_sc)
+
         # Compute factored weights across active macro categories
         if phase == "GROWTH":
             type_budget = {"ADD": 1.0}
         elif low_vol_expand_mode and add_pool:
-            type_budget = {"ADD": 0.78, "SWAP": 0.22} if rem_pool else {"ADD": 1.0}
+            type_budget = {"ADD": 0.78, "SWAP": 0.22} if (rem_pool and allow_swap) else {"ADD": 1.0}
         else:
             p_a_op = float(op_probs[0]) if op_probs is not None else 0.5
             p_r_op = float(op_probs[1]) if op_probs is not None else 0.5
@@ -527,11 +689,17 @@ class MCTSNode:
                     w_a = max(0.20, p_a_op / tot_ar)
                     w_r = max(eff_rem_floor, p_r_op / tot_ar)
                     w_sw = max(0.25, math.sqrt(w_a * w_r))
-                type_budget = {"ADD": w_a, "REM": w_r, "SWAP": w_sw}
+                if compliance_saturated:
+                    w_a = max(0.15, w_a * 0.85)
+                    w_r = max(w_r * 1.45, 0.55 if not allow_swap else 0.50)
+                if allow_swap:
+                    type_budget = {"ADD": w_a, "REM": w_r, "SWAP": w_sw}
+                else:
+                    type_budget = {"ADD": w_a, "REM": w_r}
             elif rem_pool and allow_pure_rem:
                 type_budget = {"REM": 1.0}
             elif add_pool:
-                type_budget = {"ADD": 1.0, "SWAP": 0.22} if rem_pool else {"ADD": 1.0}
+                type_budget = {"ADD": 1.0, "SWAP": 0.22} if (rem_pool and allow_swap) else {"ADD": 1.0}
             else:
                 type_budget = {"REM": 1.0}
 
@@ -571,6 +739,62 @@ class MCTSNode:
             )
 
         self.is_expanded = True
+
+    def inject_sed_macro_candidates(
+        self,
+        policy_add: np.ndarray,
+        policy_remove: np.ndarray,
+        valid_add: np.ndarray,
+        valid_remove: np.ndarray,
+        action_batch_size: int = 8,
+        root_sed_map: Optional[np.ndarray] = None,
+        allow_swap: bool = True,
+        allow_pure_rem: bool = True,
+        low_vol_expand_mode: bool = False,
+        compliance_saturated: bool = False,
+        temperature: float = 1.0,
+        prior_each: float = 0.08,
+    ) -> int:
+        """
+        Add missing FEM-SED macro candidates onto an already-expanded reused root
+        without disturbing existing children's visit counts or subtrees.
+        """
+        if not self.is_expanded or root_sed_map is None:
+            return 0
+        candidates = _build_sed_macro_candidates(
+            policy_add=policy_add,
+            policy_remove=policy_remove,
+            valid_add=valid_add,
+            valid_remove=valid_remove,
+            action_batch_size=action_batch_size,
+            root_sed_map=root_sed_map,
+            allow_swap=allow_swap,
+            allow_pure_rem=allow_pure_rem,
+            low_vol_expand_mode=low_vol_expand_mode,
+            compliance_saturated=compliance_saturated,
+            temperature=temperature,
+        )
+        new_keys = [key for _, key, _ in candidates if key not in self.children]
+        if not new_keys:
+            return 0
+
+        eff_each = min(float(prior_each), 0.45 / max(1, len(new_keys)))
+        keep_scale = max(0.1, 1.0 - len(new_keys) * eff_each)
+        old_sum = sum(float(c.prior) for c in self.children.values())
+        if old_sum > 0.0:
+            for c in self.children.values():
+                c.prior = float(c.prior) * keep_scale / old_sum
+        for key in new_keys:
+            self.children[key] = MCTSNode(
+                prior=eff_each,
+                action_to_parent=key,
+                parent=self,
+            )
+        tot_p = sum(float(c.prior) for c in self.children.values())
+        if tot_p > 0.0:
+            for c in self.children.values():
+                c.prior = float(c.prior) / tot_p
+        return len(new_keys)
 
     def update(self, value: float) -> None:
         """Update node visit count, value sum, and running maximum."""

@@ -58,6 +58,8 @@ class MCTSConfig(NamedTuple):
     remove_min_vol_frac: float = 0.0
     remove_floor_vol_frac: float = 0.0
     forbid_remove_in_growth: bool = False
+    allow_swap_macro: bool = True
+    sed_guided_candidates: bool = False
 
 
 # Legacy v3.3 / Stage 5 configurations (preserved for exact regression & ablation)
@@ -142,6 +144,24 @@ PHASE2_V42_CONFIG = PHASE2_V41_CONFIG._replace(
 # Upgraded Stage 6 v4.3 configurations (zero GROWTH REM + tighter carve floor)
 PHASE1_V43_CONFIG = PHASE1_V42_CONFIG._replace(forbid_remove_in_growth=True)
 PHASE2_V43_CONFIG = PHASE2_V42_CONFIG._replace(remove_floor_vol_frac=0.125)
+
+# Upgraded Stage 6 v4.4 Gate A configurations:
+# - Phase 1 strictly support->load (bidirectional_p1=False) with full action spectrum (forbid_remove_in_growth=False)
+# - Phase 2 unlocks interior REM (surface_only_remove=False, no volume-floor locks) with A/B/C swap & SED toggles
+PHASE1_V44_CONFIG = PHASE1_V42_CONFIG._replace(
+    surface_only_remove=False,
+    bidirectional_p1=False,
+    forbid_remove_in_growth=False,
+)
+PHASE2_V44_CONFIG = PHASE2_V43_CONFIG._replace(
+    surface_only_remove=False,
+    remove_min_vol_frac=0.0,
+    remove_floor_vol_frac=0.0,
+    remove_prior_floor=0.30,
+    macro_num_candidates=18,
+    allow_swap_macro=True,
+    sed_guided_candidates=False,
+)
 
 
 class SearchResult(NamedTuple):
@@ -423,8 +443,10 @@ def expand_node(
     config: MCTSConfig,
     op_probs: Optional[Tuple[float, float, float]] = None,
     current_vol_frac: Optional[float] = None,
+    root_sed_map: Optional[np.ndarray] = None,
+    compliance_saturated: bool = False,
 ) -> None:
-    """Expand a leaf node using either composite macro-actions (v4.1/v4.2) or unitary voxel edges."""
+    """Expand a leaf node using either composite macro-actions (v4.1/v4.2/v4.4) or unitary voxel edges."""
     if config.macro_action_mode:
         eff_rem_floor = (
             config.remove_prior_floor
@@ -446,6 +468,10 @@ def expand_node(
             current_vol_frac=current_vol_frac,
             remove_min_vol_frac=config.remove_min_vol_frac,
             remove_floor_vol_frac=config.remove_floor_vol_frac,
+            allow_swap=config.allow_swap_macro,
+            root_sed_map=root_sed_map,
+            sed_guided_candidates=config.sed_guided_candidates,
+            compliance_saturated=compliance_saturated,
         )
         return
 
@@ -488,6 +514,8 @@ def run_mcts_search(
     dag_nodes: Optional[Dict[str, MCTSNode]] = None,
     dag_stats: Optional[Dict[str, int]] = None,
     root_policy_override: Optional[Tuple[np.ndarray, np.ndarray]] = None,
+    root_sed_map: Optional[np.ndarray] = None,
+    compliance_saturated: bool = False,
 ) -> SearchResult:
     """Run batch or sequential MCTS simulations from root state."""
     if eval_cache is None:
@@ -541,8 +569,41 @@ def run_mcts_search(
                 config,
                 op_probs=root_op_probs,
                 current_vol_frac=root_vol_frac,
+                root_sed_map=root_sed_map,
+                compliance_saturated=compliance_saturated,
             )
             root.update(value)
+        else:
+            if config.allow_stop_action and config.phase != "GROWTH" and STOP_ACTION not in root.children:
+                stop_w = max(0.05, min(0.45, float(root_op_probs[2]) if root_op_probs is not None else 0.06))
+                old_sum = sum(float(c.prior) for c in root.children.values())
+                if old_sum > 0.0:
+                    for c in root.children.values():
+                        c.prior = float(c.prior) * (1.0 - stop_w) / old_sum
+                root.children[STOP_ACTION] = MCTSNode(prior=stop_w, action_to_parent=STOP_ACTION, parent=root)
+            if config.macro_action_mode and config.sed_guided_candidates and root_sed_map is not None and config.phase != "GROWTH":
+                if root_policy_override is not None:
+                    p_add, p_remove = root_policy_override
+                else:
+                    _, p_add, p_remove = _eval_single(root_density)
+                valid_add, valid_remove = _legal(root_density)
+                has_add_moves = bool(np.any(valid_add > 0))
+                is_v42_vol = config.remove_min_vol_frac > 0.0
+                allow_pure_rem = (not is_v42_vol) or (root_vol_frac >= config.remove_min_vol_frac) or (not has_add_moves)
+                low_vol_expand_mode = bool(is_v42_vol and root_vol_frac < config.remove_min_vol_frac and has_add_moves)
+                root.inject_sed_macro_candidates(
+                    policy_add=p_add,
+                    policy_remove=p_remove,
+                    valid_add=valid_add,
+                    valid_remove=valid_remove,
+                    action_batch_size=config.action_batch_size,
+                    root_sed_map=root_sed_map,
+                    allow_swap=config.allow_swap_macro,
+                    allow_pure_rem=allow_pure_rem,
+                    low_vol_expand_mode=low_vol_expand_mode,
+                    compliance_saturated=compliance_saturated,
+                    temperature=config.policy_temperature,
+                )
     else:
         root_value, policy_add, policy_remove = _eval_single(root_density)
         if root_policy_override is not None:
@@ -558,6 +619,8 @@ def run_mcts_search(
             config,
             op_probs=root_op_probs,
             current_vol_frac=root_vol_frac,
+            root_sed_map=root_sed_map,
+            compliance_saturated=compliance_saturated,
         )
         root.update(root_value)
 
@@ -846,6 +909,8 @@ class AlphaBuilderMCTS:
         stop_value: Optional[float] = None,
         root_op_probs: Optional[Tuple[float, float, float]] = None,
         root_policy_override: Optional[Tuple[np.ndarray, np.ndarray]] = None,
+        root_sed_map: Optional[np.ndarray] = None,
+        compliance_saturated: bool = False,
     ) -> SearchResult:
         dag_stats = {"hits": 0}
         result = run_mcts_search(
@@ -863,6 +928,8 @@ class AlphaBuilderMCTS:
             dag_nodes=self.dag_nodes if self.config.use_transposition_dag else None,
             dag_stats=dag_stats,
             root_policy_override=root_policy_override,
+            root_sed_map=root_sed_map,
+            compliance_saturated=compliance_saturated,
         )
         self.root = result.root
         self.last_dag_hits = int(dag_stats["hits"])
@@ -889,6 +956,8 @@ class AlphaBuilderMCTS:
         stop_value: Optional[float] = None,
         root_op_probs: Optional[Tuple[float, float, float]] = None,
         root_policy_override: Optional[Tuple[np.ndarray, np.ndarray]] = None,
+        root_sed_map: Optional[np.ndarray] = None,
+        compliance_saturated: bool = False,
     ) -> SearchResult:
         """Run MCTS search, forwarding batch predictor and persisting root."""
         return self.get_action_batch(
@@ -899,6 +968,8 @@ class AlphaBuilderMCTS:
             stop_value=stop_value,
             root_op_probs=root_op_probs,
             root_policy_override=root_policy_override,
+            root_sed_map=root_sed_map,
+            compliance_saturated=compliance_saturated,
         )
 
 
