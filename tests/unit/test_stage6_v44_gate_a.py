@@ -21,7 +21,14 @@ from alphabuilder.src.logic.mcts.engine import (
     run_mcts_search,
 )
 from alphabuilder.src.logic.mcts.legal_moves import get_legal_moves
-from alphabuilder.src.logic.mcts.node import MCTSNode, STOP_ACTION, flatten_tree_action, is_stop_action
+from alphabuilder.src.logic.mcts.node import (
+    MCTSNode,
+    STOP_ACTION,
+    _build_sed_macro_candidates,
+    flatten_tree_action,
+    is_stop_action,
+)
+from alphabuilder.src.logic.selfplay.p2_control import is_trust_region_accepted
 from scripts.run_gate_a_local import (
     DEFAULT_BESO_PATH,
     DEFAULT_V43_PATH,
@@ -361,3 +368,194 @@ def test_gate_a_runner_build_report_deltas_and_gates():
     assert delta_can["delta_mean_compliance"] == pytest.approx(-140.0)
     assert "noswap" in report_md and "swap_sed" in report_md
     assert "BESO 3D Pareto" in report_md
+
+
+def test_v44_anchored_trust_region_blocks_cumulative_drift():
+    """Anchored Trust Region allows limited non-convex steps near peak while halting drift."""
+    # Small single-step valley near best_score=0.65 (cand=0.59, comp 300 -> 450) is accepted
+    assert is_trust_region_accepted(
+        cand_connected=True,
+        cand_valid=True,
+        cand_collapsed=False,
+        cand_score=0.59,
+        cur_score=0.64,
+        cand_compliance=450.0,
+        cur_compliance=300.0,
+        drop_tol=0.08,
+        comp_mult=2.0,
+        best_score=0.65,
+        best_compliance=280.0,
+        best_drop_tol=0.10,
+        best_comp_mult=2.2,
+    )
+
+    # Cumulative drift: cur stepped down to 0.56 so -0.05 relative to cur looks small,
+    # yet cand=0.51 violates best_drop_tol=0.10 below best=0.65 -> MUST reject.
+    assert not is_trust_region_accepted(
+        cand_connected=True,
+        cand_valid=True,
+        cand_collapsed=False,
+        cand_score=0.51,
+        cur_score=0.56,
+        cand_compliance=500.0,
+        cur_compliance=450.0,
+        drop_tol=0.08,
+        comp_mult=2.0,
+        best_score=0.65,
+        best_compliance=280.0,
+        best_drop_tol=0.10,
+        best_comp_mult=2.2,
+    )
+
+    # Compliance drift: cur_comp already drifted to 450, cand=700 <= 2.0*450,
+    # yet > 2.2 * 280 = 616 -> MUST reject on best compliance anchor.
+    assert not is_trust_region_accepted(
+        cand_connected=True,
+        cand_valid=True,
+        cand_collapsed=False,
+        cand_score=0.60,
+        cur_score=0.61,
+        cand_compliance=700.0,
+        cur_compliance=450.0,
+        drop_tol=0.08,
+        comp_mult=2.0,
+        best_score=0.65,
+        best_compliance=280.0,
+        best_drop_tol=0.10,
+        best_comp_mult=2.2,
+    )
+
+    # Legacy behavior preserved when best_* are omitted (None)
+    assert is_trust_region_accepted(
+        cand_connected=True,
+        cand_valid=True,
+        cand_collapsed=False,
+        cand_score=0.51,
+        cur_score=0.56,
+        cand_compliance=500.0,
+        cur_compliance=450.0,
+        drop_tol=0.08,
+        comp_mult=2.0,
+    )
+
+
+def test_v44_noswap_sed_targets_inner_web_and_outer_flange_without_swap():
+    """allow_swap=False + SED emits neutral-axis low-SED REM and outer-flange ADD with zero SWAP."""
+    shape = (10, 10, 4)
+    dens = np.zeros(shape, dtype=np.float32)
+    dens[1:8, 2:8, 1:3] = 1.0  # y_mid=4.5; outer boundary empty at y=1,8; inner solid web at y=4,5
+    bc, forces = _dummy_beam(shape)
+    va, vr = get_legal_moves(dens, bc_masks=bc, forces=forces, surface_only_remove=False)
+
+    pa = np.full(shape, 0.2, dtype=np.float32)
+    pr = np.full(shape, 0.2, dtype=np.float32)
+    # High SED at mid-height surface near clamp vs tiny SED in inner web y=4..5, and moderate SED near y=2..7
+    sed = np.full(shape, 40.0, dtype=np.float32)
+    sed[3:6, 4:6, 1:3] = 0.005  # neutral-axis low-SED web
+    sed[:, 2, 1:3] = 150.0
+    sed[:, 7, 1:3] = 150.0
+
+    cands = _build_sed_macro_candidates(
+        policy_add=pa,
+        policy_remove=pr,
+        valid_add=va,
+        valid_remove=vr,
+        action_batch_size=8,
+        root_sed_map=sed,
+        allow_swap=False,
+        allow_pure_rem=True,
+        low_vol_expand_mode=False,
+        compliance_saturated=False,
+    )
+    kinds = [k for k, _, _ in cands]
+    assert "SWAP" not in kinds
+    assert kinds.count("REM") >= 2
+    assert "ADD" in kinds
+
+    node = MCTSNode(prior=1.0)
+    node.expand_macro(
+        policy_add=pa,
+        policy_remove=pr,
+        valid_add=va,
+        valid_remove=vr,
+        action_batch_size=8,
+        phase="REFINEMENT",
+        allow_stop=False,
+        allow_swap=False,
+        root_sed_map=sed,
+        sed_guided_candidates=True,
+        max_candidates=18,
+    )
+    has_neutral_rem = False
+    has_outer_add = False
+    for edge in node.children:
+        flat = flatten_tree_action(edge)
+        chs = {a[0] for a in flat}
+        assert len(chs) == 1
+        if 1 in chs and any(a[2] in (4, 5) for a in flat):
+            has_neutral_rem = True
+        if 0 in chs and any(a[2] in (1, 8) for a in flat):
+            has_outer_add = True
+    assert has_neutral_rem
+    assert has_outer_add
+
+
+def test_gate_a_runner_noswap_vs_noswap_sed_deltas_and_rollbacks():
+    """Report builder computes noswap_sed_minus_noswap, aggregates rollbacks, and shows fin/best."""
+    def _ep(sid: str, fin: float, bst: float, cfin: float, cbst: float, rb: int, rest: bool):
+        return {
+            "scenario_id": sid,
+            "connected_final": True,
+            "final_score": fin,
+            "best_score": bst,
+            "final_compliance": cfin,
+            "best_compliance": cbst,
+            "final_volume": 0.125,
+            "phase1_steps_to_connect": 18,
+            "phase2_steps_run": 70,
+            "end_reason": "REWARD_CONVERGENCE",
+            "elapsed_sec": 110.0,
+            "geometry": {"hollow_ratio_xy": 0.25, "inertia_y_norm": 0.22},
+            "mcts_diagnostics": {
+                "p2_add_actions_total": 100,
+                "p2_rem_actions_total": 200,
+                "tree_reuse_hits": 60,
+                "trust_rejects": 3,
+                "rollbacks_to_best": rb,
+                "restored_best_final": rest,
+            },
+        }
+
+    payloads = {
+        "noswap": {
+            "checkpoint": "v43_gen8.pt",
+            "device": "xpu",
+            "num_simulations": 160,
+            "max_phase2_steps": 96,
+            "v44_mcts": True,
+            "allow_swap_macro": False,
+            "sed_guided_candidates": False,
+            "forbid_p1_remove": False,
+            "episodes": [_ep("S1_cantilever_long_center", 0.51, 0.51, 520.0, 520.0, 2, True)],
+        },
+        "noswap_sed": {
+            "checkpoint": "v43_gen8.pt",
+            "device": "xpu",
+            "num_simulations": 160,
+            "max_phase2_steps": 96,
+            "v44_mcts": True,
+            "allow_swap_macro": False,
+            "sed_guided_candidates": True,
+            "forbid_p1_remove": False,
+            "episodes": [_ep("S1_cantilever_long_center", 0.57, 0.57, 280.0, 280.0, 1, False)],
+        },
+    }
+    summary, report_md = build_gate_a_report(payloads, beso_path=DEFAULT_BESO_PATH, v43_path=DEFAULT_V43_PATH)
+    assert summary["variants"]["noswap"]["canonical"]["total_rollbacks_to_best"] == 2
+    assert summary["variants"]["noswap"]["canonical"]["restored_best_final_count"] == 1
+    assert summary["pairwise_deltas"]["noswap_sed_minus_noswap"]["canonical"]["delta_mean_score"] == pytest.approx(0.06)
+    assert summary["variants"]["noswap_sed"]["gate_a"]["passed_gate_a"] is True
+    assert "Score (fin / best)" in report_md
+    assert "Rollbacks" in report_md
+    assert "noswap_sed_minus_noswap" in report_md
+

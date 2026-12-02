@@ -114,6 +114,8 @@ def _build_sed_macro_candidates(
     sed = np.maximum(sed, 0.0)
 
     k_batch = max(1, int(action_batch_size))
+    ny = valid_remove.shape[1]
+    y_mid = float(ny - 1) * 0.5
     rem_coords = np.argwhere(valid_remove > 0)
     add_coords = np.argwhere(valid_add > 0)
 
@@ -166,21 +168,43 @@ def _build_sed_macro_candidates(
         kr = min(k_batch, len(rem_coords))
         idx_low = np.lexsort((-p_r, sed_r))[:kr]
         acts_low = [(1, int(rem_coords[i, 0]), int(rem_coords[i, 1]), int(rem_coords[i, 2])) for i in idx_low]
-        bonus_low = 0.65 if compliance_saturated else 0.40
+        bonus_low = 0.65 if compliance_saturated else (0.45 if not allow_swap else 0.40)
         _push("REM", acts_low, max(_mean_log(p_r[idx_low]), ref_score_r - 0.15) + bonus_low)
 
         idx_br = np.argsort(blend_r)[::-1][:kr]
         acts_br = [(1, int(rem_coords[i, 0]), int(rem_coords[i, 1]), int(rem_coords[i, 2])) for i in idx_br]
-        bonus_br = 0.50 if compliance_saturated else 0.30
+        bonus_br = 0.50 if compliance_saturated else (0.35 if not allow_swap else 0.30)
         _push("REM", acts_br, max(_mean_log(p_r[idx_br]), ref_score_r - 0.25) + bonus_br)
+
+        if not allow_swap:
+            ys_r = rem_coords[:, 1].astype(np.float64)
+            core_r = (
+                -1.5 * np.log1p(sed_r / max(med_sed, 1e-12))
+                + 1.0 * (1.0 - np.abs(ys_r - y_mid) / max(1.0, y_mid))
+                + 0.3 * np.log(np.clip(p_r, 1e-8, 1.0))
+            )
+            idx_core_r = np.argsort(core_r)[::-1][:kr]
+            acts_core = [(1, int(rem_coords[i, 0]), int(rem_coords[i, 1]), int(rem_coords[i, 2])) for i in idx_core_r]
+            bonus_core = 0.55 if compliance_saturated else 0.38
+            _push("REM", acts_core, max(_mean_log(p_r[idx_core_r]), ref_score_r - 0.20) + bonus_core)
 
     blend_a = np.zeros((0,), dtype=np.float64)
     if add_coords.size > 0:
         blend_a = np.log(np.clip(p_a, 1e-8, 1.0)) + 1.5 * np.log1p(sed_a / max(med_sed, 1e-12))
         ka = min(k_batch, len(add_coords))
-        idx_ha = np.lexsort((-p_a, -sed_a))[:ka]
+        if not allow_swap:
+            ys_a = add_coords[:, 1].astype(np.float64)
+            flange_sed_a = (
+                np.log(np.clip(p_a, 1e-8, 1.0))
+                + 1.0 * np.log1p(sed_a / max(med_sed, 1e-12))
+                + 0.8 * np.abs(ys_a - y_mid) / max(1.0, y_mid)
+            )
+            idx_ha = np.argsort(flange_sed_a)[::-1][:ka]
+            bonus_ha = 0.10 if compliance_saturated else 0.22
+        else:
+            idx_ha = np.lexsort((-p_a, -sed_a))[:ka]
+            bonus_ha = 0.10 if compliance_saturated else 0.25
         acts_ha = [(0, int(add_coords[i, 0]), int(add_coords[i, 1]), int(add_coords[i, 2])) for i in idx_ha]
-        bonus_ha = 0.10 if compliance_saturated else 0.25
         _push("ADD", acts_ha, max(_mean_log(p_a[idx_ha]), ref_score_a - 0.15) + bonus_ha)
 
     if allow_swap and rem_coords.size > 0 and add_coords.size > 0:

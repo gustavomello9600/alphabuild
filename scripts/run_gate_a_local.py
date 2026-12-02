@@ -156,6 +156,8 @@ def _summarize_episodes(
             "total_p2_rem": 0,
             "total_tree_reuse_hits": 0,
             "total_trust_rejects": 0,
+            "total_rollbacks_to_best": 0,
+            "restored_best_final_count": 0,
             "beats_beso_score_count": 0,
             "beats_beso_compliance_count": 0,
             "mean_elapsed_sec": None,
@@ -176,6 +178,8 @@ def _summarize_episodes(
     total_rem = 0
     total_reuse = 0
     total_rejects = 0
+    total_rollbacks = 0
+    restored_final_count = 0
     n_conn = 0
     beats_score = 0
     beats_comp = 0
@@ -217,6 +221,9 @@ def _summarize_episodes(
         total_rem += int(mcts_diag.get("p2_rem_actions_total") or 0)
         total_reuse += int(mcts_diag.get("tree_reuse_hits") or 0)
         total_rejects += int(mcts_diag.get("trust_rejects") or 0)
+        total_rollbacks += int(mcts_diag.get("rollbacks_to_best") or 0)
+        if mcts_diag.get("restored_best_final"):
+            restored_final_count += 1
 
         er = str(ep.get("end_reason") or "UNKNOWN")
         end_reasons[er] = end_reasons.get(er, 0) + 1
@@ -246,6 +253,8 @@ def _summarize_episodes(
         "total_p2_rem": total_rem,
         "total_tree_reuse_hits": total_reuse,
         "total_trust_rejects": total_rejects,
+        "total_rollbacks_to_best": total_rollbacks,
+        "restored_best_final_count": restored_final_count,
         "beats_beso_score_count": beats_score,
         "beats_beso_compliance_count": beats_comp,
         "mean_elapsed_sec": _round_opt(_safe_mean(elapseds), 1),
@@ -353,12 +362,15 @@ def build_gate_a_report(
                 "p2_rem": int(md.get("p2_rem_actions_total") or 0),
                 "tree_reuse_hits": int(md.get("tree_reuse_hits") or 0),
                 "trust_rejects": int(md.get("trust_rejects") or 0),
+                "rollbacks_to_best": int(md.get("rollbacks_to_best") or 0),
+                "restored_best_final": bool(md.get("restored_best_final")),
                 "end_reason": ep.get("end_reason"),
                 "elapsed_sec": ep.get("elapsed_sec"),
             }
 
     pairwise: Dict[str, Any] = {}
     for pair_key, a_name, b_name in (
+        ("noswap_sed_minus_noswap", "noswap_sed", "noswap"),
         ("swap_minus_noswap", "swap", "noswap"),
         ("swap_sed_minus_swap", "swap_sed", "swap"),
         ("swap_sed_minus_noswap", "swap_sed", "noswap"),
@@ -447,7 +459,7 @@ def _format_markdown_report(
         "",
         "## 1. Resumo Agregado — Cenarios Canonicos (`S1–S6`)",
         "",
-        "| Variante | Conn | Score medio | C medio (J) | V (%) | Hollow XY (%) | Iy | Passos P2 | P2 ADD/REM | Reuse hits | Vence BESO (Score / C) | Gate A |",
+        "| Variante | Conn | Score (fin / best) | C medio (fin / best J) | V (%) | Hollow XY (%) | Iy | Passos P2 | P2 ADD/REM | Rollbacks | Vence BESO (Score / C) | Gate A |",
         "| --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
     ]
 
@@ -474,10 +486,11 @@ def _format_markdown_report(
         gate_tag = "PASS" if g["passed_gate_a"] else "FAIL"
         lines.append(
             f"| `{vname}` | {cs['n_connected']}/{cs['n_scenarios']} | "
-            f"{_fmt(cs.get('mean_score'), '.4f')} | {_fmt(cs.get('mean_compliance'), '.1f')} | "
+            f"{_fmt(cs.get('mean_score'), '.4f')} / {_fmt(cs.get('mean_best_score'), '.4f')} | "
+            f"{_fmt(cs.get('mean_compliance'), '.1f')} / {_fmt(cs.get('mean_best_compliance'), '.1f')} | "
             f"{_fmt(cs.get('mean_volume_pct'), '.2f')} | {_fmt(cs.get('mean_hollow_xy_pct'), '.1f')} | "
             f"{_fmt(cs.get('mean_inertia_y'), '.4f')} | {_fmt(cs.get('mean_p2_steps'), '.1f')} | "
-            f"{cs['total_p2_add']}/{cs['total_p2_rem']} | {cs['total_tree_reuse_hits']} | "
+            f"{cs['total_p2_add']}/{cs['total_p2_rem']} | {cs.get('total_rollbacks_to_best', 0)} | "
             f"{cs['beats_beso_score_count']} / {cs['beats_beso_compliance_count']} | **{gate_tag}** |"
         )
 
@@ -487,7 +500,7 @@ def _format_markdown_report(
             "",
             "## 2. Resumo Agregado — Generalizacao OOD (`G1–G4`)",
             "",
-            "| Variante | Conn | Score medio | C medio (J) | V (%) | Hollow XY (%) | Iy | Passos P2 | P2 ADD/REM | Vence BESO (Score / C) |",
+            "| Variante | Conn | Score (fin / best) | C medio (fin / best J) | V (%) | Hollow XY (%) | Iy | Passos P2 | P2 ADD/REM | Vence BESO (Score / C) |",
             "| --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
         ])
         v43_ood = v43_ref.get("sp_gen8_ood") or {}
@@ -510,7 +523,8 @@ def _format_markdown_report(
                 continue
             lines.append(
                 f"| `{vname}` | {os_d['n_connected']}/{os_d['n_scenarios']} | "
-                f"{_fmt(os_d.get('mean_score'), '.4f')} | {_fmt(os_d.get('mean_compliance'), '.1f')} | "
+                f"{_fmt(os_d.get('mean_score'), '.4f')} / {_fmt(os_d.get('mean_best_score'), '.4f')} | "
+                f"{_fmt(os_d.get('mean_compliance'), '.1f')} / {_fmt(os_d.get('mean_best_compliance'), '.1f')} | "
                 f"{_fmt(os_d.get('mean_volume_pct'), '.2f')} | {_fmt(os_d.get('mean_hollow_xy_pct'), '.1f')} | "
                 f"{_fmt(os_d.get('mean_inertia_y'), '.4f')} | {_fmt(os_d.get('mean_p2_steps'), '.1f')} | "
                 f"{os_d['total_p2_add']}/{os_d['total_p2_rem']} | "

@@ -826,6 +826,13 @@ def run_neural_mcts_episode(
     best_p2_score = -float("inf")
     best_p2_compliance: Optional[float] = None
     best_p2_volume: Optional[float] = None
+    best_p2_density: Optional[np.ndarray] = None
+    best_p2_hash: Optional[str] = None
+    best_p2_fem_res: Optional[Any] = None
+    best_p2_isl: Optional[Dict[str, Any]] = None
+    excursion_steps = 0
+    rollbacks_to_best = 0
+    restored_best_final = False
     p2_no_improve_streak = 0
     p2_steps_in_band = 0
     prev_p2_score: Optional[float] = None
@@ -1036,6 +1043,11 @@ def run_neural_mcts_episode(
                                 best_p2_score = cur_total
                                 best_p2_compliance = compliance
                                 best_p2_volume = vol_frac
+                                if not in_grace_cur or best_p2_density is None:
+                                    best_p2_density = state.density.copy()
+                                    best_p2_hash = cur_density_hash
+                                    best_p2_fem_res = fem_res
+                                    best_p2_isl = isl
                                 p2_no_improve_streak = 0
                             else:
                                 p2_no_improve_streak += 1
@@ -1043,6 +1055,35 @@ def run_neural_mcts_episode(
                                     best_p2_score = cur_total
                                     best_p2_compliance = compliance
                                     best_p2_volume = vol_frac
+                                    if not in_grace_cur or best_p2_density is None:
+                                        best_p2_density = state.density.copy()
+                                        best_p2_hash = cur_density_hash
+                                        best_p2_fem_res = fem_res
+                                        best_p2_isl = isl
+                            if cur_total >= best_p2_score - 0.005:
+                                excursion_steps = 0
+                            else:
+                                excursion_steps += 1
+                            if (
+                                v44_mcts
+                                and best_p2_density is not None
+                                and best_p2_hash is not None
+                                and best_p2_fem_res is not None
+                                and best_p2_isl is not None
+                                and excursion_steps >= 4
+                                and cur_density_hash != best_p2_hash
+                            ):
+                                state.density = best_p2_density.copy()
+                                cached_p2_eval = (best_p2_hash, best_p2_fem_res, best_p2_isl)
+                                last_p2_scored_hash = best_p2_hash
+                                excursion_steps = 0
+                                consecutive_rejects = 0
+                                rollbacks_to_best += 1
+                                if rollbacks_to_best % 2 == 0 and p2_batch_idx < len(p2_batch_schedule) - 1:
+                                    p2_batch_idx += 1
+                                mcts.clear_tree()
+                                prev_p2_score = best_p2_score
+                                continue
                             if v44_mcts:
                                 if (p2_no_improve_streak > 0 and p2_no_improve_streak % 5 == 0) and (
                                     p2_batch_idx < len(p2_batch_schedule) - 1
@@ -1216,9 +1257,13 @@ def run_neural_mcts_episode(
                     )
                     cand_score = float(np.clip(cand_fem_r - cand_isl_pen, -1.0, 1.0))
 
-            tr_drop_tol = 0.18 if v44_mcts else 0.08
-            tr_comp_mult = 3.50 if v44_mcts else 1.80
+            tr_drop_tol = 0.08
+            tr_comp_mult = 2.00 if v44_mcts else 1.80
             tr_max_rejects = 6 if v44_mcts else 3
+            tr_best_score = (best_p2_score if (v44_mcts and best_p2_score > -float("inf")) else None)
+            tr_best_comp = best_p2_compliance if v44_mcts else None
+            tr_best_drop_tol = 0.10 if v44_mcts else None
+            tr_best_comp_mult = 2.20 if v44_mcts else None
             if not is_trust_region_accepted(
                 cand_connected=bool(cand_isl["is_connected"]),
                 cand_valid=cand_valid,
@@ -1230,6 +1275,10 @@ def run_neural_mcts_episode(
                 in_grace_cur=in_grace_cur,
                 drop_tol=tr_drop_tol,
                 comp_mult=tr_comp_mult,
+                best_score=tr_best_score,
+                best_compliance=tr_best_comp,
+                best_drop_tol=tr_best_drop_tol,
+                best_comp_mult=tr_best_comp_mult,
             ):
                 seen_p2_hashes.add(cand_hash)
                 consecutive_rejects += 1
@@ -1247,6 +1296,24 @@ def run_neural_mcts_episode(
                         p2_batch_idx += 1
                     mcts.clear_tree()
                 if consecutive_rejects >= tr_max_rejects or total_p2_attempts >= max_phase2_steps * 3:
+                    if (
+                        v44_mcts
+                        and best_p2_density is not None
+                        and best_p2_hash is not None
+                        and best_p2_fem_res is not None
+                        and best_p2_isl is not None
+                        and cur_density_hash != best_p2_hash
+                        and rollbacks_to_best < 6
+                        and total_p2_attempts < max_phase2_steps * 3
+                    ):
+                        state.density = best_p2_density.copy()
+                        cached_p2_eval = (best_p2_hash, best_p2_fem_res, best_p2_isl)
+                        last_p2_scored_hash = best_p2_hash
+                        excursion_steps = 0
+                        consecutive_rejects = 0
+                        rollbacks_to_best += 1
+                        mcts.clear_tree()
+                        continue
                     end_reason = "TRUST_REGION_CONVERGENCE"
                     break
                 continue
@@ -1433,6 +1500,59 @@ def run_neural_mcts_episode(
                 break
 
         state.current_step += 1
+
+    # Restore best verified Phase-2 state if terminal v4.4 state regressed or collapsed
+    if (
+        v44_mcts
+        and best_p2_density is not None
+        and best_p2_hash is not None
+        and best_p2_fem_res is not None
+        and best_p2_isl is not None
+    ):
+        cur_end_h = _hl.md5((state.density > 0.5).astype(np.uint8).tobytes()).hexdigest()
+        if cur_end_h != best_p2_hash:
+            end_is_better = False
+            end_isl = (
+                cached_p2_eval[2]
+                if (cached_p2_eval is not None and cached_p2_eval[0] == cur_end_h)
+                else analyze_structure_islands(state.density, load_cfg, bc_masks=bc_tuple, forces=force_tuple)
+            )
+            if end_isl["is_connected"]:
+                end_fem = (
+                    cached_p2_eval[1]
+                    if (cached_p2_eval is not None and cached_p2_eval[0] == cur_end_h)
+                    else evaluate_main_island(
+                        state.density,
+                        load_cfg,
+                        end_isl["main_island_mask"],
+                        bc_type=bc_type,
+                        backend=fem_backend,
+                        bc_masks=bc_masks if has_custom_fields else None,
+                        forces=forces if has_custom_fields else None,
+                    )
+                )
+                if end_fem.valid:
+                    end_vol = float(np.mean(state.density > 0.5))
+                    end_r = float(
+                        calculate_reward(
+                            float(end_fem.compliance),
+                            end_vol,
+                            True,
+                            float(end_fem.max_displacement),
+                        )
+                    )
+                    end_vox = int((state.density > 0.5).sum())
+                    end_pen = calculate_island_penalty(end_isl["n_islands"], end_isl["loose_voxels"], end_vox)
+                    end_total = float(np.clip(end_r - end_pen, -1.0, 1.0)) if end_r > -1.0 else -1.0
+                    cached_p2_eval = (cur_end_h, end_fem, end_isl)
+                    if end_total >= best_p2_score - 1e-4:
+                        end_is_better = True
+            if not end_is_better:
+                state.density = best_p2_density.copy()
+                cached_p2_eval = (best_p2_hash, best_p2_fem_res, best_p2_isl)
+                restored_best_final = True
+                if state.current_step == last_recorded_step:
+                    state.current_step += 1
 
     # Record final post-action terminal snapshot if actions mutated density after `last_recorded_step`
     state_tensor_final = build_state_tensor(state.density, bc_tuple, force_tuple)
@@ -1663,6 +1783,8 @@ def run_neural_mcts_episode(
             "allow_swap_macro": bool(p2_base.allow_swap_macro),
             "sed_guided_candidates": bool(p2_base.sed_guided_candidates),
             "forbid_p1_remove": bool(p1_base.forbid_remove_in_growth),
+            "rollbacks_to_best": rollbacks_to_best,
+            "restored_best_final": restored_best_final,
         },
         "best_score": float(best_p2_score) if best_p2_score > -float("inf") else float(last_final_score),
         "best_p2_compliance": best_p2_compliance,

@@ -39,10 +39,15 @@ def is_trust_region_accepted(
     in_grace_cur: bool = False,
     drop_tol: float = 0.08,
     comp_mult: float = 1.80,
+    best_score: Optional[float] = None,
+    best_compliance: Optional[float] = None,
+    best_drop_tol: Optional[float] = None,
+    best_comp_mult: Optional[float] = None,
 ) -> bool:
     """
     Validate a Phase-2 candidate move against physical trust-region guards so thin-beam
-    neck throttling (`52k -> 637k J`) or catastrophic drops are rejected before state mutation.
+    neck throttling (`52k -> 637k J`), catastrophic drops, or cumulative drift away from
+    the best verified Phase-2 state are rejected before state mutation.
     """
     if not cand_connected or not cand_valid or cand_collapsed:
         return False
@@ -55,6 +60,21 @@ def is_trust_region_accepted(
         and cand_compliance is not None
         and float(cur_compliance) > 0.0
         and float(cand_compliance) > float(comp_mult) * float(cur_compliance)
+    ):
+        return False
+    if (
+        best_score is not None
+        and best_drop_tol is not None
+        and float(best_score) > -0.99
+        and float(cand_score) < float(best_score) - float(best_drop_tol)
+    ):
+        return False
+    if (
+        best_compliance is not None
+        and best_comp_mult is not None
+        and cand_compliance is not None
+        and float(best_compliance) > 0.0
+        and float(cand_compliance) > float(best_comp_mult) * float(best_compliance)
     ):
         return False
     return True
