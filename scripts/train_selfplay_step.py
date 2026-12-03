@@ -345,6 +345,7 @@ def main() -> None:
     parser.add_argument("--lambda-sed", type=float, default=0.15)
     parser.add_argument("--lambda-op", type=float, default=0.20)
     parser.add_argument("--sed-input-prob", type=float, default=0.0)
+    parser.add_argument("--allow-p1-remove", action="store_true", default=False)
     parser.add_argument("--num-workers", type=int, default=-1)
     parser.add_argument("--device", type=str, default="auto")
     parser.add_argument("--seed", type=int, default=42)
@@ -376,8 +377,24 @@ def main() -> None:
         train_games = shuffled_games
         val_games = []
 
-    sp_train = SelfPlayDataset(sp_paths, allowed_game_ids=train_games, augment=True, include_probes=True)
-    sp_val = SelfPlayDataset(sp_paths, allowed_game_ids=val_games, augment=False, include_probes=True) if val_games else None
+    sp_train = SelfPlayDataset(
+        sp_paths,
+        allowed_game_ids=train_games,
+        augment=True,
+        include_probes=True,
+        zero_growth_remove=not args.allow_p1_remove,
+    )
+    sp_val = (
+        SelfPlayDataset(
+            sp_paths,
+            allowed_game_ids=val_games,
+            augment=False,
+            include_probes=True,
+            zero_growth_remove=not args.allow_p1_remove,
+        )
+        if val_games
+        else None
+    )
 
     wu_train = TopologyDatasetV31(
         args.warmup_db,

@@ -78,6 +78,7 @@ class SelfPlayDataset(Dataset):
         policy_delta_tol: float = 0.005,
         compute_legal_mask: bool = True,
         load_mult_prob: float = 0.05,
+        zero_growth_remove: bool = True,
     ):
         self.db_paths = [Path(p) for p in db_paths]
         self.allowed_game_ids = {str(g) for g in allowed_game_ids} if allowed_game_ids is not None else None
@@ -87,6 +88,7 @@ class SelfPlayDataset(Dataset):
         self.policy_delta_tol = float(policy_delta_tol)
         self.compute_legal_mask = bool(compute_legal_mask)
         self.load_mult_prob = float(load_mult_prob)
+        self.zero_growth_remove = bool(zero_growth_remove)
 
         self.games: Dict[str, dict] = {}
         self._game_idx_to_id: List[str] = []
@@ -399,7 +401,7 @@ class SelfPlayDataset(Dataset):
                 forces=(state[4], state[5], state[6]),
                 domain_mask=domain_mask[0],
             )
-            if phase == "GROWTH":
+            if phase == "GROWTH" and self.zero_growth_remove:
                 valid_remove = np.zeros_like(valid_remove)
             legal_mask = np.stack([valid_add, valid_remove], axis=0).astype(np.float32)
         else:

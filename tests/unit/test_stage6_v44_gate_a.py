@@ -28,7 +28,12 @@ from alphabuilder.src.logic.mcts.node import (
     flatten_tree_action,
     is_stop_action,
 )
-from alphabuilder.src.logic.selfplay.p2_control import is_trust_region_accepted
+from alphabuilder.src.logic.selfplay.p2_control import (
+    is_trust_region_accepted,
+    select_v44_pure_probe_mode,
+)
+from alphabuilder.src.logic.selfplay.reward import analyze_structure_islands
+from alphabuilder.src.logic.selfplay.runner import _build_sed_or_policy_probe_batch
 from scripts.run_gate_a_local import (
     DEFAULT_BESO_PATH,
     DEFAULT_V43_PATH,
@@ -558,4 +563,85 @@ def test_gate_a_runner_noswap_vs_noswap_sed_deltas_and_rollbacks():
     assert "Score (fin / best)" in report_md
     assert "Rollbacks" in report_md
     assert "noswap_sed_minus_noswap" in report_md
+
+
+def test_v44_select_pure_probe_mode_respects_saturation_and_volume():
+    """v4.4 pure probe selector enforces core carve on KKT compliance saturation and volume bands."""
+    import random
+
+    for c_sat in (40.0, 51.7947):
+        assert select_v44_pure_probe_mode(0.09, compliance=c_sat, rng=random.Random(0)) == "sed_core_carve_pure"
+
+    low_counts = {"sed_flange_add_pure": 0, "sed_core_carve_pure": 0}
+    high_counts = {"sed_flange_add_pure": 0, "sed_core_carve_pure": 0}
+    rng = random.Random(123)
+    for _ in range(200):
+        low_counts[select_v44_pure_probe_mode(0.09, compliance=400.0, rng=rng)] += 1
+        high_counts[select_v44_pure_probe_mode(0.18, compliance=400.0, rng=rng)] += 1
+    assert low_counts["sed_flange_add_pure"] > low_counts["sed_core_carve_pure"]
+    assert high_counts["sed_core_carve_pure"] > high_counts["sed_flange_add_pure"]
+
+
+def test_v44_pure_sed_probes_carve_interior_and_expand_flange_without_swap():
+    """Pure SED probes emit 100% REM (unlocking interior, staying connected) or 100% ADD (outer flange)."""
+    import random
+
+    shape = (10, 10, 4)
+    dens = np.zeros(shape, dtype=np.float32)
+    dens[:, 2:8, 1:3] = 1.0  # Connected clamp->load slab with interior y=4..5 and empty outer flanges y=1,8
+    bc, forces = _dummy_beam(shape)
+    load_cfg = {"x": 9, "y": 5, "z_start": 1, "z_end": 3, "bc_type": "FULL_CLAMP"}
+    pa_dummy = np.zeros(shape, dtype=np.float32)
+
+    sed = np.full(shape, 50.0, dtype=np.float32)
+    sed[2:7, 4:6, 1:3] = 0.002  # Very low SED interior core
+    sed[:, 2, 1:3] = 180.0
+    sed[:, 7, 1:3] = 180.0
+
+    rem_acts = _build_sed_or_policy_probe_batch(
+        dens,
+        bc,
+        forces,
+        load_cfg,
+        pa_dummy,
+        sed_map=sed,
+        max_k=8,
+        surface_only_remove=False,
+        pure_probe_mode="sed_core_carve_pure",
+        rng=random.Random(7),
+    )
+    assert rem_acts and all(a[0] == 1 for a in rem_acts)
+    assert any(a[2] in (4, 5) for a in rem_acts)
+    post = dens.copy()
+    for _, ax, ay, az in rem_acts:
+        post[ax, ay, az] = 0.0
+    assert analyze_structure_islands(post, load_cfg, bc_masks=bc, forces=forces)["is_connected"]
+
+    add_acts = _build_sed_or_policy_probe_batch(
+        dens,
+        bc,
+        forces,
+        load_cfg,
+        pa_dummy,
+        sed_map=sed,
+        max_k=8,
+        pure_probe_mode="sed_flange_add_pure",
+        rng=random.Random(7),
+    )
+    assert add_acts and all(a[0] == 0 for a in add_acts)
+    assert any(a[2] in (1, 8) for a in add_acts)
+
+
+def test_v44_notebook_is_valid_nbformat4_and_targets_v44_branch():
+    """Generated dual-use Kaggle notebook parses cleanly and configures v4.4 self-play + incremental export."""
+    nb_path = REPO_ROOT / "notebooks" / "alphabuilder-v4-4-stage-6-full.ipynb"
+    assert nb_path.exists()
+    nb = json.loads(nb_path.read_text(encoding="utf-8"))
+    assert nb["nbformat"] == 4
+    code_src = "\n".join(c["source"] for c in nb["cells"] if c["cell_type"] == "code")
+    assert 'BRANCH = "feat/stage6-v44-gate-a"' in code_src
+    assert "--v44-mcts" in code_src
+    assert "--export-dir" in code_src
+    assert "v43_full_phys_uvit_selfplay_gen8.pt" in code_src
+
 

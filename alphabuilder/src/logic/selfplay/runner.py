@@ -30,10 +30,12 @@ from ..mcts.engine import (
     PHASE1_V41_CONFIG,
     PHASE1_V42_CONFIG,
     PHASE1_V43_CONFIG,
+    PHASE1_V44_CONFIG,
     PHASE2_CONFIG,
     PHASE2_V41_CONFIG,
     PHASE2_V42_CONFIG,
     PHASE2_V43_CONFIG,
+    PHASE2_V44_CONFIG,
     SearchResult,
     build_state_tensor,
     select_non_cycling_root_action,
@@ -49,6 +51,7 @@ from .p2_control import (
     build_scaled_p2_schedule,
     is_trust_region_accepted,
     select_sed_probe_mode,
+    select_v44_pure_probe_mode,
 )
 from ..harvest.generators import (
     generate_bc_masks,
@@ -163,7 +166,10 @@ class EpisodeConfig:
     use_v41_mcts: bool = True
     use_v42_mcts: bool = False
     use_v43_mcts: bool = False
+    use_v44_mcts: bool = False
     p2_v42_batch_schedule: Tuple[int, ...] = (48, 32, 16, 8, 4)
+    p2_v44_batch_schedule: Tuple[int, ...] = (48, 32, 24, 16, 12)
+    p2_sed_guided_candidates: bool = False
     p2_expand_target_vol: float = 0.130
     p2_remove_min_vol: float = 0.105
     p2_min_stop_vol: float = 0.100
@@ -287,6 +293,8 @@ def execute_mcts_step(
     raw_model: Optional[Any] = None,
     root_policy_override: Optional[Tuple[np.ndarray, np.ndarray]] = None,
     root_op_probs_override: Optional[Tuple[float, float, float]] = None,
+    root_sed_map: Optional[np.ndarray] = None,
+    compliance_saturated: bool = False,
 ) -> Tuple[SearchResult, float, np.ndarray, np.ndarray]:
     """Run MCTS search and also capture raw unshaped network prediction at root."""
     bc_tuple = (state.bc_masks[0], state.bc_masks[1], state.bc_masks[2])
@@ -316,6 +324,8 @@ def execute_mcts_step(
         stop_value=stop_value,
         root_op_probs=op_probs,
         root_policy_override=root_policy_override,
+        root_sed_map=root_sed_map,
+        compliance_saturated=compliance_saturated,
     )
     return result, float(value), policy_add, policy_remove
 
@@ -355,9 +365,14 @@ def _build_sed_or_policy_probe_batch(
     remove_min_vol: float = 0.105,
     expand_target_vol: float = 0.130,
     carve_high_vol: float = 0.165,
+    surface_only_remove: bool = True,
+    pure_probe_mode: Optional[str] = None,
+    rng: Optional[random.Random] = None,
 ) -> List[Tuple[int, int, int, int]]:
     """
     Build a counterfactual Phase-2 batch that:
+    - Under `pure_probe_mode` (`sed_core_carve_pure` / `sed_flange_add_pure` for v4.4):
+      returns 100% pure REM (with interior unlocked) or 100% pure ADD (outer flanges), zero SWAP.
     - With `sed_map` and `bidirectional_expand=True`: adapts cleanly across pure expansion
       (`sed_expand_topk`), asymmetric growth-swap (`sed_grow_swap_topk`), iso-volume hybrid
       (`sed_hybrid_topk`), and high-volume hollowing (`sed_carve_topk`).
@@ -365,6 +380,77 @@ def _build_sed_or_policy_probe_batch(
       AND adds highest-neighbor-SED legal boundary voxels.
     - Without `sed_map`: removes top policy_remove legal surface voxels safely keeping connectivity.
     """
+    if pure_probe_mode == "sed_core_carve_pure" and sed_map is not None:
+        valid_rem = get_legal_remove_moves(
+            density, threshold=0.5, bc_masks=bc_tuple, forces=force_tuple, surface_only=False
+        )
+        rem_coords = np.argwhere(valid_rem > 0)
+        if rem_coords.size == 0:
+            return []
+        sed_r = np.maximum(
+            np.asarray(sed_map, dtype=np.float64)[rem_coords[:, 0], rem_coords[:, 1], rem_coords[:, 2]],
+            0.0,
+        )
+        pos_sed = sed_r[sed_r > 0.0]
+        med_sed = float(np.median(pos_sed)) if pos_sed.size > 0 else 1.0
+        use_core_bias = (rng.random() < 0.5) if rng is not None else True
+        if use_core_bias:
+            ny = density.shape[1]
+            y_mid = float(ny - 1) * 0.5
+            ys_r = rem_coords[:, 1].astype(np.float64)
+            score_r = -1.5 * np.log1p(sed_r / max(med_sed, 1e-12)) + 0.6 * (
+                1.0 - np.abs(ys_r - y_mid) / max(1.0, y_mid)
+            )
+            order = np.argsort(score_r)[::-1]
+        else:
+            order = np.argsort(sed_r)
+
+        cur_solid = int((density > 0.5).sum())
+        max_rem = max(0, cur_solid - int(np.ceil(min_vol_frac * float(density.size))))
+        take = min(int(max_k), len(order), max_rem)
+        if take <= 0:
+            return []
+        raw_acts = [(1, int(rem_coords[i, 0]), int(rem_coords[i, 1]), int(rem_coords[i, 2])) for i in order[:take]]
+        base_isl = analyze_structure_islands(density, load_config, bc_masks=bc_tuple, forces=force_tuple)
+        max_allowed_islands = max(1, int(base_isl["n_islands"]))
+        cand = density.copy()
+        for _, ax, ay, az in raw_acts:
+            cand[ax, ay, az] = 0.0
+        post_isl = analyze_structure_islands(cand, load_config, bc_masks=bc_tuple, forces=force_tuple)
+        if post_isl["is_connected"] and int(post_isl["n_islands"]) <= max_allowed_islands:
+            return raw_acts
+        pool_k = min(len(order), max(take * 3, 48), max_rem)
+        pool_acts = [(1, int(rem_coords[i, 0]), int(rem_coords[i, 1]), int(rem_coords[i, 2])) for i in order[:pool_k]]
+        safe_acts = filter_disconnect_safe_batch(
+            density, pool_acts, load_config, bc_masks=bc_tuple, forces=force_tuple
+        )
+        return safe_acts[: int(max_k)]
+
+    if pure_probe_mode == "sed_flange_add_pure" and sed_map is not None:
+        valid_add = get_legal_add_moves(
+            density, threshold=0.5, bc_masks=bc_tuple, domain_mask=domain_mask
+        )
+        add_coords = np.argwhere(valid_add > 0)
+        if add_coords.size == 0:
+            return []
+        sed_nbr = ndimage.maximum_filter(np.maximum(np.asarray(sed_map, dtype=np.float64), 0.0), size=3)
+        add_scores = sed_nbr[add_coords[:, 0], add_coords[:, 1], add_coords[:, 2]]
+        pos_a = add_scores[add_scores > 0.0]
+        med_sed = float(np.median(pos_a)) if pos_a.size > 0 else 1.0
+        use_flange_bias = (rng.random() < 0.5) if rng is not None else True
+        if use_flange_bias:
+            ny = density.shape[1]
+            y_mid = float(ny - 1) * 0.5
+            ys_a = add_coords[:, 1].astype(np.float64)
+            score_a = np.log1p(add_scores / max(med_sed, 1e-12)) + 0.8 * np.abs(ys_a - y_mid) / max(1.0, y_mid)
+            add_order = np.argsort(score_a)[::-1]
+        else:
+            add_order = np.argsort(add_scores)[::-1]
+        return [
+            (0, int(add_coords[idx, 0]), int(add_coords[idx, 1]), int(add_coords[idx, 2]))
+            for idx in add_order[: int(max_k)]
+        ]
+
     chosen: List[Tuple[int, int, int, int]] = []
 
     if sed_map is not None:
@@ -390,7 +476,7 @@ def _build_sed_or_policy_probe_batch(
         cand_density = density.copy()
 
         valid_rem = get_legal_remove_moves(
-            density, threshold=0.5, bc_masks=bc_tuple, forces=force_tuple, surface_only=True
+            density, threshold=0.5, bc_masks=bc_tuple, forces=force_tuple, surface_only=surface_only_remove
         )
         rem_coords = np.argwhere(valid_rem > 0)
 
@@ -508,10 +594,18 @@ def _run_episode_loop(
         else 0.0
     )
 
-    use_v43 = bool(config.use_v43_mcts)
-    use_v42 = bool(config.use_v42_mcts or use_v43)
+    use_v44 = bool(config.use_v44_mcts)
+    use_v43 = bool(config.use_v43_mcts and not use_v44)
+    use_v43_or_v44 = bool(use_v43 or use_v44)
+    use_v42 = bool(config.use_v42_mcts or use_v43_or_v44)
     use_v41_or_v42 = bool(config.use_v41_mcts or use_v42)
-    if use_v43:
+    if use_v44:
+        p1_template = PHASE1_V44_CONFIG
+        p2_template = PHASE2_V44_CONFIG._replace(
+            allow_swap_macro=False,
+            sed_guided_candidates=bool(config.p2_sed_guided_candidates),
+        )
+    elif use_v43:
         p1_template = PHASE1_V43_CONFIG
         p2_template = PHASE2_V43_CONFIG
     elif use_v42:
@@ -523,10 +617,14 @@ def _run_episode_loop(
     else:
         p1_template = PHASE1_CONFIG
         p2_template = PHASE2_CONFIG
-    eff_expand_target = 0.125 if use_v43 else float(config.p2_expand_target_vol)
-    eff_carve_high = float(config.p2_carve_high_vol) if use_v43 else 0.165
-    eff_p2_patience = max(int(config.p2_patience), 16) if use_v43 else int(config.p2_patience)
-    eff_p1_patience = max(int(config.p1_stagnation_patience), 25) if use_v43 else int(config.p1_stagnation_patience)
+    eff_expand_target = 0.0 if use_v44 else (0.125 if use_v43 else float(config.p2_expand_target_vol))
+    eff_carve_high = float(config.p2_carve_high_vol) if use_v43_or_v44 else 0.165
+    eff_p2_patience = max(int(config.p2_patience), 24) if use_v44 else (max(int(config.p2_patience), 16) if use_v43 else int(config.p2_patience))
+    eff_p1_patience = max(int(config.p1_stagnation_patience), 25) if use_v43_or_v44 else int(config.p1_stagnation_patience)
+    eff_min_stop_steps = 16 if use_v44 else int(config.p2_min_stop_steps)
+    eff_min_stop_vol = 0.080 if use_v44 else float(config.p2_min_stop_vol)
+    eff_min_stop_steps_after_vol = 24 if use_v44 else int(config.p2_min_stop_steps_after_vol)
+    eff_min_stop_no_improve = 10 if use_v44 else int(config.p2_min_stop_no_improve)
     bidirectional_p1 = bool(p1_template.bidirectional_p1)
     geodesic_fields = compute_geodesic_load_distance_fields(
         state.density.shape,
@@ -605,7 +703,9 @@ def _run_episode_loop(
     p1_action_batch = max(4, min(p1_template.action_batch_size, int(round(p1_template.action_batch_size * domain_scale))))
     eff_max_p1_steps = config.max_phase1_steps
 
-    if use_v42:
+    if use_v44:
+        p2_schedule = build_scaled_p2_schedule(config.p2_v44_batch_schedule, state.density.size)
+    elif use_v42:
         p2_schedule = build_scaled_p2_schedule(config.p2_v42_batch_schedule, state.density.size)
     else:
         p2_schedule = _build_p2_batch_schedule(
@@ -663,6 +763,13 @@ def _run_episode_loop(
     best_p2_compliance: Optional[float] = None
     best_p2_volume: Optional[float] = None
     best_p2_step: Optional[int] = None
+    best_p2_density: Optional[np.ndarray] = None
+    best_p2_hash: Optional[str] = None
+    best_p2_fem_res: Optional[Any] = None
+    best_p2_isl: Optional[Dict[str, Any]] = None
+    excursion_steps = 0
+    rollbacks_to_best = 0
+    restored_best_final = False
     p2_no_improve_streak = 0
     prev_p2_score: Optional[float] = None
     p2_batch_idx = 0
@@ -693,17 +800,17 @@ def _run_episode_loop(
                 current_config = base_p1_cfg
         else:
             p2_batch = p2_schedule[min(p2_batch_idx, len(p2_schedule) - 1)]
-            stop_vol_ok = (not use_v42) or (vol_frac >= config.p2_min_stop_vol)
-            if use_v43:
+            stop_vol_ok = (not use_v42) or (vol_frac >= eff_min_stop_vol)
+            if use_v43_or_v44:
                 allow_stop = bool(
                     use_v41_or_v42
-                    and phase2_steps_run >= config.p2_min_stop_steps
+                    and phase2_steps_run >= eff_min_stop_steps
                     and stop_vol_ok
-                    and p2_steps_in_band >= config.p2_min_stop_steps_after_vol
-                    and p2_no_improve_streak >= config.p2_min_stop_no_improve
+                    and p2_steps_in_band >= eff_min_stop_steps_after_vol
+                    and p2_no_improve_streak >= eff_min_stop_no_improve
                 )
             else:
-                allow_stop = bool(use_v41_or_v42 and phase2_steps_run >= config.p2_min_stop_steps and stop_vol_ok)
+                allow_stop = bool(use_v41_or_v42 and phase2_steps_run >= eff_min_stop_steps and stop_vol_ok)
             current_config = base_p2_cfg._replace(
                 action_batch_size=p2_batch,
                 allow_stop_action=allow_stop,
@@ -801,6 +908,11 @@ def _run_episode_loop(
                                 best_p2_compliance = compliance
                                 best_p2_volume = vol_frac
                                 best_p2_step = state.current_step
+                                if not in_grace_cur or best_p2_density is None:
+                                    best_p2_density = state.density.copy()
+                                    best_p2_hash = cur_density_hash
+                                    best_p2_fem_res = fem_result
+                                    best_p2_isl = island_analysis
                                 p2_no_improve_streak = 0
                             else:
                                 p2_no_improve_streak += 1
@@ -809,7 +921,42 @@ def _run_episode_loop(
                                     best_p2_compliance = compliance
                                     best_p2_volume = vol_frac
                                     best_p2_step = state.current_step
-                            if use_v42:
+                                    if not in_grace_cur or best_p2_density is None:
+                                        best_p2_density = state.density.copy()
+                                        best_p2_hash = cur_density_hash
+                                        best_p2_fem_res = fem_result
+                                        best_p2_isl = island_analysis
+                            if cur_total >= best_p2_score - 0.005:
+                                excursion_steps = 0
+                            else:
+                                excursion_steps += 1
+                            if (
+                                use_v44
+                                and best_p2_density is not None
+                                and best_p2_hash is not None
+                                and best_p2_fem_res is not None
+                                and best_p2_isl is not None
+                                and excursion_steps >= 4
+                                and cur_density_hash != best_p2_hash
+                            ):
+                                state.density = best_p2_density.copy()
+                                cached_p2_eval = (best_p2_hash, best_p2_fem_res, best_p2_isl)
+                                last_p2_scored_hash = best_p2_hash
+                                excursion_steps = 0
+                                consecutive_rejects = 0
+                                rollbacks_to_best += 1
+                                if rollbacks_to_best % 2 == 0 and p2_batch_idx < len(p2_schedule) - 1:
+                                    p2_batch_idx += 1
+                                mcts_wrapper.clear_tree()
+                                prev_p2_score = best_p2_score
+                                continue
+                            if use_v44:
+                                if (p2_no_improve_streak > 0 and p2_no_improve_streak % 5 == 0) and (
+                                    p2_batch_idx < len(p2_schedule) - 1
+                                ):
+                                    p2_batch_idx += 1
+                                    mcts_wrapper.clear_tree()
+                            elif use_v42:
                                 if p2_batch_idx == 0 and vol_frac >= eff_expand_target and len(p2_schedule) > 1:
                                     p2_batch_idx = 1
                                 elif (p2_no_improve_streak > 0 and p2_no_improve_streak % 3 == 0) and (
@@ -845,12 +992,13 @@ def _run_episode_loop(
 
         root_pol_ov: Optional[Tuple[np.ndarray, np.ndarray]] = None
         root_op_ov: Optional[Tuple[float, float, float]] = None
-        if use_v43 and cur_phase == Phase.REFINEMENT and not fem_collapsed:
+        if use_v43_or_v44 and cur_phase == Phase.REFINEMENT and not fem_collapsed:
             root_st_t = build_state_tensor(state.density, bc_tuple, force_tuple)
             val_nosed, _, _, _ = _raw_predict_with_optional_op(model, root_st_t, state.domain_mask)
             root_stop_val = float(max(-1.0, min(1.0, val_nosed - island_penalty)))
             if sed_map is not None and hasattr(model, "predict_with_aux"):
-                mcts_wrapper.clear_tree()
+                if use_v43 and not use_v44:
+                    mcts_wrapper.clear_tree()
                 _, sed_pa, sed_pr, sed_aux = model.predict_with_aux(
                     root_st_t,
                     compute_sed=False,
@@ -862,6 +1010,7 @@ def _run_episode_loop(
                 if raw_sed_op is not None and len(raw_sed_op) == 3:
                     root_op_ov = (float(raw_sed_op[0]), float(raw_sed_op[1]), float(raw_sed_op[2]))
 
+        compliance_sat = bool(use_v44 and compliance is not None and compliance <= 51.7947)
         result, raw_net_val, policy_add, policy_remove = execute_mcts_step(
             state,
             mcts_wrapper,
@@ -870,6 +1019,8 @@ def _run_episode_loop(
             raw_model=model,
             root_policy_override=root_pol_ov,
             root_op_probs_override=root_op_ov,
+            root_sed_map=(sed_map if use_v44 else None),
+            compliance_saturated=compliance_sat,
         )
 
         connectivity_bonus = 0.0
@@ -944,6 +1095,9 @@ def _run_episode_loop(
             and vol_frac >= eff_probe_min_vol
             and rng.random() < config.p2_remove_probe_prob
         ):
+            pure_probe_mode: Optional[str] = None
+            if use_v44 and sed_map is not None:
+                pure_probe_mode = select_v44_pure_probe_mode(vol_frac, compliance, rng)
             probe_actions = _build_sed_or_policy_probe_batch(
                 state.density,
                 bc_tuple,
@@ -953,10 +1107,13 @@ def _run_episode_loop(
                 sed_map=sed_map,
                 domain_mask=state.domain_mask,
                 max_k=current_config.action_batch_size,
-                bidirectional_expand=use_v42,
+                bidirectional_expand=bool(use_v42 and not use_v44),
                 remove_min_vol=config.p2_remove_min_vol,
                 expand_target_vol=eff_expand_target,
                 carve_high_vol=eff_carve_high,
+                surface_only_remove=not use_v44,
+                pure_probe_mode=pure_probe_mode,
+                rng=rng,
             )
             if probe_actions:
                 probes_run += 1
@@ -995,7 +1152,9 @@ def _run_episode_loop(
                     probe_disp = None
                     probe_fem_r = -1.0
 
-                if use_v42 and sed_map is not None:
+                if pure_probe_mode is not None:
+                    probe_tag = pure_probe_mode
+                elif use_v42 and sed_map is not None:
                     probe_tag, _ = select_sed_probe_mode(
                         vol_frac,
                         remove_min_vol=config.p2_remove_min_vol,
@@ -1150,6 +1309,13 @@ def _run_episode_loop(
                     )
                     cand_score = float(max(-1.0, min(1.0, cand_fem_r - cand_isl_pen)))
 
+            tr_drop_tol = 0.08 if use_v44 else config.p2_trust_drop_tol
+            tr_comp_mult = 2.00 if use_v44 else config.p2_trust_comp_mult
+            tr_max_rejects = max(int(config.p2_max_consecutive_rejects), 6) if use_v44 else int(config.p2_max_consecutive_rejects)
+            tr_best_score = best_p2_score if (use_v44 and best_p2_score > -float("inf")) else None
+            tr_best_comp = best_p2_compliance if use_v44 else None
+            tr_best_drop_tol = 0.10 if use_v44 else None
+            tr_best_comp_mult = 2.20 if use_v44 else None
             accepted = is_trust_region_accepted(
                 cand_connected=bool(cand_isl["is_connected"]),
                 cand_valid=cand_valid,
@@ -1159,8 +1325,12 @@ def _run_episode_loop(
                 cand_compliance=cand_comp,
                 cur_compliance=compliance,
                 in_grace_cur=in_grace_cur,
-                drop_tol=config.p2_trust_drop_tol,
-                comp_mult=config.p2_trust_comp_mult,
+                drop_tol=tr_drop_tol,
+                comp_mult=tr_comp_mult,
+                best_score=tr_best_score,
+                best_compliance=tr_best_comp,
+                best_drop_tol=tr_best_drop_tol,
+                best_comp_mult=tr_best_comp_mult,
             )
             if not accepted:
                 record_fem_probe(
@@ -1180,13 +1350,39 @@ def _run_episode_loop(
                 consecutive_rejects += 1
                 trust_rejects += 1
                 total_p2_attempts += 1
-                if p2_batch_idx < len(p2_schedule) - 1:
-                    p2_batch_idx += 1
-                mcts_wrapper.clear_tree()
+                if use_v44:
+                    batch_changed = False
+                    if consecutive_rejects >= 2 and p2_batch_idx < len(p2_schedule) - 1:
+                        p2_batch_idx += 1
+                        batch_changed = True
+                    if batch_changed or consecutive_rejects >= 3:
+                        mcts_wrapper.clear_tree()
+                else:
+                    if p2_batch_idx < len(p2_schedule) - 1:
+                        p2_batch_idx += 1
+                    mcts_wrapper.clear_tree()
                 if (
-                    consecutive_rejects >= config.p2_max_consecutive_rejects
+                    consecutive_rejects >= tr_max_rejects
                     or total_p2_attempts >= config.max_phase2_steps * 3
                 ):
+                    if (
+                        use_v44
+                        and best_p2_density is not None
+                        and best_p2_hash is not None
+                        and best_p2_fem_res is not None
+                        and best_p2_isl is not None
+                        and cur_density_hash != best_p2_hash
+                        and rollbacks_to_best < 6
+                        and total_p2_attempts < config.max_phase2_steps * 3
+                    ):
+                        state.density = best_p2_density.copy()
+                        cached_p2_eval = (best_p2_hash, best_p2_fem_res, best_p2_isl)
+                        last_p2_scored_hash = best_p2_hash
+                        excursion_steps = 0
+                        consecutive_rejects = 0
+                        rollbacks_to_best += 1
+                        mcts_wrapper.clear_tree()
+                        continue
                     end_reason = "TRUST_REGION_CONVERGENCE"
                     break
                 continue
@@ -1374,6 +1570,60 @@ def _run_episode_loop(
 
         state.current_step += 1
 
+    # Restore best verified Phase-2 state if terminal v4.4 state regressed or collapsed
+    if (
+        use_v44
+        and best_p2_density is not None
+        and best_p2_hash is not None
+        and best_p2_fem_res is not None
+        and best_p2_isl is not None
+    ):
+        cur_end_h = _density_hash(state.density)
+        if cur_end_h != best_p2_hash:
+            end_is_better = False
+            end_isl = (
+                cached_p2_eval[2]
+                if (cached_p2_eval is not None and cached_p2_eval[0] == cur_end_h)
+                else analyze_structure_islands(state.density, state.load_config, bc_masks=bc_tuple, forces=force_tuple)
+            )
+            if end_isl["is_connected"]:
+                end_fem = (
+                    cached_p2_eval[1]
+                    if (cached_p2_eval is not None and cached_p2_eval[0] == cur_end_h)
+                    else evaluate_main_island(
+                        state.density,
+                        state.load_config,
+                        end_isl["main_island_mask"],
+                        bc_type=bc_type,
+                        backend=config.fem_backend,
+                        bc_masks=bc_masks_arg,
+                        forces=forces_arg,
+                        compute_sed=config.record_sed_map,
+                    )
+                )
+                if end_fem.valid:
+                    end_vol = float(np.mean(state.density > 0.5))
+                    end_r = float(
+                        calculate_reward(
+                            float(end_fem.compliance),
+                            end_vol,
+                            True,
+                            float(end_fem.max_displacement),
+                        )
+                    )
+                    end_vox = int((state.density > 0.5).sum())
+                    end_pen = calculate_island_penalty(end_isl["n_islands"], end_isl["loose_voxels"], end_vox)
+                    end_total = float(max(-1.0, min(1.0, end_r - end_pen))) if end_r > -1.0 else -1.0
+                    cached_p2_eval = (cur_end_h, end_fem, end_isl)
+                    if end_total >= best_p2_score - 1e-4:
+                        end_is_better = True
+            if not end_is_better:
+                state.density = best_p2_density.copy()
+                cached_p2_eval = (best_p2_hash, best_p2_fem_res, best_p2_isl)
+                restored_best_final = True
+                if state.current_step == last_recorded_step:
+                    state.current_step += 1
+
     # Record final post-action terminal snapshot grounded in real FEM
     isl_final = analyze_structure_islands(
         state.density, state.load_config, bc_masks=bc_tuple, forces=force_tuple
@@ -1523,6 +1773,8 @@ def _run_episode_loop(
         "grace_saves": grace_saves,
         "tree_reuse_hits": tree_reuse_hits,
         "dag_transpositions": int(mcts_wrapper.total_dag_hits),
+        "rollbacks_to_best": rollbacks_to_best,
+        "restored_best_final": restored_best_final,
         "elapsed_sec": round(total_time, 2),
     }
     return state.game_id, float(final_score), total_recorded_steps, stats

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import List, Optional, Tuple
+from typing import Any, List, Optional, Tuple
 
 
 def select_sed_probe_mode(
@@ -95,3 +95,26 @@ def build_scaled_p2_schedule(
         if not out or scaled < out[-1]:
             out.append(scaled)
     return out or [4]
+
+
+def select_v44_pure_probe_mode(
+    vol_frac: float,
+    compliance: Optional[float] = None,
+    rng: Optional[Any] = None,
+) -> str:
+    """
+    Select pure (non-SWAP) counterfactual SED probe mode for Stage 6 v4.4:
+    - When compliance <= 51.7947 (KKT saturation C/25 >= 2.07), always thin low-SED interior (`sed_core_carve_pure`).
+    - Below 11.0% volume, bias 75/25 toward outer-flange reinforcement (`sed_flange_add_pure`).
+    - Above 14.5% volume, bias 75/25 toward interior hollowing (`sed_core_carve_pure`).
+    - In the intermediate band, bias 60/40 toward interior hollowing (`sed_core_carve_pure`).
+    """
+    if compliance is not None and float(compliance) <= 51.7947:
+        return "sed_core_carve_pure"
+    u = float(rng.random()) if rng is not None else 0.5
+    v = float(vol_frac)
+    if v < 0.110:
+        return "sed_flange_add_pure" if u < 0.75 else "sed_core_carve_pure"
+    if v > 0.145:
+        return "sed_core_carve_pure" if u < 0.75 else "sed_flange_add_pure"
+    return "sed_core_carve_pure" if u < 0.60 else "sed_flange_add_pure"

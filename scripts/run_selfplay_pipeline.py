@@ -68,8 +68,9 @@ def _run_worker_shard(args: argparse.Namespace) -> None:
             record_displacement_map=False,
             record_sed_map=True,
             use_v41_mcts=not args.legacy_mcts,
-            use_v42_mcts=bool((args.v42_mcts or args.v43_mcts) and not args.legacy_mcts),
-            use_v43_mcts=bool(args.v43_mcts and not args.legacy_mcts),
+            use_v42_mcts=bool((args.v42_mcts or args.v43_mcts or args.v44_mcts) and not args.legacy_mcts),
+            use_v43_mcts=bool(args.v43_mcts and not args.v44_mcts and not args.legacy_mcts),
+            use_v44_mcts=bool(args.v44_mcts and not args.legacy_mcts),
             use_best_of_episode_targets=not args.legacy_mcts,
             tier_weights=tier_weights,  # type: ignore[arg-type]
             seed=args.seed * 1000 + i,
@@ -198,7 +199,7 @@ def main() -> None:
     parser.add_argument("--generation", type=int, default=1, help=argparse.SUPPRESS)
     parser.add_argument("--episodes", type=int, default=8, help=argparse.SUPPRESS)
     parser.add_argument("--tier-weights", type=str, default="", help=argparse.SUPPRESS)
-    parser.add_argument("--probe-prob", type=float, default=0.50, help=argparse.SUPPRESS)
+    parser.add_argument("--probe-prob", type=float, default=None, help="Probability of running counterfactual SED probes in Phase 2")
     parser.add_argument("--p2-batch-early", type=int, default=16, help=argparse.SUPPRESS)
     parser.add_argument("--p2-batch-late", type=int, default=8, help=argparse.SUPPRESS)
 
@@ -225,14 +226,20 @@ def main() -> None:
     parser.add_argument("--legacy-mcts", action="store_true", default=False, help="Disable v4.1 MCTS-DAG/macro/lifecycle upgrades")
     parser.add_argument("--v42-mcts", action="store_true", default=False, help="Enable Stage 6 v4.2 volume-aware expansion + trust-region upgrades")
     parser.add_argument("--v43-mcts", action="store_true", default=False, help="Enable Stage 6 v4.3 Phase-1 REM lock, symmetric STOP, SED adapter, and rollback")
+    parser.add_argument("--v44-mcts", action="store_true", default=False, help="Enable Stage 6 v4.4 pure ADD/REM unlocked interior, tree reuse, anchored Trust Region, and pure SED probes")
+    parser.add_argument("--eval-p2-steps", type=int, default=None, help="Override Phase-2 step budget for extended/OOD evaluations")
     parser.add_argument("--sed-input-prob", type=float, default=None, help="Probability of feeding log1p(SED) into PhysUViT3D adapters during training")
     parser.add_argument("--lambda-op", type=float, default=0.20)
     parser.add_argument("--reuse-existing-gen-db", action="store_true", default=False, help="Reuse existing selfplay_gen{N}.db if it already contains >= episodes_per_gen games")
+    parser.add_argument("--export-dir", type=Path, default=None, help="Optional directory to mirror checkpoints/DB/history after every generation")
+    parser.add_argument("--export-prefix", type=str, default="", help="Filename prefix when mirroring checkpoints/history into --export-dir")
     parser.add_argument("--max-wall-hours", type=float, default=10.5)
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
 
     if args._worker_shard:
+        if args.probe_prob is None:
+            args.probe_prob = 0.65 if args.v44_mcts else 0.50
         _run_worker_shard(args)
         return
 
@@ -278,7 +285,17 @@ def main() -> None:
     eff_sed_input_prob = (
         float(args.sed_input_prob)
         if args.sed_input_prob is not None
-        else (0.50 if (args.v43_mcts and not args.legacy_mcts) else 0.0)
+        else (0.50 if ((args.v43_mcts or args.v44_mcts) and not args.legacy_mcts) else 0.0)
+    )
+    eff_probe_prob = (
+        float(args.probe_prob)
+        if args.probe_prob is not None
+        else (0.65 if (args.v44_mcts and not args.legacy_mcts) else 0.50)
+    )
+    eval_p2 = (
+        int(args.eval_p2_steps)
+        if args.eval_p2_steps is not None
+        else (max(max_p2, 96) if (args.v44_mcts and not args.legacy_mcts) else max_p2)
     )
     incumbent_ckpt = current_ckpt
     incumbent_ood_conn: Optional[int] = None
@@ -349,12 +366,15 @@ def main() -> None:
                     "--num-simulations", str(num_sims),
                     "--max-phase1-steps", str(args.max_phase1_steps),
                     "--max-phase2-steps", str(max_p2),
+                    "--probe-prob", str(eff_probe_prob),
                     "--fem-backend", args.fem_backend,
                     "--device", "cuda" if n_gpus > 0 else eval_dev,
                     "--seed", str(args.seed + gen * 100 + r),
                 ]
                 if args.legacy_mcts:
                     cmd.append("--legacy-mcts")
+                elif args.v44_mcts:
+                    cmd.append("--v44-mcts")
                 elif args.v43_mcts:
                     cmd.append("--v43-mcts")
                 elif args.v42_mcts:
@@ -408,6 +428,8 @@ def main() -> None:
         ])
         if args.split_json is not None:
             train_cmd.extend(["--split-json", str(args.split_json)])
+        if args.v44_mcts and not args.legacy_mcts:
+            train_cmd.append("--allow-p1-remove")
         if n_gpus == 0:
             train_cmd.extend(["--device", eval_dev])
         subprocess.run(train_cmd, check=True)
@@ -449,7 +471,9 @@ def main() -> None:
             if stepped:
                 cmd.append("--p2-stepped-batch")
             if not args.legacy_mcts:
-                if args.v43_mcts:
+                if args.v44_mcts:
+                    cmd.extend(["--v44-mcts", "--no-swap-macro"])
+                elif args.v43_mcts:
                     cmd.append("--v43-mcts")
                 else:
                     cmd.append("--v42-mcts" if args.v42_mcts else "--v41-mcts")
@@ -457,7 +481,7 @@ def main() -> None:
 
         ext_summary = None
         ood_summary = None
-        if n_gpus >= 2 and args.eval_extended and max_p2 > 30:
+        if n_gpus >= 2 and args.eval_extended and eval_p2 > 30:
             env0 = os.environ.copy()
             env0["CUDA_VISIBLE_DEVICES"] = "0"
             env1 = os.environ.copy()
@@ -466,7 +490,7 @@ def main() -> None:
                 f"sp_gen{gen}", f"selfplay-gen{gen}", eval_dir / f"eval_gen{gen}_can.db", eval_can_json, 30, "canonical"
             )
             ext_cmd = _build_eval_cmd(
-                f"sp_gen{gen}_ext", f"selfplay-gen{gen}-ext", eval_dir / f"eval_gen{gen}_ext.db", eval_ext_json, max_p2, "canonical", stepped=True
+                f"sp_gen{gen}_ext", f"selfplay-gen{gen}-ext", eval_dir / f"eval_gen{gen}_ext.db", eval_ext_json, eval_p2, "canonical", stepped=True
             )
             can_proc = subprocess.Popen(can_cmd, env=env0)
             ext_proc = subprocess.Popen(ext_cmd, env=env1)
@@ -477,7 +501,7 @@ def main() -> None:
             ood_proc = None
             if args.eval_ood:
                 ood_cmd = _build_eval_cmd(
-                    f"sp_gen{gen}_ood", f"selfplay-gen{gen}-ood", eval_dir / f"eval_gen{gen}_ood.db", eval_ood_json, max_p2, "ood", stepped=True
+                    f"sp_gen{gen}_ood", f"selfplay-gen{gen}-ood", eval_dir / f"eval_gen{gen}_ood.db", eval_ood_json, eval_p2, "ood", stepped=True
                 )
                 ood_proc = subprocess.Popen(ood_cmd, env=env0)
             ext_rc = ext_proc.wait()
@@ -497,13 +521,13 @@ def main() -> None:
             subprocess.run(can_cmd, check=True)
             can_summary = _summarize_eval_payload(json.loads(eval_can_json.read_text(encoding="utf-8")))
 
-            if args.eval_extended and max_p2 > 30:
-                ext_cmd = _build_eval_cmd(f"sp_gen{gen}_ext", f"selfplay-gen{gen}-ext", eval_db, eval_ext_json, max_p2, "canonical", stepped=True)
+            if args.eval_extended and eval_p2 > 30:
+                ext_cmd = _build_eval_cmd(f"sp_gen{gen}_ext", f"selfplay-gen{gen}-ext", eval_db, eval_ext_json, eval_p2, "canonical", stepped=True)
                 subprocess.run(ext_cmd, check=True)
                 ext_summary = _summarize_eval_payload(json.loads(eval_ext_json.read_text(encoding="utf-8")))
 
             if args.eval_ood:
-                ood_cmd = _build_eval_cmd(f"sp_gen{gen}_ood", f"selfplay-gen{gen}-ood", eval_db, eval_ood_json, max_p2, "ood", stepped=True)
+                ood_cmd = _build_eval_cmd(f"sp_gen{gen}_ood", f"selfplay-gen{gen}-ood", eval_db, eval_ood_json, eval_p2, "ood", stepped=True)
                 subprocess.run(ood_cmd, check=True)
                 ood_summary = _summarize_eval_payload(json.loads(eval_ood_json.read_text(encoding="utf-8")))
 
@@ -519,7 +543,7 @@ def main() -> None:
 
         promoted = True
         rollback_reason: Optional[str] = None
-        if args.v43_mcts and not args.legacy_mcts:
+        if (args.v43_mcts or args.v44_mcts) and not args.legacy_mcts:
             ext_sc = ext_summary.get("mean_score") if ext_summary else can_summary.get("mean_score")
             ext_conn = ext_summary.get("n_connected") if ext_summary else can_summary.get("n_connected")
             ood_sc = ood_summary.get("mean_score") if ood_summary else None
@@ -589,6 +613,19 @@ def main() -> None:
         }
         history.append(rec)
         history_path.write_text(json.dumps(history, indent=2), encoding="utf-8")
+        if args.export_dir is not None:
+            exp_dir = args.export_dir
+            exp_dir.mkdir(parents=True, exist_ok=True)
+            pfx = args.export_prefix
+            shutil.copy2(gen_ckpt, exp_dir / f"{pfx}{gen_ckpt.name}")
+            shutil.copy2(history_path, exp_dir / f"{pfx}selfplay_evolution_history.json")
+            if gen_db.exists():
+                shutil.copy2(gen_db, exp_dir / gen_db.name)
+            exp_eval_dir = exp_dir / f"eval_reports_{pfx.rstrip('_') or 'v44'}"
+            exp_eval_dir.mkdir(parents=True, exist_ok=True)
+            for js in sorted(eval_dir.glob("*.json")):
+                shutil.copy2(js, exp_eval_dir / js.name)
+            print(f"[EXPORT GEN {gen}] Synced artifacts to {exp_dir}", flush=True)
         print(
             f"[GEN {gen} COMPLETE in {gen_sec/60:.1f}m] "
             f"S1-S6(30x8) Score={can_summary.get('mean_score', 0):+.3f} C={can_summary.get('mean_compliance')} "
