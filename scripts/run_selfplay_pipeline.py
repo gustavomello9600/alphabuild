@@ -32,6 +32,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from alphabuilder.src.logic.selfplay import initialize_selfplay_db, inspect_selfplay_db_counts, merge_selfplay_dbs
+from alphabuilder.src.logic.selfplay.p2_control import extract_resume_incumbent
 from alphabuilder.src.logic.selfplay.runner import EpisodeConfig, run_episode_with_stats
 from alphabuilder.src.logic.selfplay.scenarios_stage6 import (
     adjust_tier_weights,
@@ -221,6 +222,12 @@ def main() -> None:
     parser.add_argument("--fem-backend", type=str, default="fast_amg", choices=["auto", "dolfinx", "fast_amg"])
     parser.add_argument("--device", type=str, default="auto")
     parser.add_argument("--prior-selfplay-dbs", type=str, default="")
+    parser.add_argument(
+        "--prior-history",
+        type=Path,
+        default=None,
+        help="Optional prior selfplay_evolution_history.json to seed cumulative GPU-h, curriculum tier rates, and rollback incumbent across Kaggle sessions",
+    )
     parser.add_argument("--eval-extended", action="store_true", default=True)
     parser.add_argument("--eval-ood", action="store_true", default=True)
     parser.add_argument("--legacy-mcts", action="store_true", default=False, help="Disable v4.1 MCTS-DAG/macro/lifecycle upgrades")
@@ -274,7 +281,13 @@ def main() -> None:
     eval_dev = args.device if args.device != "auto" else ("cuda" if n_gpus > 0 else ("xpu" if hasattr(torch, "xpu") and torch.xpu.is_available() else "cpu"))
 
     history_path = args.work_dir / "selfplay_evolution_history.json"
-    history: List[Dict[str, Any]] = json.loads(history_path.read_text(encoding="utf-8")) if history_path.exists() else []
+    if history_path.exists():
+        history: List[Dict[str, Any]] = json.loads(history_path.read_text(encoding="utf-8"))
+    elif args.prior_history is not None and args.prior_history.exists():
+        history = json.loads(args.prior_history.read_text(encoding="utf-8"))
+        history_path.write_text(json.dumps(history, indent=2), encoding="utf-8")
+    else:
+        history = []
     cumulative_gpu_hours = float(history[-1]["cumulative_gpu_hours"]) if history else 0.0
     prev_tier_rates: Optional[Dict[int, float]] = None
     if history and history[-1].get("generation_stats", {}).get("tier_conn_rates"):
@@ -298,13 +311,16 @@ def main() -> None:
         else (max(max_p2, 96) if (args.v44_mcts and not args.legacy_mcts) else max_p2)
     )
     incumbent_ckpt = current_ckpt
-    incumbent_ood_conn: Optional[int] = None
-    incumbent_combo_score: Optional[float] = None
+    incumbent_ood_conn, incumbent_combo_score = extract_resume_incumbent(history)
 
     print("=" * 72)
     print(f"AlphaBuilder Stage 6 Self-Play Orchestrator ({args.mode.upper()})")
     print(f"  Generations: {start_gen} -> {end_gen} | Episodes/gen: {eps_per_gen} | GPUs: {n_gpus}")
     print(f"  Init ckpt:   {current_ckpt}")
+    print(
+        f"  Prior DBs:   {len(sp_dbs_window)} | History gens: {len(history)} | "
+        f"Seeded incumbent: ood_conn={incumbent_ood_conn}, combo={incumbent_combo_score}"
+    )
     print(f"  FEM backend: {args.fem_backend} | Sims: {num_sims} | P2 budget: {max_p2} steps")
     print("=" * 72, flush=True)
 

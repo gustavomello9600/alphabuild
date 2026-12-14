@@ -29,6 +29,7 @@ from alphabuilder.src.logic.mcts.node import (
     is_stop_action,
 )
 from alphabuilder.src.logic.selfplay.p2_control import (
+    extract_resume_incumbent,
     is_trust_region_accepted,
     select_v44_pure_probe_mode,
 )
@@ -573,13 +574,57 @@ def test_v44_select_pure_probe_mode_respects_saturation_and_volume():
         assert select_v44_pure_probe_mode(0.09, compliance=c_sat, rng=random.Random(0)) == "sed_core_carve_pure"
 
     low_counts = {"sed_flange_add_pure": 0, "sed_core_carve_pure": 0}
-    high_counts = {"sed_flange_add_pure": 0, "sed_core_carve_pure": 0}
+    mid_high_counts = {"sed_flange_add_pure": 0, "sed_core_carve_pure": 0}
+    overweight_counts = {"sed_flange_add_pure": 0, "sed_core_carve_pure": 0}
     rng = random.Random(123)
-    for _ in range(200):
+    for _ in range(400):
         low_counts[select_v44_pure_probe_mode(0.09, compliance=400.0, rng=rng)] += 1
-        high_counts[select_v44_pure_probe_mode(0.18, compliance=400.0, rng=rng)] += 1
+        mid_high_counts[select_v44_pure_probe_mode(0.155, compliance=400.0, rng=rng)] += 1
+        overweight_counts[select_v44_pure_probe_mode(0.18, compliance=400.0, rng=rng)] += 1
     assert low_counts["sed_flange_add_pure"] > low_counts["sed_core_carve_pure"]
-    assert high_counts["sed_core_carve_pure"] > high_counts["sed_flange_add_pure"]
+    assert mid_high_counts["sed_core_carve_pure"] > mid_high_counts["sed_flange_add_pure"]
+    assert overweight_counts["sed_core_carve_pure"] / 400.0 > 0.80
+
+
+def test_v44_extract_resume_incumbent_picks_last_promoted_generation():
+    """extract_resume_incumbent recovers last promoted generation metrics and skips rolled-back entries."""
+    assert extract_resume_incumbent([]) == (None, None)
+
+    hist_gen2_promoted = [
+        {
+            "generation": 1,
+            "promoted": False,
+            "eval_canonical_extended": {"mean_score": 0.4865},
+            "eval_ood_g1_g4": {"n_connected": 3, "mean_score": -0.0097},
+        },
+        {
+            "generation": 2,
+            "promoted": True,
+            "eval_canonical_extended": {"mean_score": 0.5277},
+            "eval_ood_g1_g4": {"n_connected": 4, "mean_score": 0.3808},
+        },
+    ]
+    ood_c, combo = extract_resume_incumbent(hist_gen2_promoted)
+    assert ood_c == 4
+    assert combo == pytest.approx(0.5 * (0.5277 + 0.3808))
+
+    hist_gen2_rollback = [
+        {
+            "generation": 1,
+            "promoted": True,
+            "eval_canonical_extended": {"mean_score": 0.50},
+            "eval_ood_g1_g4": {"n_connected": 4, "mean_score": 0.40},
+        },
+        {
+            "generation": 2,
+            "promoted": False,
+            "eval_canonical_extended": {"mean_score": 0.60},
+            "eval_ood_g1_g4": {"n_connected": 2, "mean_score": 0.10},
+        },
+    ]
+    ood_c_rb, combo_rb = extract_resume_incumbent(hist_gen2_rollback)
+    assert ood_c_rb == 4
+    assert combo_rb == pytest.approx(0.45)
 
 
 def test_v44_pure_sed_probes_carve_interior_and_expand_flange_without_swap():

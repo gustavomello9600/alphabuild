@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 
 def select_sed_probe_mode(
@@ -97,6 +97,31 @@ def build_scaled_p2_schedule(
     return out or [4]
 
 
+def extract_resume_incumbent(
+    history: Sequence[Dict[str, Any]],
+) -> Tuple[Optional[int], Optional[float]]:
+    """
+    Recover `(incumbent_ood_conn, incumbent_combo_score)` from the last promoted generation
+    in a prior self-play evolution history (falling back to the final entry if none is marked
+    promoted).
+    """
+    if not history:
+        return None, None
+    chosen = next((e for e in reversed(history) if e.get("promoted", True)), history[-1])
+    ext = chosen.get("eval_canonical_extended") or chosen.get("eval_canonical_30x8") or {}
+    ood = chosen.get("eval_ood_g1_g4") or {}
+    ood_conn = int(ood["n_connected"]) if ood.get("n_connected") is not None else None
+    ext_sc = ext.get("mean_score")
+    ood_sc = ood.get("mean_score")
+    if ext_sc is not None and ood_sc is not None:
+        combo_score: Optional[float] = 0.5 * float(ext_sc) + 0.5 * float(ood_sc)
+    elif ext_sc is not None:
+        combo_score = float(ext_sc)
+    else:
+        combo_score = None
+    return ood_conn, combo_score
+
+
 def select_v44_pure_probe_mode(
     vol_frac: float,
     compliance: Optional[float] = None,
@@ -106,6 +131,7 @@ def select_v44_pure_probe_mode(
     Select pure (non-SWAP) counterfactual SED probe mode for Stage 6 v4.4:
     - When compliance <= 51.7947 (KKT saturation C/25 >= 2.07), always thin low-SED interior (`sed_core_carve_pure`).
     - Below 11.0% volume, bias 75/25 toward outer-flange reinforcement (`sed_flange_add_pure`).
+    - Above 16.5% volume, bias 88/12 toward interior hollowing (`sed_core_carve_pure`).
     - Above 14.5% volume, bias 75/25 toward interior hollowing (`sed_core_carve_pure`).
     - In the intermediate band, bias 60/40 toward interior hollowing (`sed_core_carve_pure`).
     """
@@ -115,6 +141,8 @@ def select_v44_pure_probe_mode(
     v = float(vol_frac)
     if v < 0.110:
         return "sed_flange_add_pure" if u < 0.75 else "sed_core_carve_pure"
+    if v > 0.165:
+        return "sed_core_carve_pure" if u < 0.88 else "sed_flange_add_pure"
     if v > 0.145:
         return "sed_core_carve_pure" if u < 0.75 else "sed_flange_add_pure"
     return "sed_core_carve_pure" if u < 0.60 else "sed_flange_add_pure"

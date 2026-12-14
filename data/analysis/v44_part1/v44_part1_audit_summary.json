@@ -1,0 +1,5485 @@
+{
+  "history_generations": 2,
+  "campaign_progression": [
+    {
+      "label": "v4.3 Gen 8\n(Ext)",
+      "n_connected": 6,
+      "mean_score": 0.4566666666666667,
+      "mean_compliance": 964.1166666666668,
+      "mean_volume_pct": 11.673333333333332,
+      "mean_hollow_xy_pct": 1.5,
+      "mean_inertia_y": null
+    },
+    {
+      "label": "Gate A.2\n(noswap)",
+      "n_connected": 6,
+      "mean_score": 0.4961,
+      "mean_compliance": 510.03,
+      "mean_volume_pct": 13.63,
+      "mean_hollow_xy_pct": 5.81,
+      "mean_inertia_y": 0.1595
+    },
+    {
+      "label": "v4.4 Gen 1\n(Ext)",
+      "n_connected": 6,
+      "mean_score": 0.48647230907873995,
+      "mean_compliance": 464.2666751779314,
+      "mean_volume_pct": 14.27001953125,
+      "mean_hollow_xy_pct": 6.5523864445547435,
+      "mean_inertia_y": 0.15345674162431974
+    },
+    {
+      "label": "v4.4 Gen 2\n(Ext)",
+      "n_connected": 6,
+      "mean_score": 0.5277286583847802,
+      "mean_compliance": 351.80464863430893,
+      "mean_volume_pct": 14.417521158854166,
+      "mean_hollow_xy_pct": 11.322742512049794,
+      "mean_inertia_y": 0.21431910113871042
+    }
+  ],
+  "gen1_extended_summary": {
+    "n_scenarios": 6,
+    "n_connected": 6,
+    "mean_score": 0.48647230907873995,
+    "mean_compliance": 464.2666751779314,
+    "mean_volume_pct": 14.27001953125,
+    "mean_hollow_xy_pct": 6.5523864445547435,
+    "mean_inertia_y": 0.15345674162431974,
+    "total_p2_add": 15156,
+    "total_p2_rem": 3736,
+    "p2_rem_share_pct": 19.77556637730256
+  },
+  "gen2_canonical_summary": {
+    "n_scenarios": 6,
+    "n_connected": 6,
+    "mean_score": 0.4474626479890596,
+    "mean_compliance": 1229.878234450319,
+    "mean_volume_pct": 9.944661458333332,
+    "mean_hollow_xy_pct": 3.7424107898416192,
+    "mean_inertia_y": 0.0797978839903975,
+    "total_p2_add": 7440,
+    "total_p2_rem": 1200,
+    "p2_rem_share_pct": 13.88888888888889
+  },
+  "gen2_extended_summary": {
+    "n_scenarios": 6,
+    "n_connected": 6,
+    "mean_score": 0.5277286583847802,
+    "mean_compliance": 351.80464863430893,
+    "mean_volume_pct": 14.417521158854166,
+    "mean_hollow_xy_pct": 11.322742512049794,
+    "mean_inertia_y": 0.21431910113871042,
+    "total_p2_add": 16912,
+    "total_p2_rem": 5124,
+    "p2_rem_share_pct": 23.252858958068614
+  },
+  "gen2_ood_summary": {
+    "n_scenarios": 4,
+    "n_connected": 4,
+    "mean_score": 0.3808465175543447,
+    "mean_compliance": 1309.846392697404,
+    "mean_volume_pct": 11.956787109375,
+    "mean_hollow_xy_pct": 5.936984496503839,
+    "mean_inertia_y": 0.2117111322089096,
+    "total_p2_add": 7065,
+    "total_p2_rem": 1277,
+    "p2_rem_share_pct": 15.308079597218892
+  },
+  "beso_pareto_canonical": {
+    "n": 6,
+    "mean_volume": 0.11031087239583333,
+    "mean_compliance": 299.02464268286195,
+    "mean_score": 0.623456960760637,
+    "mean_inertia_y": 0.38443920618993155,
+    "mean_hollow_xy": 0.6077891544372794,
+    "connected_count": 6
+  },
+  "beso_iso_v_canonical": {
+    "n": 6,
+    "mean_volume": 0.13453165690104166,
+    "mean_compliance": 241.79041672338587,
+    "mean_score": 0.6074108940179747,
+    "mean_inertia_y": 0.3967319012277912,
+    "mean_hollow_xy": 0.5466555310082973,
+    "connected_count": 6
+  },
+  "beso_pareto_ood": {
+    "n": 4,
+    "mean_volume": 0.13410045482494212,
+    "mean_compliance": 271.49863265275144,
+    "mean_score": 0.6128280558726998,
+    "mean_inertia_y": 0.41012323210271173,
+    "mean_hollow_xy": 0.5441244667567825,
+    "connected_count": 4
+  },
+  "per_scenario": [
+    {
+      "scenario_id": "S1_cantilever_long_center",
+      "suite": "canonical_ext",
+      "v44_score": 0.40138464049169376,
+      "beso_score": 0.5676337077067498,
+      "v44_compliance": 408.8436691277532,
+      "beso_compliance": 289.5943816720723,
+      "v44_volume_pct": 17.3828125,
+      "beso_volume_pct": 12.82958984375,
+      "v44_hollow_xy_pct": 4.927782497875954,
+      "beso_hollow_xy_pct": 65.17412935323384,
+      "v44_inertia_y": 0.15964379663976694,
+      "beso_inertia_y": 0.46200816728732824,
+      "p1_steps": 20,
+      "p2_steps": 69,
+      "p2_add": 2704,
+      "p2_rem": 368,
+      "end_reason": "MCTS_STOP",
+      "beats_beso_score": false,
+      "beats_beso_compliance": false
+    },
+    {
+      "scenario_id": "S2_cantilever_tip_bottom",
+      "suite": "canonical_ext",
+      "v44_score": 0.41879844026237045,
+      "beso_score": 0.5209965149550154,
+      "v44_compliance": 715.0498965223724,
+      "beso_compliance": 381.14336270054423,
+      "v44_volume_pct": 13.287353515625,
+      "beso_volume_pct": 13.02490234375,
+      "v44_hollow_xy_pct": 1.1144883485309065,
+      "beso_hollow_xy_pct": 61.3166144200627,
+      "v44_inertia_y": 0.12053240092110086,
+      "beso_inertia_y": 0.38656562849558707,
+      "p1_steps": 22,
+      "p2_steps": 88,
+      "p2_add": 2468,
+      "p2_rem": 456,
+      "end_reason": "REWARD_CONVERGENCE",
+      "beats_beso_score": false,
+      "beats_beso_compliance": false
+    },
+    {
+      "scenario_id": "S3_cantilever_midspan_top",
+      "suite": "canonical_ext",
+      "v44_score": 0.6541707454675147,
+      "beso_score": 0.7045635162964861,
+      "v44_compliance": 193.6028335824847,
+      "beso_compliance": 162.86017519146378,
+      "v44_volume_pct": 11.81640625,
+      "beso_volume_pct": 10.85205078125,
+      "v44_hollow_xy_pct": 24.18604651162791,
+      "beso_hollow_xy_pct": 54.28840716305372,
+      "v44_inertia_y": 0.32406575565300355,
+      "beso_inertia_y": 0.37452959679516296,
+      "p1_steps": 17,
+      "p2_steps": 96,
+      "p2_add": 2976,
+      "p2_rem": 1552,
+      "end_reason": "MAX_PHASE2_STEPS",
+      "beats_beso_score": false,
+      "beats_beso_compliance": false
+    },
+    {
+      "scenario_id": "S4_rail_xy_center",
+      "suite": "canonical_ext",
+      "v44_score": 0.37957146743804804,
+      "beso_score": 0.5258835940135138,
+      "v44_compliance": 401.90754980761085,
+      "beso_compliance": 471.52077932119676,
+      "v44_volume_pct": 18.359375,
+      "beso_volume_pct": 11.53564453125,
+      "v44_hollow_xy_pct": 0.9267059814658807,
+      "beso_hollow_xy_pct": 62.3329283110571,
+      "v44_inertia_y": 0.16779576928003606,
+      "beso_inertia_y": 0.40685861870468343,
+      "p1_steps": 19,
+      "p2_steps": 67,
+      "p2_add": 2912,
+      "p2_rem": 224,
+      "end_reason": "MCTS_STOP",
+      "beats_beso_score": false,
+      "beats_beso_compliance": true
+    },
+    {
+      "scenario_id": "S5_rail_xy_3d_eccentric",
+      "suite": "canonical_ext",
+      "v44_score": 0.5070798568948924,
+      "beso_score": 0.6056460258047642,
+      "v44_compliance": 305.98558470697185,
+      "beso_compliance": 364.7631322021657,
+      "v44_volume_pct": 14.9169921875,
+      "beso_volume_pct": 9.906005859375,
+      "v44_hollow_xy_pct": 12.598425196850393,
+      "beso_hollow_xy_pct": 63.458646616541344,
+      "v44_inertia_y": 0.21094034803807415,
+      "beso_inertia_y": 0.4018725271712205,
+      "p1_steps": 18,
+      "p2_steps": 96,
+      "p2_add": 3068,
+      "p2_rem": 1060,
+      "end_reason": "MAX_PHASE2_STEPS",
+      "beats_beso_score": false,
+      "beats_beso_compliance": true
+    },
+    {
+      "scenario_id": "S6_short_deep_clamp",
+      "suite": "canonical_ext",
+      "v44_score": 0.8053667997541618,
+      "beso_score": 0.8160184057872926,
+      "v44_compliance": 85.4383580586608,
+      "beso_compliance": 124.26602500972888,
+      "v44_volume_pct": 10.7421875,
+      "beso_volume_pct": 8.038330078125,
+      "v44_hollow_xy_pct": 24.183006535947715,
+      "beso_hollow_xy_pct": 58.10276679841897,
+      "v44_inertia_y": 0.3029365363002809,
+      "beso_inertia_y": 0.27480069868560714,
+      "p1_steps": 13,
+      "p2_steps": 96,
+      "p2_add": 2784,
+      "p2_rem": 1464,
+      "end_reason": "MAX_PHASE2_STEPS",
+      "beats_beso_score": false,
+      "beats_beso_compliance": true
+    },
+    {
+      "scenario_id": "G1_dual_pad_angled",
+      "suite": "ood",
+      "v44_score": 0.5159524641853652,
+      "beso_score": 0.5175682780703184,
+      "v44_compliance": 402.80158773469145,
+      "beso_compliance": 203.00456900846328,
+      "v44_volume_pct": 12.890625,
+      "beso_volume_pct": 16.9921875,
+      "v44_hollow_xy_pct": 22.69789983844911,
+      "beso_hollow_xy_pct": 53.80804953560372,
+      "v44_inertia_y": 0.25720448839872445,
+      "beso_inertia_y": 0.4013598312678308,
+      "p1_steps": 27,
+      "p2_steps": 37,
+      "p2_add": 1672,
+      "p2_rem": 0,
+      "end_reason": "MCTS_STOP",
+      "beats_beso_score": false,
+      "beats_beso_compliance": false
+    },
+    {
+      "scenario_id": "G2_bridge_mbb",
+      "suite": "ood",
+      "v44_score": 0.4855268683080088,
+      "beso_score": 0.819189453125,
+      "v44_compliance": 846.1561496814685,
+      "beso_compliance": 50.20009755265031,
+      "v44_volume_pct": 8.7890625,
+      "beso_volume_pct": 13.232421875,
+      "v44_hollow_xy_pct": 0.7104795737122527,
+      "beso_hollow_xy_pct": 54.347826086956516,
+      "v44_inertia_y": 0.34293265448676213,
+      "beso_inertia_y": 0.4811945656406481,
+      "p1_steps": 23,
+      "p2_steps": 54,
+      "p2_add": 1368,
+      "p2_rem": 400,
+      "end_reason": "REWARD_CONVERGENCE",
+      "beats_beso_score": false,
+      "beats_beso_compliance": false
+    },
+    {
+      "scenario_id": "G3_keepout_window",
+      "suite": "ood",
+      "v44_score": 0.1975478173600147,
+      "beso_score": 0.45293649281036996,
+      "v44_compliance": 2382.6138893125417,
+      "beso_compliance": 601.82365793349,
+      "v44_volume_pct": 14.8193359375,
+      "beso_volume_pct": 12.969970703125,
+      "v44_hollow_xy_pct": 0.0,
+      "beso_hollow_xy_pct": 60.46165301563664,
+      "v44_inertia_y": 0.12936360624515705,
+      "beso_inertia_y": 0.34559355536332176,
+      "p1_steps": 32,
+      "p2_steps": 75,
+      "p2_add": 2360,
+      "p2_rem": 832,
+      "end_reason": "MCTS_STOP",
+      "beats_beso_score": false,
+      "beats_beso_compliance": false
+    },
+    {
+      "scenario_id": "G4_thick_3d_48x24x12",
+      "suite": "ood",
+      "v44_score": 0.3243589203639901,
+      "beso_score": 0.6616179994851108,
+      "v44_compliance": 1607.8139440609145,
+      "beso_compliance": 230.96620611640213,
+      "v44_volume_pct": 11.328125,
+      "beso_volume_pct": 10.445601851851851,
+      "v44_hollow_xy_pct": 0.339558573853993,
+      "beso_hollow_xy_pct": 49.032258064516135,
+      "v44_inertia_y": 0.11734377970499481,
+      "beso_inertia_y": 0.41234497613904636,
+      "p1_steps": 18,
+      "p2_steps": 40,
+      "p2_add": 1665,
+      "p2_rem": 45,
+      "end_reason": "MCTS_STOP",
+      "beats_beso_score": false,
+      "beats_beso_compliance": false
+    }
+  ],
+  "phase2_trajectories": {
+    "canonical_ext": {
+      "S1_cantilever_long_center": [
+        {
+          "step": 20,
+          "p2_step": 1,
+          "volume": 0.0390625,
+          "compliance": 77071.24028188636,
+          "score": -0.0580685717997127
+        },
+        {
+          "step": 21,
+          "p2_step": 2,
+          "volume": 0.0419921875,
+          "compliance": 53857.87438680953,
+          "score": -0.010917691927098572
+        },
+        {
+          "step": 22,
+          "p2_step": 3,
+          "volume": 0.044921875,
+          "compliance": 47184.37097304349,
+          "score": 0.0018659530938081037
+        },
+        {
+          "step": 23,
+          "p2_step": 4,
+          "volume": 0.0478515625,
+          "compliance": 37879.10220476097,
+          "score": 0.02793120680694483
+        },
+        {
+          "step": 24,
+          "p2_step": 5,
+          "volume": 0.044921875,
+          "compliance": 62787.917811238134,
+          "score": -0.04156131588991263
+        },
+        {
+          "step": 25,
+          "p2_step": 6,
+          "volume": 0.0478515625,
+          "compliance": 56573.89854479754,
+          "score": -0.033044543802146276
+        },
+        {
+          "step": 26,
+          "p2_step": 7,
+          "volume": 0.05078125,
+          "compliance": 48416.07379664031,
+          "score": -0.016699473906038195
+        },
+        {
+          "step": 27,
+          "p2_step": 8,
+          "volume": 0.0537109375,
+          "compliance": 26451.231095542375,
+          "score": 0.06786659481514536
+        },
+        {
+          "step": 28,
+          "p2_step": 9,
+          "volume": 0.056640625,
+          "compliance": 22121.272742504756,
+          "score": 0.08771489886424357
+        },
+        {
+          "step": 29,
+          "p2_step": 10,
+          "volume": 0.0595703125,
+          "compliance": 18780.52591824712,
+          "score": 0.10527650631482423
+        },
+        {
+          "step": 30,
+          "p2_step": 11,
+          "volume": 0.0625,
+          "compliance": 15162.205280442493,
+          "score": 0.1304831697168407
+        },
+        {
+          "step": 31,
+          "p2_step": 12,
+          "volume": 0.0654296875,
+          "compliance": 12921.796319527792,
+          "score": 0.1474627693407713
+        },
+        {
+          "step": 32,
+          "p2_step": 13,
+          "volume": 0.068359375,
+          "compliance": 10490.27037085648,
+          "score": 0.171826223932517
+        },
+        {
+          "step": 33,
+          "p2_step": 14,
+          "volume": 0.0712890625,
+          "compliance": 8669.686543835107,
+          "score": 0.19347615526888373
+        },
+        {
+          "step": 34,
+          "p2_step": 15,
+          "volume": 0.07421875,
+          "compliance": 7318.311297441536,
+          "score": 0.2119093173377713
+        },
+        {
+          "step": 35,
+          "p2_step": 16,
+          "volume": 0.0771484375,
+          "compliance": 6371.456132915639,
+          "score": 0.22564536217320996
+        },
+        {
+          "step": 36,
+          "p2_step": 17,
+          "volume": 0.080078125,
+          "compliance": 5549.7369069757915,
+          "score": 0.23930934915389623
+        },
+        {
+          "step": 37,
+          "p2_step": 18,
+          "volume": 0.0830078125,
+          "compliance": 4794.37825857081,
+          "score": 0.25422416540728277
+        },
+        {
+          "step": 38,
+          "p2_step": 19,
+          "volume": 0.0859375,
+          "compliance": 4142.885985297336,
+          "score": 0.26910020650348987
+        },
+        {
+          "step": 39,
+          "p2_step": 20,
+          "volume": 0.0888671875,
+          "compliance": 3727.104415216536,
+          "score": 0.2778519853447805
+        },
+        {
+          "step": 40,
+          "p2_step": 21,
+          "volume": 0.091796875,
+          "compliance": 3333.6763838364523,
+          "score": 0.2874846090380446
+        },
+        {
+          "step": 41,
+          "p2_step": 22,
+          "volume": 0.0947265625,
+          "compliance": 2975.8529713727557,
+          "score": 0.2974195792079358
+        },
+        {
+          "step": 42,
+          "p2_step": 23,
+          "volume": 0.09765625,
+          "compliance": 2730.688433190873,
+          "score": 0.30316412224797173
+        },
+        {
+          "step": 43,
+          "p2_step": 24,
+          "volume": 0.1005859375,
+          "compliance": 2498.4450567428767,
+          "score": 0.30935072508728934
+        },
+        {
+          "step": 44,
+          "p2_step": 25,
+          "volume": 0.103515625,
+          "compliance": 2267.2306926642755,
+          "score": 0.31678743822641553
+        },
+        {
+          "step": 45,
+          "p2_step": 26,
+          "volume": 0.1064453125,
+          "compliance": 2023.2498777553733,
+          "score": 0.3267693857614088
+        },
+        {
+          "step": 46,
+          "p2_step": 27,
+          "volume": 0.109375,
+          "compliance": 1856.6624367796487,
+          "score": 0.3325059671372378
+        },
+        {
+          "step": 47,
+          "p2_step": 28,
+          "volume": 0.1123046875,
+          "compliance": 1700.0040007508003,
+          "score": 0.33858080104661403
+        },
+        {
+          "step": 48,
+          "p2_step": 29,
+          "volume": 0.115234375,
+          "compliance": 1538.3397038962837,
+          "score": 0.34644577529972664
+        },
+        {
+          "step": 49,
+          "p2_step": 30,
+          "volume": 0.1181640625,
+          "compliance": 1466.2490156379956,
+          "score": 0.34641713700352794
+        },
+        {
+          "step": 50,
+          "p2_step": 31,
+          "volume": 0.12109375,
+          "compliance": 1364.5003359799355,
+          "score": 0.3500248485703188
+        },
+        {
+          "step": 51,
+          "p2_step": 32,
+          "volume": 0.1240234375,
+          "compliance": 1274.142052091864,
+          "score": 0.3531151589226199
+        },
+        {
+          "step": 52,
+          "p2_step": 33,
+          "volume": 0.126953125,
+          "compliance": 1197.9661132829635,
+          "score": 0.355161600812255
+        },
+        {
+          "step": 53,
+          "p2_step": 34,
+          "volume": 0.1298828125,
+          "compliance": 1126.5757597857548,
+          "score": 0.35717682790738914
+        },
+        {
+          "step": 54,
+          "p2_step": 35,
+          "volume": 0.1328125,
+          "compliance": 1043.5791385219227,
+          "score": 0.3614848639093339
+        },
+        {
+          "step": 55,
+          "p2_step": 36,
+          "volume": 0.1357421875,
+          "compliance": 989.1728623201765,
+          "score": 0.3622992636630792
+        },
+        {
+          "step": 56,
+          "p2_step": 37,
+          "volume": 0.1328125,
+          "compliance": 1503.341991238763,
+          "score": 0.3059985240903358
+        },
+        {
+          "step": 57,
+          "p2_step": 38,
+          "volume": 0.1357421875,
+          "compliance": 952.8782421500563,
+          "score": 0.3679814375892453
+        },
+        {
+          "step": 58,
+          "p2_step": 39,
+          "volume": 0.138671875,
+          "compliance": 886.6534618738821,
+          "score": 0.37160644257232844
+        },
+        {
+          "step": 59,
+          "p2_step": 40,
+          "volume": 0.1416015625,
+          "compliance": 845.171854631742,
+          "score": 0.3715653346408241
+        },
+        {
+          "step": 60,
+          "p2_step": 41,
+          "volume": 0.14453125,
+          "compliance": 814.0549970460404,
+          "score": 0.3699430637097001
+        },
+        {
+          "step": 61,
+          "p2_step": 42,
+          "volume": 0.1474609375,
+          "compliance": 776.56375969514,
+          "score": 0.36978566451723593
+        },
+        {
+          "step": 62,
+          "p2_step": 43,
+          "volume": 0.150390625,
+          "compliance": 732.3505245565943,
+          "score": 0.37137178856217556
+        },
+        {
+          "step": 63,
+          "p2_step": 44,
+          "volume": 0.1474609375,
+          "compliance": 732.8768527675629,
+          "score": 0.37858680445687554
+        },
+        {
+          "step": 64,
+          "p2_step": 45,
+          "volume": 0.150390625,
+          "compliance": 705.4663268713739,
+          "score": 0.3770567363647377
+        },
+        {
+          "step": 65,
+          "p2_step": 46,
+          "volume": 0.1533203125,
+          "compliance": 664.0219777787753,
+          "score": 0.3789353598950933
+        },
+        {
+          "step": 66,
+          "p2_step": 47,
+          "volume": 0.15625,
+          "compliance": 625.5793119092967,
+          "score": 0.38067616768466783
+        },
+        {
+          "step": 67,
+          "p2_step": 48,
+          "volume": 0.1591796875,
+          "compliance": 594.4889950265838,
+          "score": 0.38110044441772317
+        },
+        {
+          "step": 68,
+          "p2_step": 49,
+          "volume": 0.162109375,
+          "compliance": 561.3784093496638,
+          "score": 0.38248706553109746
+        },
+        {
+          "step": 69,
+          "p2_step": 50,
+          "volume": 0.1650390625,
+          "compliance": 532.6250502738283,
+          "score": 0.38315478787963686
+        },
+        {
+          "step": 70,
+          "p2_step": 51,
+          "volume": 0.16796875,
+          "compliance": 502.4266012245892,
+          "score": 0.38470270615418745
+        },
+        {
+          "step": 71,
+          "p2_step": 52,
+          "volume": 0.1708984375,
+          "compliance": 479.56317680903067,
+          "score": 0.3844578662867534
+        },
+        {
+          "step": 72,
+          "p2_step": 53,
+          "volume": 0.173828125,
+          "compliance": 459.1659365775804,
+          "score": 0.38374030570827833
+        },
+        {
+          "step": 73,
+          "p2_step": 54,
+          "volume": 0.1767578125,
+          "compliance": 439.13284846685883,
+          "score": 0.383196895048341
+        },
+        {
+          "step": 74,
+          "p2_step": 55,
+          "volume": 0.1796875,
+          "compliance": 417.44911867292933,
+          "score": 0.3835700080252282
+        },
+        {
+          "step": 75,
+          "p2_step": 56,
+          "volume": 0.1767578125,
+          "compliance": 441.74755610165346,
+          "score": 0.38229451431798134
+        },
+        {
+          "step": 76,
+          "p2_step": 57,
+          "volume": 0.1796875,
+          "compliance": 404.31743020993775,
+          "score": 0.38842838750751985
+        },
+        {
+          "step": 77,
+          "p2_step": 58,
+          "volume": 0.177734375,
+          "compliance": 405.5972133967281,
+          "score": 0.3928308256000168
+        },
+        {
+          "step": 78,
+          "p2_step": 59,
+          "volume": 0.17578125,
+          "compliance": 407.3913750971275,
+          "score": 0.3970427343979399
+        },
+        {
+          "step": 79,
+          "p2_step": 60,
+          "volume": 0.173828125,
+          "compliance": 408.8436691277532,
+          "score": 0.40138464049169376
+        },
+        {
+          "step": 80,
+          "p2_step": 61,
+          "volume": 0.17578125,
+          "compliance": 398.9863322662783,
+          "score": 0.4002115684596411
+        },
+        {
+          "step": 81,
+          "p2_step": 62,
+          "volume": 0.17730712890625,
+          "compliance": 392.76134549091387,
+          "score": 0.3987871190388602
+        },
+        {
+          "step": 82,
+          "p2_step": 63,
+          "volume": 0.17535400390625,
+          "compliance": 629.8302972712017,
+          "score": 0.331886748418319
+        },
+        {
+          "step": 83,
+          "p2_step": 64,
+          "volume": 0.17730712890625,
+          "compliance": 401.2466779860802,
+          "score": 0.39553817030315286
+        },
+        {
+          "step": 84,
+          "p2_step": 65,
+          "volume": 0.17926025390625,
+          "compliance": 384.54515518424944,
+          "score": 0.39711779478998654
+        },
+        {
+          "step": 85,
+          "p2_step": 66,
+          "volume": 0.18121337890625,
+          "compliance": 366.19636473812454,
+          "score": 0.3996666426860469
+        },
+        {
+          "step": 86,
+          "p2_step": 67,
+          "volume": 0.17974853515625,
+          "compliance": 465.70639597662506,
+          "score": 0.36678939121986776
+        },
+        {
+          "step": 87,
+          "p2_step": 68,
+          "volume": 0.18121337890625,
+          "compliance": 458.36003042698894,
+          "score": 0.3655441938801064
+        },
+        {
+          "step": 88,
+          "p2_step": 69,
+          "volume": 0.18255615234375,
+          "compliance": 453.04042776565416,
+          "score": 0.3439282499669202
+        },
+        {
+          "step": 89,
+          "p2_step": 70,
+          "volume": 0.173828125,
+          "compliance": 408.8436691277532,
+          "score": 0.40138464049169376
+        },
+        {
+          "step": 90,
+          "p2_step": 71,
+          "volume": 0.173828125,
+          "compliance": 408.8436691277532,
+          "score": 0.40138464049169376
+        }
+      ],
+      "S2_cantilever_tip_bottom": [
+        {
+          "step": 22,
+          "p2_step": 1,
+          "volume": 0.04296875,
+          "compliance": 40126.44127866077,
+          "score": 0.031377399296261155
+        },
+        {
+          "step": 23,
+          "p2_step": 2,
+          "volume": 0.0458984375,
+          "compliance": 34210.02767053787,
+          "score": 0.048300207338576095
+        },
+        {
+          "step": 24,
+          "p2_step": 3,
+          "volume": 0.048828125,
+          "compliance": 27381.779244548125,
+          "score": 0.07481810482066598
+        },
+        {
+          "step": 25,
+          "p2_step": 4,
+          "volume": 0.0517578125,
+          "compliance": 21267.60326690035,
+          "score": 0.10590397616570836
+        },
+        {
+          "step": 26,
+          "p2_step": 5,
+          "volume": 0.048828125,
+          "compliance": 21519.59041678021,
+          "score": 0.11143778710489327
+        },
+        {
+          "step": 27,
+          "p2_step": 6,
+          "volume": 0.0517578125,
+          "compliance": 18650.223283594572,
+          "score": 0.12586605628228087
+        },
+        {
+          "step": 28,
+          "p2_step": 7,
+          "volume": 0.0546875,
+          "compliance": 16440.43548999839,
+          "score": 0.13771158892242163
+        },
+        {
+          "step": 29,
+          "p2_step": 8,
+          "volume": 0.0576171875,
+          "compliance": 14721.852392089993,
+          "score": 0.14717017060498905
+        },
+        {
+          "step": 30,
+          "p2_step": 9,
+          "volume": 0.060546875,
+          "compliance": 12820.562435705917,
+          "score": 0.16086533519320145
+        },
+        {
+          "step": 31,
+          "p2_step": 10,
+          "volume": 0.0634765625,
+          "compliance": 11043.970128692217,
+          "score": 0.17621476559299842
+        },
+        {
+          "step": 32,
+          "p2_step": 11,
+          "volume": 0.06640625,
+          "compliance": 9621.783267882533,
+          "score": 0.18984492545516618
+        },
+        {
+          "step": 33,
+          "p2_step": 12,
+          "volume": 0.0693359375,
+          "compliance": 8383.306362930867,
+          "score": 0.20346478813146396
+        },
+        {
+          "step": 34,
+          "p2_step": 13,
+          "volume": 0.072265625,
+          "compliance": 7341.028207247854,
+          "score": 0.21632102501560002
+        },
+        {
+          "step": 35,
+          "p2_step": 14,
+          "volume": 0.0693359375,
+          "compliance": 7353.15262428815,
+          "score": 0.2233944031048951
+        },
+        {
+          "step": 36,
+          "p2_step": 15,
+          "volume": 0.072265625,
+          "compliance": 6535.071604016462,
+          "score": 0.23399831484020472
+        },
+        {
+          "step": 37,
+          "p2_step": 16,
+          "volume": 0.0693359375,
+          "compliance": 6549.56173126107,
+          "score": 0.2409858723096806
+        },
+        {
+          "step": 38,
+          "p2_step": 17,
+          "volume": 0.072265625,
+          "compliance": 5938.824534575533,
+          "score": 0.2485407645904001
+        },
+        {
+          "step": 39,
+          "p2_step": 18,
+          "volume": 0.0693359375,
+          "compliance": 5963.203009373014,
+          "score": 0.2552422981471282
+        },
+        {
+          "step": 40,
+          "p2_step": 19,
+          "volume": 0.072265625,
+          "compliance": 5655.562452770562,
+          "score": 0.2559694066111464
+        },
+        {
+          "step": 41,
+          "p2_step": 20,
+          "volume": 0.0751953125,
+          "compliance": 5110.05876301952,
+          "score": 0.2640626557365231
+        },
+        {
+          "step": 42,
+          "p2_step": 21,
+          "volume": 0.078125,
+          "compliance": 4514.1141833546335,
+          "score": 0.27558711091332244
+        },
+        {
+          "step": 43,
+          "p2_step": 22,
+          "volume": 0.0751953125,
+          "compliance": 4613.707686054167,
+          "score": 0.2795941924462393
+        },
+        {
+          "step": 44,
+          "p2_step": 23,
+          "volume": 0.078125,
+          "compliance": 4230.9533295305555,
+          "score": 0.2854341178283739
+        },
+        {
+          "step": 45,
+          "p2_step": 24,
+          "volume": 0.0751953125,
+          "compliance": 4744.5520127249,
+          "score": 0.27534339454886214
+        },
+        {
+          "step": 46,
+          "p2_step": 25,
+          "volume": 0.078125,
+          "compliance": 3887.061376491186,
+          "score": 0.2983200106397852
+        },
+        {
+          "step": 47,
+          "p2_step": 26,
+          "volume": 0.0810546875,
+          "compliance": 3390.2312224602524,
+          "score": 0.3117830195264333
+        },
+        {
+          "step": 48,
+          "p2_step": 27,
+          "volume": 0.083984375,
+          "compliance": 2972.847483130191,
+          "score": 0.32442864233643076
+        },
+        {
+          "step": 49,
+          "p2_step": 28,
+          "volume": 0.0869140625,
+          "compliance": 2644.250647926149,
+          "score": 0.33490892694551033
+        },
+        {
+          "step": 50,
+          "p2_step": 29,
+          "volume": 0.08984375,
+          "compliance": 2377.479140993596,
+          "score": 0.3437497746421143
+        },
+        {
+          "step": 51,
+          "p2_step": 30,
+          "volume": 0.0927734375,
+          "compliance": 2106.022963233854,
+          "score": 0.3548543204628558
+        },
+        {
+          "step": 52,
+          "p2_step": 31,
+          "volume": 0.095703125,
+          "compliance": 1878.5605676502623,
+          "score": 0.36490336682104996
+        },
+        {
+          "step": 53,
+          "p2_step": 32,
+          "volume": 0.0927734375,
+          "compliance": 2901.485830796467,
+          "score": 0.30614924732937143
+        },
+        {
+          "step": 54,
+          "p2_step": 33,
+          "volume": 0.095703125,
+          "compliance": 1750.4742058389509,
+          "score": 0.3756376870435497
+        },
+        {
+          "step": 55,
+          "p2_step": 34,
+          "volume": 0.0986328125,
+          "compliance": 1604.12481068209,
+          "score": 0.38158461414333167
+        },
+        {
+          "step": 56,
+          "p2_step": 35,
+          "volume": 0.1015625,
+          "compliance": 1445.825629882614,
+          "score": 0.39005317830209574
+        },
+        {
+          "step": 57,
+          "p2_step": 36,
+          "volume": 0.1044921875,
+          "compliance": 1322.4889501681541,
+          "score": 0.3962823130329941
+        },
+        {
+          "step": 58,
+          "p2_step": 37,
+          "volume": 0.107421875,
+          "compliance": 1213.0077142520245,
+          "score": 0.4020930655138869
+        },
+        {
+          "step": 59,
+          "p2_step": 38,
+          "volume": 0.1103515625,
+          "compliance": 1126.2129029653752,
+          "score": 0.40605391919665823
+        },
+        {
+          "step": 60,
+          "p2_step": 39,
+          "volume": 0.11328125,
+          "compliance": 1044.245637577369,
+          "score": 0.4102159406260756
+        },
+        {
+          "step": 61,
+          "p2_step": 40,
+          "volume": 0.1162109375,
+          "compliance": 976.662278456423,
+          "score": 0.4130621112365662
+        },
+        {
+          "step": 62,
+          "p2_step": 41,
+          "volume": 0.119140625,
+          "compliance": 923.9844586251506,
+          "score": 0.4141658042358799
+        },
+        {
+          "step": 63,
+          "p2_step": 42,
+          "volume": 0.1220703125,
+          "compliance": 872.1697146276002,
+          "score": 0.41561386802118205
+        },
+        {
+          "step": 64,
+          "p2_step": 43,
+          "volume": 0.125,
+          "compliance": 831.4894864296767,
+          "score": 0.4155501332099273
+        },
+        {
+          "step": 65,
+          "p2_step": 44,
+          "volume": 0.1279296875,
+          "compliance": 791.5410598338196,
+          "score": 0.4157100744277762
+        },
+        {
+          "step": 66,
+          "p2_step": 45,
+          "volume": 0.130859375,
+          "compliance": 768.1817989778796,
+          "score": 0.4129391579729431
+        },
+        {
+          "step": 67,
+          "p2_step": 46,
+          "volume": 0.1337890625,
+          "compliance": 735.4520496620692,
+          "score": 0.41223331682005093
+        },
+        {
+          "step": 68,
+          "p2_step": 47,
+          "volume": 0.13671875,
+          "compliance": 704.4890887179492,
+          "score": 0.4114471301328676
+        },
+        {
+          "step": 69,
+          "p2_step": 48,
+          "volume": 0.1396484375,
+          "compliance": 682.6445777240694,
+          "score": 0.4089107805155444
+        },
+        {
+          "step": 70,
+          "p2_step": 49,
+          "volume": 0.1416015625,
+          "compliance": 667.4587437780331,
+          "score": 0.40744754439246167
+        },
+        {
+          "step": 71,
+          "p2_step": 50,
+          "volume": 0.1435546875,
+          "compliance": 650.9852829278607,
+          "score": 0.40636337160353453
+        },
+        {
+          "step": 72,
+          "p2_step": 51,
+          "volume": 0.1279296875,
+          "compliance": 791.5410598338196,
+          "score": 0.4157100744277762
+        },
+        {
+          "step": 73,
+          "p2_step": 52,
+          "volume": 0.1298828125,
+          "compliance": 775.7558571052576,
+          "score": 0.41388919660372325
+        },
+        {
+          "step": 74,
+          "p2_step": 53,
+          "volume": 0.1318359375,
+          "compliance": 744.747841398925,
+          "score": 0.4152069176594617
+        },
+        {
+          "step": 75,
+          "p2_step": 54,
+          "volume": 0.13330078125,
+          "compliance": 722.3997804726167,
+          "score": 0.416175885009733
+        },
+        {
+          "step": 76,
+          "p2_step": 55,
+          "volume": 0.134765625,
+          "compliance": 713.6175892535298,
+          "score": 0.4143729964018352
+        },
+        {
+          "step": 77,
+          "p2_step": 56,
+          "volume": 0.13360595703125,
+          "compliance": 716.6191097285084,
+          "score": 0.4166341726364018
+        },
+        {
+          "step": 78,
+          "p2_step": 57,
+          "volume": 0.13507080078125,
+          "compliance": 711.0842302527648,
+          "score": 0.4141506314643526
+        },
+        {
+          "step": 79,
+          "p2_step": 58,
+          "volume": 0.13653564453125,
+          "compliance": 703.7466275361446,
+          "score": 0.41206517434180634
+        },
+        {
+          "step": 80,
+          "p2_step": 59,
+          "volume": 0.13751220703125,
+          "compliance": 699.483691147663,
+          "score": 0.4105473248271265
+        },
+        {
+          "step": 81,
+          "p2_step": 60,
+          "volume": 0.13848876953125,
+          "compliance": 694.7159209495651,
+          "score": 0.40914553803992637
+        },
+        {
+          "step": 82,
+          "p2_step": 61,
+          "volume": 0.13946533203125,
+          "compliance": 689.2353571135369,
+          "score": 0.4079080280384617
+        },
+        {
+          "step": 83,
+          "p2_step": 62,
+          "volume": 0.13360595703125,
+          "compliance": 716.6191097285084,
+          "score": 0.4166341726364018
+        },
+        {
+          "step": 84,
+          "p2_step": 63,
+          "volume": 0.13433837890625,
+          "compliance": 711.429013809467,
+          "score": 0.4159080022548636
+        },
+        {
+          "step": 85,
+          "p2_step": 64,
+          "volume": 0.13360595703125,
+          "compliance": 711.432990906241,
+          "score": 0.41773820720301835
+        },
+        {
+          "step": 86,
+          "p2_step": 65,
+          "volume": 0.13433837890625,
+          "compliance": 710.6925584888949,
+          "score": 0.41606543391309836
+        },
+        {
+          "step": 87,
+          "p2_step": 66,
+          "volume": 0.13360595703125,
+          "compliance": 710.6974773827731,
+          "score": 0.4178954365502181
+        },
+        {
+          "step": 88,
+          "p2_step": 67,
+          "volume": 0.13433837890625,
+          "compliance": 709.0628998974526,
+          "score": 0.4164143858598657
+        },
+        {
+          "step": 89,
+          "p2_step": 68,
+          "volume": 0.13507080078125,
+          "compliance": 707.2780670914509,
+          "score": 0.4149664313064475
+        },
+        {
+          "step": 90,
+          "p2_step": 69,
+          "volume": 0.13580322265625,
+          "compliance": 705.4575671934333,
+          "score": 0.4135271296369394
+        },
+        {
+          "step": 91,
+          "p2_step": 70,
+          "volume": 0.13653564453125,
+          "compliance": 701.7003473048893,
+          "score": 0.4125077966532199
+        },
+        {
+          "step": 92,
+          "p2_step": 71,
+          "volume": 0.13726806640625,
+          "compliance": 698.124322366562,
+          "score": 0.41145336486498874
+        },
+        {
+          "step": 93,
+          "p2_step": 72,
+          "volume": 0.13800048828125,
+          "compliance": 694.8783105925498,
+          "score": 0.4103307146441545
+        },
+        {
+          "step": 94,
+          "p2_step": 73,
+          "volume": 0.13360595703125,
+          "compliance": 710.6974773827731,
+          "score": 0.4178954365502181
+        },
+        {
+          "step": 95,
+          "p2_step": 74,
+          "volume": 0.13433837890625,
+          "compliance": 708.891691372941,
+          "score": 0.416451092565982
+        },
+        {
+          "step": 96,
+          "p2_step": 75,
+          "volume": 0.13507080078125,
+          "compliance": 707.2624895916231,
+          "score": 0.41496977914651456
+        },
+        {
+          "step": 97,
+          "p2_step": 76,
+          "volume": 0.13433837890625,
+          "compliance": 707.2920549530647,
+          "score": 0.4167944798539813
+        },
+        {
+          "step": 98,
+          "p2_step": 77,
+          "volume": 0.13360595703125,
+          "compliance": 707.2990642562592,
+          "score": 0.4186240281901684
+        },
+        {
+          "step": 99,
+          "p2_step": 78,
+          "volume": 0.13287353515625,
+          "compliance": 715.0498965223724,
+          "score": 0.41879844026237045
+        },
+        {
+          "step": 100,
+          "p2_step": 79,
+          "volume": 0.13360595703125,
+          "compliance": 707.4292905944251,
+          "score": 0.41859604429769837
+        },
+        {
+          "step": 101,
+          "p2_step": 80,
+          "volume": 0.13433837890625,
+          "compliance": 704.7158437697963,
+          "score": 0.41734914026382086
+        },
+        {
+          "step": 102,
+          "p2_step": 81,
+          "volume": 0.13507080078125,
+          "compliance": 702.3773950233253,
+          "score": 0.41602331394758274
+        },
+        {
+          "step": 103,
+          "p2_step": 82,
+          "volume": 0.13580322265625,
+          "compliance": 698.3832389158467,
+          "score": 0.4150591106203969
+        },
+        {
+          "step": 104,
+          "p2_step": 83,
+          "volume": 0.13653564453125,
+          "compliance": 695.1402408073816,
+          "score": 0.4139355381694628
+        },
+        {
+          "step": 105,
+          "p2_step": 84,
+          "volume": 0.13726806640625,
+          "compliance": 691.2683350460684,
+          "score": 0.4129535017261867
+        },
+        {
+          "step": 106,
+          "p2_step": 85,
+          "volume": 0.13800048828125,
+          "compliance": 687.6594430230675,
+          "score": 0.41191808539362806
+        },
+        {
+          "step": 107,
+          "p2_step": 86,
+          "volume": 0.13726806640625,
+          "compliance": 687.689080164351,
+          "score": 0.4137425891068167
+        },
+        {
+          "step": 108,
+          "p2_step": 87,
+          "volume": 0.13653564453125,
+          "compliance": 695.4328091050786,
+          "score": 0.41387157708564437
+        },
+        {
+          "step": 109,
+          "p2_step": 88,
+          "volume": 0.13726806640625,
+          "compliance": 687.6762007919732,
+          "score": 0.41374543592017043
+        },
+        {
+          "step": 110,
+          "p2_step": 89,
+          "volume": 0.13287353515625,
+          "compliance": 715.0498965223724,
+          "score": 0.41879844026237045
+        }
+      ],
+      "S3_cantilever_midspan_top": [
+        {
+          "step": 17,
+          "p2_step": 1,
+          "volume": 0.033203125,
+          "compliance": 64895.58857667972,
+          "score": -0.017283123981478576
+        },
+        {
+          "step": 18,
+          "p2_step": 2,
+          "volume": 0.0361328125,
+          "compliance": 31872.738031251334,
+          "score": 0.08347118813207843
+        },
+        {
+          "step": 19,
+          "p2_step": 3,
+          "volume": 0.0390625,
+          "compliance": 24011.818432554785,
+          "score": 0.11919498224068348
+        },
+        {
+          "step": 20,
+          "p2_step": 4,
+          "volume": 0.0419921875,
+          "compliance": 18463.985748457308,
+          "score": 0.15180562155799948
+        },
+        {
+          "step": 21,
+          "p2_step": 5,
+          "volume": 0.044921875,
+          "compliance": 12732.19836512475,
+          "score": 0.20097912382175798
+        },
+        {
+          "step": 22,
+          "p2_step": 6,
+          "volume": 0.0478515625,
+          "compliance": 6918.115954987024,
+          "score": 0.286375350808006
+        },
+        {
+          "step": 23,
+          "p2_step": 7,
+          "volume": 0.05078125,
+          "compliance": 5290.293822408196,
+          "score": 0.3198289473174757
+        },
+        {
+          "step": 24,
+          "p2_step": 8,
+          "volume": 0.0537109375,
+          "compliance": 4235.748157203856,
+          "score": 0.34629711055067103
+        },
+        {
+          "step": 25,
+          "p2_step": 9,
+          "volume": 0.056640625,
+          "compliance": 3504.3982107618267,
+          "score": 0.3677837300263217
+        },
+        {
+          "step": 26,
+          "p2_step": 10,
+          "volume": 0.0537109375,
+          "compliance": 3612.370300979893,
+          "score": 0.37049536417265805
+        },
+        {
+          "step": 27,
+          "p2_step": 11,
+          "volume": 0.056640625,
+          "compliance": 3104.579249927883,
+          "score": 0.38619747483707956
+        },
+        {
+          "step": 28,
+          "p2_step": 12,
+          "volume": 0.0537109375,
+          "compliance": 3257.791807921726,
+          "score": 0.38619949184032976
+        },
+        {
+          "step": 29,
+          "p2_step": 13,
+          "volume": 0.056640625,
+          "compliance": 2858.9905187567683,
+          "score": 0.39872398721020774
+        },
+        {
+          "step": 30,
+          "p2_step": 14,
+          "volume": 0.0595703125,
+          "compliance": 2560.655706450611,
+          "score": 0.40815130251960663
+        },
+        {
+          "step": 31,
+          "p2_step": 15,
+          "volume": 0.056640625,
+          "compliance": 2620.200570557352,
+          "score": 0.4119813495940805
+        },
+        {
+          "step": 32,
+          "p2_step": 16,
+          "volume": 0.0595703125,
+          "compliance": 2366.7627052742528,
+          "score": 0.4201200677374406
+        },
+        {
+          "step": 33,
+          "p2_step": 17,
+          "volume": 0.0625,
+          "compliance": 2067.639864840487,
+          "score": 0.4333337860744174
+        },
+        {
+          "step": 34,
+          "p2_step": 18,
+          "volume": 0.0654296875,
+          "compliance": 1783.9960289747544,
+          "score": 0.44843792208164457
+        },
+        {
+          "step": 35,
+          "p2_step": 19,
+          "volume": 0.0625,
+          "compliance": 1916.2421243521899,
+          "score": 0.44489236597096415
+        },
+        {
+          "step": 36,
+          "p2_step": 20,
+          "volume": 0.0654296875,
+          "compliance": 1666.042280144724,
+          "score": 0.45883567475410614
+        },
+        {
+          "step": 37,
+          "p2_step": 21,
+          "volume": 0.068359375,
+          "compliance": 1457.7355270586427,
+          "score": 0.47181400410302043
+        },
+        {
+          "step": 38,
+          "p2_step": 22,
+          "volume": 0.0712890625,
+          "compliance": 1263.646499881761,
+          "score": 0.4862083841803676
+        },
+        {
+          "step": 39,
+          "p2_step": 23,
+          "volume": 0.07421875,
+          "compliance": 1121.6233463740602,
+          "score": 0.49700666083455103
+        },
+        {
+          "step": 40,
+          "p2_step": 24,
+          "volume": 0.0712890625,
+          "compliance": 1184.7263902020268,
+          "score": 0.496011021830158
+        },
+        {
+          "step": 41,
+          "p2_step": 25,
+          "volume": 0.07421875,
+          "compliance": 1038.2072015459107,
+          "score": 0.5087537120338959
+        },
+        {
+          "step": 42,
+          "p2_step": 26,
+          "volume": 0.0771484375,
+          "compliance": 930.4387757588493,
+          "score": 0.5180881758332484
+        },
+        {
+          "step": 43,
+          "p2_step": 27,
+          "volume": 0.07421875,
+          "compliance": 1024.2448443893243,
+          "score": 0.5108117996977267
+        },
+        {
+          "step": 44,
+          "p2_step": 28,
+          "volume": 0.0771484375,
+          "compliance": 881.6474329166861,
+          "score": 0.526275674688114
+        },
+        {
+          "step": 45,
+          "p2_step": 29,
+          "volume": 0.080078125,
+          "compliance": 811.3087487724215,
+          "score": 0.5315895317692271
+        },
+        {
+          "step": 46,
+          "p2_step": 30,
+          "volume": 0.0771484375,
+          "compliance": 878.6480696102009,
+          "score": 0.5267936705214141
+        },
+        {
+          "step": 47,
+          "p2_step": 31,
+          "volume": 0.080078125,
+          "compliance": 776.9080337821915,
+          "score": 0.5381753231650804
+        },
+        {
+          "step": 48,
+          "p2_step": 32,
+          "volume": 0.0771484375,
+          "compliance": 857.4733930830668,
+          "score": 0.5305016776963392
+        },
+        {
+          "step": 49,
+          "p2_step": 33,
+          "volume": 0.080078125,
+          "compliance": 748.5446187110733,
+          "score": 0.5438284951023179
+        },
+        {
+          "step": 50,
+          "p2_step": 34,
+          "volume": 0.0771484375,
+          "compliance": 876.8886202118724,
+          "score": 0.5270983543241559
+        },
+        {
+          "step": 51,
+          "p2_step": 35,
+          "volume": 0.080078125,
+          "compliance": 722.4046437494405,
+          "score": 0.5492315023363702
+        },
+        {
+          "step": 52,
+          "p2_step": 36,
+          "volume": 0.0771484375,
+          "compliance": 862.7656882188619,
+          "score": 0.5295664034688772
+        },
+        {
+          "step": 53,
+          "p2_step": 37,
+          "volume": 0.080078125,
+          "compliance": 707.6024649323865,
+          "score": 0.55237841951337
+        },
+        {
+          "step": 54,
+          "p2_step": 38,
+          "volume": 0.0771484375,
+          "compliance": 837.3953307599223,
+          "score": 0.5341032190085764
+        },
+        {
+          "step": 55,
+          "p2_step": 39,
+          "volume": 0.080078125,
+          "compliance": 686.7431678669046,
+          "score": 0.5569266658778003
+        },
+        {
+          "step": 56,
+          "p2_step": 40,
+          "volume": 0.0771484375,
+          "compliance": 819.7912635240957,
+          "score": 0.5373327562375614
+        },
+        {
+          "step": 57,
+          "p2_step": 41,
+          "volume": 0.080078125,
+          "compliance": 665.0990484475625,
+          "score": 0.5617944732275917
+        },
+        {
+          "step": 58,
+          "p2_step": 42,
+          "volume": 0.0830078125,
+          "compliance": 623.4806211624948,
+          "score": 0.5642924329552328
+        },
+        {
+          "step": 59,
+          "p2_step": 43,
+          "volume": 0.080078125,
+          "compliance": 706.9238285302692,
+          "score": 0.5525242702112629
+        },
+        {
+          "step": 60,
+          "p2_step": 44,
+          "volume": 0.0830078125,
+          "compliance": 599.7548448296099,
+          "score": 0.5701896510377702
+        },
+        {
+          "step": 61,
+          "p2_step": 45,
+          "volume": 0.080078125,
+          "compliance": 711.6898344115452,
+          "score": 0.5515029206165063
+        },
+        {
+          "step": 62,
+          "p2_step": 46,
+          "volume": 0.0830078125,
+          "compliance": 577.4881603931141,
+          "score": 0.5759403890729285
+        },
+        {
+          "step": 63,
+          "p2_step": 47,
+          "volume": 0.0859375,
+          "compliance": 537.7000311211345,
+          "score": 0.5794672284353369
+        },
+        {
+          "step": 64,
+          "p2_step": 48,
+          "volume": 0.0830078125,
+          "compliance": 615.8429864304362,
+          "score": 0.5661659688213639
+        },
+        {
+          "step": 65,
+          "p2_step": 49,
+          "volume": 0.0859375,
+          "compliance": 515.5513723849202,
+          "score": 0.5858610684535589
+        },
+        {
+          "step": 66,
+          "p2_step": 50,
+          "volume": 0.0830078125,
+          "compliance": 875.2223577996454,
+          "score": 0.512739027593274
+        },
+        {
+          "step": 67,
+          "p2_step": 51,
+          "volume": 0.0859375,
+          "compliance": 498.69417908375254,
+          "score": 0.5909142453411302
+        },
+        {
+          "step": 68,
+          "p2_step": 52,
+          "volume": 0.0888671875,
+          "compliance": 466.3424338363403,
+          "score": 0.5937853040161909
+        },
+        {
+          "step": 69,
+          "p2_step": 53,
+          "volume": 0.0859375,
+          "compliance": 607.1414717320407,
+          "score": 0.5610047853364515
+        },
+        {
+          "step": 70,
+          "p2_step": 54,
+          "volume": 0.0888671875,
+          "compliance": 452.786055984952,
+          "score": 0.5982694659066091
+        },
+        {
+          "step": 71,
+          "p2_step": 55,
+          "volume": 0.0859375,
+          "compliance": 651.2797326071341,
+          "score": 0.5503376028000473
+        },
+        {
+          "step": 72,
+          "p2_step": 56,
+          "volume": 0.0888671875,
+          "compliance": 440.894668213605,
+          "score": 0.602314834839045
+        },
+        {
+          "step": 73,
+          "p2_step": 57,
+          "volume": 0.0859375,
+          "compliance": 529.1468103040058,
+          "score": 0.5819045861095533
+        },
+        {
+          "step": 74,
+          "p2_step": 58,
+          "volume": 0.0888671875,
+          "compliance": 423.66681968075466,
+          "score": 0.6083734728096153
+        },
+        {
+          "step": 75,
+          "p2_step": 59,
+          "volume": 0.091796875,
+          "compliance": 396.1716907898278,
+          "score": 0.6112486088627009
+        },
+        {
+          "step": 76,
+          "p2_step": 60,
+          "volume": 0.0947265625,
+          "compliance": 370.6317883015052,
+          "score": 0.6140536609664381
+        },
+        {
+          "step": 77,
+          "p2_step": 61,
+          "volume": 0.09765625,
+          "compliance": 335.6888061809869,
+          "score": 0.6217814741458845
+        },
+        {
+          "step": 78,
+          "p2_step": 62,
+          "volume": 0.1005859375,
+          "compliance": 312.19317200137993,
+          "score": 0.6254869661291133
+        },
+        {
+          "step": 79,
+          "p2_step": 63,
+          "volume": 0.103515625,
+          "compliance": 292.6894977258015,
+          "score": 0.6279684387190522
+        },
+        {
+          "step": 80,
+          "p2_step": 64,
+          "volume": 0.1064453125,
+          "compliance": 274.3109423588006,
+          "score": 0.6305016225122518
+        },
+        {
+          "step": 81,
+          "p2_step": 65,
+          "volume": 0.109375,
+          "compliance": 258.4276955092778,
+          "score": 0.6322438308050076
+        },
+        {
+          "step": 82,
+          "p2_step": 66,
+          "volume": 0.1064453125,
+          "compliance": 355.73118756202166,
+          "score": 0.5909940389815977
+        },
+        {
+          "step": 83,
+          "p2_step": 67,
+          "volume": 0.109375,
+          "compliance": 254.39562291932305,
+          "score": 0.6346341278704477
+        },
+        {
+          "step": 84,
+          "p2_step": 68,
+          "volume": 0.1064453125,
+          "compliance": 371.086701114709,
+          "score": 0.5845703320671769
+        },
+        {
+          "step": 85,
+          "p2_step": 69,
+          "volume": 0.109375,
+          "compliance": 247.7457535526665,
+          "score": 0.6386603232574324
+        },
+        {
+          "step": 86,
+          "p2_step": 70,
+          "volume": 0.1123046875,
+          "compliance": 238.33436356769283,
+          "score": 0.6372229487150883
+        },
+        {
+          "step": 87,
+          "p2_step": 71,
+          "volume": 0.109375,
+          "compliance": 255.75467160544474,
+          "score": 0.6338242486576995
+        },
+        {
+          "step": 88,
+          "p2_step": 72,
+          "volume": 0.1123046875,
+          "compliance": 239.06099202119015,
+          "score": 0.6367602301791349
+        },
+        {
+          "step": 89,
+          "p2_step": 73,
+          "volume": 0.109375,
+          "compliance": 297.74455281348946,
+          "score": 0.6107171612909502
+        },
+        {
+          "step": 90,
+          "p2_step": 74,
+          "volume": 0.1123046875,
+          "compliance": 232.28965862082146,
+          "score": 0.6411278247435477
+        },
+        {
+          "step": 91,
+          "p2_step": 75,
+          "volume": 0.109375,
+          "compliance": 295.5186211636678,
+          "score": 0.6118578018834595
+        },
+        {
+          "step": 92,
+          "p2_step": 76,
+          "volume": 0.1123046875,
+          "compliance": 227.77218865365177,
+          "score": 0.6441130380232616
+        },
+        {
+          "step": 93,
+          "p2_step": 77,
+          "volume": 0.109375,
+          "compliance": 309.09733794730016,
+          "score": 0.6050291573249695
+        },
+        {
+          "step": 94,
+          "p2_step": 78,
+          "volume": 0.1123046875,
+          "compliance": 224.63733062483698,
+          "score": 0.6462196058409404
+        },
+        {
+          "step": 95,
+          "p2_step": 79,
+          "volume": 0.109375,
+          "compliance": 306.24060317243965,
+          "score": 0.6064405299801283
+        },
+        {
+          "step": 96,
+          "p2_step": 80,
+          "volume": 0.1123046875,
+          "compliance": 221.83864487638678,
+          "score": 0.6481252599737234
+        },
+        {
+          "step": 97,
+          "p2_step": 81,
+          "volume": 0.109375,
+          "compliance": 343.518228115796,
+          "score": 0.5889800745551488
+        },
+        {
+          "step": 98,
+          "p2_step": 82,
+          "volume": 0.1123046875,
+          "compliance": 219.9534660952987,
+          "score": 0.6494224977098686
+        },
+        {
+          "step": 99,
+          "p2_step": 83,
+          "volume": 0.109375,
+          "compliance": 341.7145476173322,
+          "score": 0.5897802861432724
+        },
+        {
+          "step": 100,
+          "p2_step": 84,
+          "volume": 0.1123046875,
+          "compliance": 218.74759169598843,
+          "score": 0.6502581331272179
+        },
+        {
+          "step": 101,
+          "p2_step": 85,
+          "volume": 0.109375,
+          "compliance": 340.44079054976726,
+          "score": 0.5903479433825969
+        },
+        {
+          "step": 102,
+          "p2_step": 86,
+          "volume": 0.1123046875,
+          "compliance": 216.5423558283874,
+          "score": 0.6517982811995234
+        },
+        {
+          "step": 103,
+          "p2_step": 87,
+          "volume": 0.115234375,
+          "compliance": 210.4728880536217,
+          "score": 0.6487954063684802
+        },
+        {
+          "step": 104,
+          "p2_step": 88,
+          "volume": 0.1123046875,
+          "compliance": 228.38405495386394,
+          "score": 0.6437052583980634
+        },
+        {
+          "step": 105,
+          "p2_step": 89,
+          "volume": 0.115234375,
+          "compliance": 210.9503843224698,
+          "score": 0.6484509501698819
+        },
+        {
+          "step": 106,
+          "p2_step": 90,
+          "volume": 0.1123046875,
+          "compliance": 295.2597824530087,
+          "score": 0.6046667778494017
+        },
+        {
+          "step": 107,
+          "p2_step": 91,
+          "volume": 0.115234375,
+          "compliance": 205.66449845050138,
+          "score": 0.652308296722814
+        },
+        {
+          "step": 108,
+          "p2_step": 92,
+          "volume": 0.1181640625,
+          "compliance": 196.09412012080975,
+          "score": 0.6522272437076313
+        },
+        {
+          "step": 109,
+          "p2_step": 93,
+          "volume": 0.1162109375,
+          "compliance": 202.74975378078972,
+          "score": 0.6520365388332287
+        },
+        {
+          "step": 110,
+          "p2_step": 94,
+          "volume": 0.1181640625,
+          "compliance": 193.6028335824847,
+          "score": 0.6541707454675147
+        },
+        {
+          "step": 111,
+          "p2_step": 95,
+          "volume": 0.1197509765625,
+          "compliance": 188.93794663236469,
+          "score": 0.6138089048898534
+        },
+        {
+          "step": 112,
+          "p2_step": 96,
+          "volume": 0.11810302734375,
+          "compliance": 207.5075008465399,
+          "score": 0.6437806016661489
+        },
+        {
+          "step": 113,
+          "p2_step": 97,
+          "volume": 0.1181640625,
+          "compliance": 193.6028335824847,
+          "score": 0.6541707454675147
+        }
+      ],
+      "S4_rail_xy_center": [
+        {
+          "step": 19,
+          "p2_step": 1,
+          "volume": 0.037109375,
+          "compliance": 86206.02432278804,
+          "score": -0.07021160331768961
+        },
+        {
+          "step": 20,
+          "p2_step": 2,
+          "volume": 0.0400390625,
+          "compliance": 64604.84818022131,
+          "score": -0.03369044483340544
+        },
+        {
+          "step": 21,
+          "p2_step": 3,
+          "volume": 0.04296875,
+          "compliance": 50303.04001514858,
+          "score": -0.0029798562043275023
+        },
+        {
+          "step": 22,
+          "p2_step": 4,
+          "volume": 0.0458984375,
+          "compliance": 40610.579991029124,
+          "score": 0.022230189039871506
+        },
+        {
+          "step": 23,
+          "p2_step": 5,
+          "volume": 0.048828125,
+          "compliance": 34132.34002057077,
+          "score": 0.04132156532750897
+        },
+        {
+          "step": 24,
+          "p2_step": 6,
+          "volume": 0.0458984375,
+          "compliance": 35389.1206747977,
+          "score": 0.043149486150538596
+        },
+        {
+          "step": 25,
+          "p2_step": 7,
+          "volume": 0.048828125,
+          "compliance": 29634.207091427998,
+          "score": 0.06280202846910177
+        },
+        {
+          "step": 26,
+          "p2_step": 8,
+          "volume": 0.0517578125,
+          "compliance": 25700.759135922923,
+          "score": 0.07712438572857529
+        },
+        {
+          "step": 27,
+          "p2_step": 9,
+          "volume": 0.0546875,
+          "compliance": 21566.527014926905,
+          "score": 0.09645817519426882
+        },
+        {
+          "step": 28,
+          "p2_step": 10,
+          "volume": 0.0576171875,
+          "compliance": 16601.999671046826,
+          "score": 0.1289008909281908
+        },
+        {
+          "step": 29,
+          "p2_step": 11,
+          "volume": 0.060546875,
+          "compliance": 13778.091019573965,
+          "score": 0.1499166452021663
+        },
+        {
+          "step": 30,
+          "p2_step": 12,
+          "volume": 0.0634765625,
+          "compliance": 11843.79204511895,
+          "score": 0.16558682306568984
+        },
+        {
+          "step": 31,
+          "p2_step": 13,
+          "volume": 0.06640625,
+          "compliance": 10344.75138699978,
+          "score": 0.17883235475982984
+        },
+        {
+          "step": 32,
+          "p2_step": 14,
+          "volume": 0.0693359375,
+          "compliance": 8998.740008798846,
+          "score": 0.19269655971699207
+        },
+        {
+          "step": 33,
+          "p2_step": 15,
+          "volume": 0.06640625,
+          "compliance": 9225.076152070918,
+          "score": 0.1962448890339734
+        },
+        {
+          "step": 34,
+          "p2_step": 16,
+          "volume": 0.0693359375,
+          "compliance": 8489.354986871102,
+          "score": 0.2015540132746838
+        },
+        {
+          "step": 35,
+          "p2_step": 17,
+          "volume": 0.072265625,
+          "compliance": 7961.963985114013,
+          "score": 0.20397886442729796
+        },
+        {
+          "step": 36,
+          "p2_step": 18,
+          "volume": 0.0751953125,
+          "compliance": 7095.284759440207,
+          "score": 0.2141722782669352
+        },
+        {
+          "step": 37,
+          "p2_step": 19,
+          "volume": 0.078125,
+          "compliance": 6359.852808881908,
+          "score": 0.22348102740993125
+        },
+        {
+          "step": 38,
+          "p2_step": 20,
+          "volume": 0.0810546875,
+          "compliance": 5665.475644278069,
+          "score": 0.23373054934643
+        },
+        {
+          "step": 39,
+          "p2_step": 21,
+          "volume": 0.083984375,
+          "compliance": 4953.5766640273305,
+          "score": 0.2468174514413628
+        },
+        {
+          "step": 40,
+          "p2_step": 22,
+          "volume": 0.0869140625,
+          "compliance": 4382.667407849619,
+          "score": 0.2581063638022425
+        },
+        {
+          "step": 41,
+          "p2_step": 23,
+          "volume": 0.08984375,
+          "compliance": 3994.3328267736024,
+          "score": 0.2648851376678595
+        },
+        {
+          "step": 42,
+          "p2_step": 24,
+          "volume": 0.0927734375,
+          "compliance": 3664.6056934606413,
+          "score": 0.2706568680495721
+        },
+        {
+          "step": 43,
+          "p2_step": 25,
+          "volume": 0.095703125,
+          "compliance": 3344.421537722228,
+          "score": 0.2772298334467804
+        },
+        {
+          "step": 44,
+          "p2_step": 26,
+          "volume": 0.0927734375,
+          "compliance": 3700.9752507141643,
+          "score": 0.26915574294333156
+        },
+        {
+          "step": 45,
+          "p2_step": 27,
+          "volume": 0.095703125,
+          "compliance": 3168.191317262131,
+          "score": 0.28545819770715264
+        },
+        {
+          "step": 46,
+          "p2_step": 28,
+          "volume": 0.0986328125,
+          "compliance": 2917.2566425366545,
+          "score": 0.29067684566156904
+        },
+        {
+          "step": 47,
+          "p2_step": 29,
+          "volume": 0.1015625,
+          "compliance": 2642.7489436406777,
+          "score": 0.2983741822340553
+        },
+        {
+          "step": 48,
+          "p2_step": 30,
+          "volume": 0.1044921875,
+          "compliance": 2442.7401082879733,
+          "score": 0.303012489090172
+        },
+        {
+          "step": 49,
+          "p2_step": 31,
+          "volume": 0.107421875,
+          "compliance": 2213.9904321240847,
+          "score": 0.3106338035978776
+        },
+        {
+          "step": 50,
+          "p2_step": 32,
+          "volume": 0.1103515625,
+          "compliance": 2010.0257845267254,
+          "score": 0.3180005237513125
+        },
+        {
+          "step": 51,
+          "p2_step": 33,
+          "volume": 0.11328125,
+          "compliance": 1862.9699196450927,
+          "score": 0.3222248300767957
+        },
+        {
+          "step": 52,
+          "p2_step": 34,
+          "volume": 0.1162109375,
+          "compliance": 1739.6033281522873,
+          "score": 0.3253150757947595
+        },
+        {
+          "step": 53,
+          "p2_step": 35,
+          "volume": 0.119140625,
+          "compliance": 1629.8812329085108,
+          "score": 0.32789385179916297
+        },
+        {
+          "step": 54,
+          "p2_step": 36,
+          "volume": 0.1220703125,
+          "compliance": 1476.661907091404,
+          "score": 0.33557584365916504
+        },
+        {
+          "step": 55,
+          "p2_step": 37,
+          "volume": 0.125,
+          "compliance": 1385.8527322735777,
+          "score": 0.33789902116081116
+        },
+        {
+          "step": 56,
+          "p2_step": 38,
+          "volume": 0.1279296875,
+          "compliance": 1285.9916985361801,
+          "score": 0.341942423466561
+        },
+        {
+          "step": 57,
+          "p2_step": 39,
+          "volume": 0.130859375,
+          "compliance": 1203.5394720357904,
+          "score": 0.34469044411635497
+        },
+        {
+          "step": 58,
+          "p2_step": 40,
+          "volume": 0.1337890625,
+          "compliance": 1127.8713145652046,
+          "score": 0.3472365008032502
+        },
+        {
+          "step": 59,
+          "p2_step": 41,
+          "volume": 0.13671875,
+          "compliance": 1061.1393440039774,
+          "score": 0.3491827789705665
+        },
+        {
+          "step": 60,
+          "p2_step": 42,
+          "volume": 0.1396484375,
+          "compliance": 1000.845990575727,
+          "score": 0.3507503674500705
+        },
+        {
+          "step": 61,
+          "p2_step": 43,
+          "volume": 0.142578125,
+          "compliance": 941.479533698287,
+          "score": 0.3527208782510991
+        },
+        {
+          "step": 62,
+          "p2_step": 44,
+          "volume": 0.1455078125,
+          "compliance": 890.6676329289564,
+          "score": 0.3538299841663648
+        },
+        {
+          "step": 63,
+          "p2_step": 45,
+          "volume": 0.1484375,
+          "compliance": 847.7337303577266,
+          "score": 0.3540154377459749
+        },
+        {
+          "step": 64,
+          "p2_step": 46,
+          "volume": 0.1513671875,
+          "compliance": 811.050266687342,
+          "score": 0.35341531124779924
+        },
+        {
+          "step": 65,
+          "p2_step": 47,
+          "volume": 0.154296875,
+          "compliance": 733.0197377686084,
+          "score": 0.36146732838651363
+        },
+        {
+          "step": 66,
+          "p2_step": 48,
+          "volume": 0.1572265625,
+          "compliance": 684.0018528784959,
+          "score": 0.36466354638942733
+        },
+        {
+          "step": 67,
+          "p2_step": 49,
+          "volume": 0.16015625,
+          "compliance": 646.4456492161564,
+          "score": 0.3659231690986431
+        },
+        {
+          "step": 68,
+          "p2_step": 50,
+          "volume": 0.1630859375,
+          "compliance": 610.2208871044492,
+          "score": 0.36736468212712214
+        },
+        {
+          "step": 69,
+          "p2_step": 51,
+          "volume": 0.166015625,
+          "compliance": 568.4541275792731,
+          "score": 0.37081753900580106
+        },
+        {
+          "step": 70,
+          "p2_step": 52,
+          "volume": 0.1689453125,
+          "compliance": 536.9563720213042,
+          "score": 0.37215806858019096
+        },
+        {
+          "step": 71,
+          "p2_step": 53,
+          "volume": 0.171875,
+          "compliance": 509.46316948177014,
+          "score": 0.3728230224101675
+        },
+        {
+          "step": 72,
+          "p2_step": 54,
+          "volume": 0.1748046875,
+          "compliance": 482.4233177294085,
+          "score": 0.3737883793714175
+        },
+        {
+          "step": 73,
+          "p2_step": 55,
+          "volume": 0.177734375,
+          "compliance": 457.9153895983033,
+          "score": 0.37438922866766844
+        },
+        {
+          "step": 74,
+          "p2_step": 56,
+          "volume": 0.1806640625,
+          "compliance": 427.2560193839194,
+          "score": 0.37759897725666114
+        },
+        {
+          "step": 75,
+          "p2_step": 57,
+          "volume": 0.18359375,
+          "compliance": 403.8677595174971,
+          "score": 0.37883191020550366
+        },
+        {
+          "step": 76,
+          "p2_step": 58,
+          "volume": 0.1806640625,
+          "compliance": 540.081829236891,
+          "score": 0.3419789956771705
+        },
+        {
+          "step": 77,
+          "p2_step": 59,
+          "volume": 0.18359375,
+          "compliance": 401.90754980761085,
+          "score": 0.37957146743804804
+        },
+        {
+          "step": 78,
+          "p2_step": 60,
+          "volume": 0.1865234375,
+          "compliance": 395.1479847896901,
+          "score": 0.3748254862502538
+        },
+        {
+          "step": 79,
+          "p2_step": 61,
+          "volume": 0.189453125,
+          "compliance": 389.85249823460117,
+          "score": 0.3695520749430592
+        },
+        {
+          "step": 80,
+          "p2_step": 62,
+          "volume": 0.1923828125,
+          "compliance": 384.8721255411596,
+          "score": 0.364182208328079
+        },
+        {
+          "step": 81,
+          "p2_step": 63,
+          "volume": 0.1953125,
+          "compliance": 377.16098820680475,
+          "score": 0.3599343822604745
+        },
+        {
+          "step": 82,
+          "p2_step": 64,
+          "volume": 0.18359375,
+          "compliance": 401.90754980761085,
+          "score": 0.37957146743804804
+        },
+        {
+          "step": 83,
+          "p2_step": 65,
+          "volume": 0.185546875,
+          "compliance": 397.56702286244183,
+          "score": 0.37633918872751904
+        },
+        {
+          "step": 84,
+          "p2_step": 66,
+          "volume": 0.18359375,
+          "compliance": 420.4492465416839,
+          "score": 0.3727158725084624
+        },
+        {
+          "step": 85,
+          "p2_step": 67,
+          "volume": 0.185546875,
+          "compliance": 405.1954763793491,
+          "score": 0.3734502066187859
+        },
+        {
+          "step": 86,
+          "p2_step": 68,
+          "volume": 0.1875,
+          "compliance": 403.7451677603978,
+          "score": 0.36911243187499354
+        },
+        {
+          "step": 87,
+          "p2_step": 69,
+          "volume": 0.18359375,
+          "compliance": 401.90754980761085,
+          "score": 0.37957146743804804
+        }
+      ],
+      "S5_rail_xy_3d_eccentric": [
+        {
+          "step": 18,
+          "p2_step": 1,
+          "volume": 0.03515625,
+          "compliance": 47178.3712942091,
+          "score": 0.02629934461229899
+        },
+        {
+          "step": 19,
+          "p2_step": 2,
+          "volume": 0.0380859375,
+          "compliance": 33996.910882814016,
+          "score": 0.06878134636238942
+        },
+        {
+          "step": 20,
+          "p2_step": 3,
+          "volume": 0.041015625,
+          "compliance": 24098.103844278536,
+          "score": 0.11376693246715175
+        },
+        {
+          "step": 21,
+          "p2_step": 4,
+          "volume": 0.0439453125,
+          "compliance": 18604.523612543584,
+          "score": 0.1457702248658046
+        },
+        {
+          "step": 22,
+          "p2_step": 5,
+          "volume": 0.046875,
+          "compliance": 14345.54377281138,
+          "score": 0.17796154475806247
+        },
+        {
+          "step": 23,
+          "p2_step": 6,
+          "volume": 0.0498046875,
+          "compliance": 11316.683823011566,
+          "score": 0.2066865674458851
+        },
+        {
+          "step": 24,
+          "p2_step": 7,
+          "volume": 0.052734375,
+          "compliance": 9550.743146936864,
+          "score": 0.22515105456924855
+        },
+        {
+          "step": 25,
+          "p2_step": 8,
+          "volume": 0.0556640625,
+          "compliance": 7989.65750088202,
+          "score": 0.2449549868890768
+        },
+        {
+          "step": 26,
+          "p2_step": 9,
+          "volume": 0.05859375,
+          "compliance": 6754.751036312285,
+          "score": 0.2631523536846998
+        },
+        {
+          "step": 27,
+          "p2_step": 10,
+          "volume": 0.0615234375,
+          "compliance": 5765.420934052887,
+          "score": 0.27990054901238404
+        },
+        {
+          "step": 28,
+          "p2_step": 11,
+          "volume": 0.064453125,
+          "compliance": 4984.145822316777,
+          "score": 0.29471042846782125
+        },
+        {
+          "step": 29,
+          "p2_step": 12,
+          "volume": 0.0673828125,
+          "compliance": 4221.148719133784,
+          "score": 0.3126422400431077
+        },
+        {
+          "step": 30,
+          "p2_step": 13,
+          "volume": 0.0703125,
+          "compliance": 3756.8690587691003,
+          "score": 0.3230296295228017
+        },
+        {
+          "step": 31,
+          "p2_step": 14,
+          "volume": 0.0732421875,
+          "compliance": 3242.483560574715,
+          "score": 0.3380873072405399
+        },
+        {
+          "step": 32,
+          "p2_step": 15,
+          "volume": 0.076171875,
+          "compliance": 2886.0439349054186,
+          "score": 0.34846428413986874
+        },
+        {
+          "step": 33,
+          "p2_step": 16,
+          "volume": 0.0791015625,
+          "compliance": 2610.7197607480343,
+          "score": 0.35638000401312153
+        },
+        {
+          "step": 34,
+          "p2_step": 17,
+          "volume": 0.08203125,
+          "compliance": 2264.714248859782,
+          "score": 0.3706671806102595
+        },
+        {
+          "step": 35,
+          "p2_step": 18,
+          "volume": 0.0849609375,
+          "compliance": 2025.7801065938734,
+          "score": 0.3802903505521781
+        },
+        {
+          "step": 36,
+          "p2_step": 19,
+          "volume": 0.087890625,
+          "compliance": 1837.2975965155565,
+          "score": 0.3878106100820954
+        },
+        {
+          "step": 37,
+          "p2_step": 20,
+          "volume": 0.0849609375,
+          "compliance": 1951.1523521474578,
+          "score": 0.38599574261810365
+        },
+        {
+          "step": 38,
+          "p2_step": 21,
+          "volume": 0.087890625,
+          "compliance": 1712.018017497232,
+          "score": 0.39854552167239177
+        },
+        {
+          "step": 39,
+          "p2_step": 22,
+          "volume": 0.0908203125,
+          "compliance": 1556.735541820307,
+          "score": 0.40567402443408007
+        },
+        {
+          "step": 40,
+          "p2_step": 23,
+          "volume": 0.09375,
+          "compliance": 1421.6566086626237,
+          "score": 0.4121468521204047
+        },
+        {
+          "step": 41,
+          "p2_step": 24,
+          "volume": 0.0966796875,
+          "compliance": 1310.8115608018213,
+          "score": 0.4171616891928953
+        },
+        {
+          "step": 42,
+          "p2_step": 25,
+          "volume": 0.099609375,
+          "compliance": 1201.4328002239158,
+          "score": 0.42308174295536805
+        },
+        {
+          "step": 43,
+          "p2_step": 26,
+          "volume": 0.1025390625,
+          "compliance": 1107.0929129591268,
+          "score": 0.4281879190239739
+        },
+        {
+          "step": 44,
+          "p2_step": 27,
+          "volume": 0.10546875,
+          "compliance": 1018.4195918289508,
+          "score": 0.4335537640895585
+        },
+        {
+          "step": 45,
+          "p2_step": 28,
+          "volume": 0.1083984375,
+          "compliance": 940.037592034531,
+          "score": 0.4384030787769658
+        },
+        {
+          "step": 46,
+          "p2_step": 29,
+          "volume": 0.111328125,
+          "compliance": 872.1565153249924,
+          "score": 0.4424716371831878
+        },
+        {
+          "step": 47,
+          "p2_step": 30,
+          "volume": 0.1142578125,
+          "compliance": 810.9880220549628,
+          "score": 0.44620041477960615
+        },
+        {
+          "step": 48,
+          "p2_step": 31,
+          "volume": 0.111328125,
+          "compliance": 1223.6563998881338,
+          "score": 0.3909988674133146
+        },
+        {
+          "step": 49,
+          "p2_step": 32,
+          "volume": 0.1142578125,
+          "compliance": 789.9308480723668,
+          "score": 0.45019929283034543
+        },
+        {
+          "step": 50,
+          "p2_step": 33,
+          "volume": 0.1171875,
+          "compliance": 743.022960278254,
+          "score": 0.45218046803867284
+        },
+        {
+          "step": 51,
+          "p2_step": 34,
+          "volume": 0.1142578125,
+          "compliance": 846.9555481894733,
+          "score": 0.439604252689055
+        },
+        {
+          "step": 52,
+          "p2_step": 35,
+          "volume": 0.1171875,
+          "compliance": 697.228820974008,
+          "score": 0.46184988414748296
+        },
+        {
+          "step": 53,
+          "p2_step": 36,
+          "volume": 0.1142578125,
+          "compliance": 1130.8024741114018,
+          "score": 0.39567010624214993
+        },
+        {
+          "step": 54,
+          "p2_step": 37,
+          "volume": 0.1171875,
+          "compliance": 667.9842889869074,
+          "score": 0.46836306320883747
+        },
+        {
+          "step": 55,
+          "p2_step": 38,
+          "volume": 0.1142578125,
+          "compliance": 862.1566613317266,
+          "score": 0.43690030292768667
+        },
+        {
+          "step": 56,
+          "p2_step": 39,
+          "volume": 0.1171875,
+          "compliance": 661.6749710637984,
+          "score": 0.46980560253026893
+        },
+        {
+          "step": 57,
+          "p2_step": 40,
+          "volume": 0.1201171875,
+          "compliance": 630.0095659718872,
+          "score": 0.4699355309316552
+        },
+        {
+          "step": 58,
+          "p2_step": 41,
+          "volume": 0.1171875,
+          "compliance": 712.4550207593629,
+          "score": 0.4585661420297624
+        },
+        {
+          "step": 59,
+          "p2_step": 42,
+          "volume": 0.1201171875,
+          "compliance": 621.7071241801725,
+          "score": 0.47195198584865317
+        },
+        {
+          "step": 60,
+          "p2_step": 43,
+          "volume": 0.1171875,
+          "compliance": 910.8536891645316,
+          "score": 0.4212242324195612
+        },
+        {
+          "step": 61,
+          "p2_step": 44,
+          "volume": 0.1201171875,
+          "compliance": 594.070769084608,
+          "score": 0.47886366695897753
+        },
+        {
+          "step": 62,
+          "p2_step": 45,
+          "volume": 0.123046875,
+          "compliance": 561.7500275992944,
+          "score": 0.48004272665004133
+        },
+        {
+          "step": 63,
+          "p2_step": 46,
+          "volume": 0.1201171875,
+          "compliance": 971.7059372748206,
+          "score": 0.40406983152926335
+        },
+        {
+          "step": 64,
+          "p2_step": 47,
+          "volume": 0.123046875,
+          "compliance": 553.4006123054075,
+          "score": 0.4823189401356759
+        },
+        {
+          "step": 65,
+          "p2_step": 48,
+          "volume": 0.1259765625,
+          "compliance": 523.0481490708567,
+          "score": 0.48356900939664926
+        },
+        {
+          "step": 66,
+          "p2_step": 49,
+          "volume": 0.12890625,
+          "compliance": 493.91454943963015,
+          "score": 0.48495623816194877
+        },
+        {
+          "step": 67,
+          "p2_step": 50,
+          "volume": 0.1259765625,
+          "compliance": 587.9902846603079,
+          "score": 0.4657790411431585
+        },
+        {
+          "step": 68,
+          "p2_step": 51,
+          "volume": 0.12890625,
+          "compliance": 473.68145284168594,
+          "score": 0.49131414196052425
+        },
+        {
+          "step": 69,
+          "p2_step": 52,
+          "volume": 0.1318359375,
+          "compliance": 452.1796507550797,
+          "score": 0.4910513013210599
+        },
+        {
+          "step": 70,
+          "p2_step": 53,
+          "volume": 0.134765625,
+          "compliance": 428.4693343392395,
+          "score": 0.4919140268188157
+        },
+        {
+          "step": 71,
+          "p2_step": 54,
+          "volume": 0.1318359375,
+          "compliance": 517.7039398997101,
+          "score": 0.47048164170788154
+        },
+        {
+          "step": 72,
+          "p2_step": 55,
+          "volume": 0.134765625,
+          "compliance": 420.376277241782,
+          "score": 0.49481256755089875
+        },
+        {
+          "step": 73,
+          "p2_step": 56,
+          "volume": 0.1376953125,
+          "compliance": 398.08326418055003,
+          "score": 0.49577084682260975
+        },
+        {
+          "step": 74,
+          "p2_step": 57,
+          "volume": 0.134765625,
+          "compliance": 525.4203589362315,
+          "score": 0.4609085236284618
+        },
+        {
+          "step": 75,
+          "p2_step": 58,
+          "volume": 0.1376953125,
+          "compliance": 395.1188988865357,
+          "score": 0.49690698774634556
+        },
+        {
+          "step": 76,
+          "p2_step": 59,
+          "volume": 0.140625,
+          "compliance": 381.3747916394755,
+          "score": 0.49496430581775963
+        },
+        {
+          "step": 77,
+          "p2_step": 60,
+          "volume": 0.1435546875,
+          "compliance": 365.7383669766261,
+          "score": 0.4940035987486362
+        },
+        {
+          "step": 78,
+          "p2_step": 61,
+          "volume": 0.140625,
+          "compliance": 394.1316724413821,
+          "score": 0.489963032331832
+        },
+        {
+          "step": 79,
+          "p2_step": 62,
+          "volume": 0.1435546875,
+          "compliance": 355.58455321372696,
+          "score": 0.49828327089814706
+        },
+        {
+          "step": 80,
+          "p2_step": 63,
+          "volume": 0.146484375,
+          "compliance": 337.8036744862255,
+          "score": 0.4987565332333417
+        },
+        {
+          "step": 81,
+          "p2_step": 64,
+          "volume": 0.1435546875,
+          "compliance": 387.76772213972095,
+          "score": 0.4851132018283495
+        },
+        {
+          "step": 82,
+          "p2_step": 65,
+          "volume": 0.146484375,
+          "compliance": 334.7912698667026,
+          "score": 0.5001181188706446
+        },
+        {
+          "step": 83,
+          "p2_step": 66,
+          "volume": 0.1435546875,
+          "compliance": 447.98215765785596,
+          "score": 0.46317203024521714
+        },
+        {
+          "step": 84,
+          "p2_step": 67,
+          "volume": 0.146484375,
+          "compliance": 331.8289610641486,
+          "score": 0.5014690619455103
+        },
+        {
+          "step": 85,
+          "p2_step": 68,
+          "volume": 0.1435546875,
+          "compliance": 444.52973899054143,
+          "score": 0.46434799406411154
+        },
+        {
+          "step": 86,
+          "p2_step": 69,
+          "volume": 0.146484375,
+          "compliance": 328.433386878406,
+          "score": 0.5030325078941477
+        },
+        {
+          "step": 87,
+          "p2_step": 70,
+          "volume": 0.1494140625,
+          "compliance": 315.56598520455515,
+          "score": 0.5017832791598036
+        },
+        {
+          "step": 88,
+          "p2_step": 71,
+          "volume": 0.146484375,
+          "compliance": 379.5388554588271,
+          "score": 0.4810493772407315
+        },
+        {
+          "step": 89,
+          "p2_step": 72,
+          "volume": 0.1494140625,
+          "compliance": 310.7421389008841,
+          "score": 0.5041247909880483
+        },
+        {
+          "step": 90,
+          "p2_step": 73,
+          "volume": 0.146484375,
+          "compliance": 401.0748960901161,
+          "score": 0.4726601446203256
+        },
+        {
+          "step": 91,
+          "p2_step": 74,
+          "volume": 0.1494140625,
+          "compliance": 309.4318353429325,
+          "score": 0.5047670961034687
+        },
+        {
+          "step": 92,
+          "p2_step": 75,
+          "volume": 0.146484375,
+          "compliance": 399.7635051094395,
+          "score": 0.4731579619856193
+        },
+        {
+          "step": 93,
+          "p2_step": 76,
+          "volume": 0.1494140625,
+          "compliance": 309.1143153270292,
+          "score": 0.504923152433194
+        },
+        {
+          "step": 94,
+          "p2_step": 77,
+          "volume": 0.146484375,
+          "compliance": 399.1527115640881,
+          "score": 0.4733903831315821
+        },
+        {
+          "step": 95,
+          "p2_step": 78,
+          "volume": 0.1494140625,
+          "compliance": 309.02811635914134,
+          "score": 0.504965545600361
+        },
+        {
+          "step": 96,
+          "p2_step": 79,
+          "volume": 0.1474609375,
+          "compliance": 318.54647933211555,
+          "score": 0.5052371729263033
+        },
+        {
+          "step": 97,
+          "p2_step": 80,
+          "volume": 0.1494140625,
+          "compliance": 308.5413407018168,
+          "score": 0.505205166935718
+        },
+        {
+          "step": 98,
+          "p2_step": 81,
+          "volume": 0.14764404296875,
+          "compliance": 335.8565700849198,
+          "score": 0.4967360456162975
+        },
+        {
+          "step": 99,
+          "p2_step": 82,
+          "volume": 0.14959716796875,
+          "compliance": 307.45677690418063,
+          "score": 0.5052826555350486
+        },
+        {
+          "step": 100,
+          "p2_step": 83,
+          "volume": 0.14764404296875,
+          "compliance": 327.1839081305242,
+          "score": 0.5007127151037143
+        },
+        {
+          "step": 101,
+          "p2_step": 84,
+          "volume": 0.14910888671875,
+          "compliance": 306.6315039172662,
+          "score": 0.5069119126283822
+        },
+        {
+          "step": 102,
+          "p2_step": 85,
+          "volume": 0.147705078125,
+          "compliance": 326.70775874572087,
+          "score": 0.5007814977675473
+        },
+        {
+          "step": 103,
+          "p2_step": 86,
+          "volume": 0.149169921875,
+          "compliance": 306.31753250719606,
+          "score": 0.5069150460755588
+        },
+        {
+          "step": 104,
+          "p2_step": 87,
+          "volume": 0.150634765625,
+          "compliance": 304.222609509029,
+          "score": 0.5042960654062358
+        },
+        {
+          "step": 105,
+          "p2_step": 88,
+          "volume": 0.152099609375,
+          "compliance": 299.0439290662438,
+          "score": 0.5032437300054627
+        },
+        {
+          "step": 106,
+          "p2_step": 89,
+          "volume": 0.153564453125,
+          "compliance": 294.6448584764773,
+          "score": 0.5018342637019035
+        },
+        {
+          "step": 107,
+          "p2_step": 90,
+          "volume": 0.155029296875,
+          "compliance": 292.7906561664855,
+          "score": 0.4991317332765586
+        },
+        {
+          "step": 108,
+          "p2_step": 91,
+          "volume": 0.156005859375,
+          "compliance": 291.509390413236,
+          "score": 0.4973569593144438
+        },
+        {
+          "step": 109,
+          "p2_step": 92,
+          "volume": 0.149169921875,
+          "compliance": 306.31753250719606,
+          "score": 0.5069150460755588
+        },
+        {
+          "step": 110,
+          "p2_step": 93,
+          "volume": 0.150146484375,
+          "compliance": 305.96869886142076,
+          "score": 0.504646839181129
+        },
+        {
+          "step": 111,
+          "p2_step": 94,
+          "volume": 0.149169921875,
+          "compliance": 305.98558470697185,
+          "score": 0.5070798568948924
+        },
+        {
+          "step": 112,
+          "p2_step": 95,
+          "volume": 0.150146484375,
+          "compliance": 305.48568572728357,
+          "score": 0.5048869862655783
+        },
+        {
+          "step": 113,
+          "p2_step": 96,
+          "volume": 0.1494140625,
+          "compliance": 305.4952463132291,
+          "score": 0.5067132838867742
+        },
+        {
+          "step": 114,
+          "p2_step": 97,
+          "volume": 0.149169921875,
+          "compliance": 305.98558470697185,
+          "score": 0.5070798568948924
+        }
+      ],
+      "S6_short_deep_clamp": [
+        {
+          "step": 13,
+          "p2_step": 1,
+          "volume": 0.025390625,
+          "compliance": 35449.51899118131,
+          "score": 0.09415981615950608
+        },
+        {
+          "step": 14,
+          "p2_step": 2,
+          "volume": 0.0283203125,
+          "compliance": 20480.78289582076,
+          "score": 0.17022792488250627
+        },
+        {
+          "step": 15,
+          "p2_step": 3,
+          "volume": 0.03125,
+          "compliance": 14675.36629108614,
+          "score": 0.21356886754691096
+        },
+        {
+          "step": 16,
+          "p2_step": 4,
+          "volume": 0.0341796875,
+          "compliance": 10181.215166465005,
+          "score": 0.26182091572691957
+        },
+        {
+          "step": 17,
+          "p2_step": 5,
+          "volume": 0.037109375,
+          "compliance": 7776.317281774765,
+          "score": 0.29545567231994174
+        },
+        {
+          "step": 18,
+          "p2_step": 6,
+          "volume": 0.0341796875,
+          "compliance": 7885.2453073699335,
+          "score": 0.3006654582285977
+        },
+        {
+          "step": 19,
+          "p2_step": 7,
+          "volume": 0.037109375,
+          "compliance": 6332.949038776893,
+          "score": 0.3266644648537831
+        },
+        {
+          "step": 20,
+          "p2_step": 8,
+          "volume": 0.0400390625,
+          "compliance": 4803.60029910003,
+          "score": 0.3613539416319511
+        },
+        {
+          "step": 21,
+          "p2_step": 9,
+          "volume": 0.04296875,
+          "compliance": 3829.869422350301,
+          "score": 0.3884637364978769
+        },
+        {
+          "step": 22,
+          "p2_step": 10,
+          "volume": 0.0458984375,
+          "compliance": 2884.4158562805765,
+          "score": 0.42423365024164916
+        },
+        {
+          "step": 23,
+          "p2_step": 11,
+          "volume": 0.04296875,
+          "compliance": 2955.2373410808896,
+          "score": 0.42787079701020236
+        },
+        {
+          "step": 24,
+          "p2_step": 12,
+          "volume": 0.0458984375,
+          "compliance": 2451.598332000328,
+          "score": 0.44894664523062155
+        },
+        {
+          "step": 25,
+          "p2_step": 13,
+          "volume": 0.04296875,
+          "compliance": 2584.664526983497,
+          "score": 0.44823666115080896
+        },
+        {
+          "step": 26,
+          "p2_step": 14,
+          "volume": 0.0458984375,
+          "compliance": 2009.5638033130851,
+          "score": 0.47916827641667725
+        },
+        {
+          "step": 27,
+          "p2_step": 15,
+          "volume": 0.048828125,
+          "compliance": 1613.7505583764619,
+          "score": 0.5051869455590943
+        },
+        {
+          "step": 28,
+          "p2_step": 16,
+          "volume": 0.0517578125,
+          "compliance": 1306.5764976275327,
+          "score": 0.5299582740699046
+        },
+        {
+          "step": 29,
+          "p2_step": 17,
+          "volume": 0.0546875,
+          "compliance": 1052.4151607000779,
+          "score": 0.5555157664899604
+        },
+        {
+          "step": 30,
+          "p2_step": 18,
+          "volume": 0.0576171875,
+          "compliance": 870.9061467563305,
+          "score": 0.5769670567329108
+        },
+        {
+          "step": 31,
+          "p2_step": 19,
+          "volume": 0.060546875,
+          "compliance": 733.4970096350974,
+          "score": 0.5957433908312706
+        },
+        {
+          "step": 32,
+          "p2_step": 20,
+          "volume": 0.0576171875,
+          "compliance": 768.9855675250784,
+          "score": 0.5958856651167203
+        },
+        {
+          "step": 33,
+          "p2_step": 21,
+          "volume": 0.060546875,
+          "compliance": 666.5958122501745,
+          "score": 0.6102809091611491
+        },
+        {
+          "step": 34,
+          "p2_step": 22,
+          "volume": 0.0634765625,
+          "compliance": 585.5687551399063,
+          "score": 0.6226563303171491
+        },
+        {
+          "step": 35,
+          "p2_step": 23,
+          "volume": 0.06640625,
+          "compliance": 511.77074820795497,
+          "score": 0.6358079644000868
+        },
+        {
+          "step": 36,
+          "p2_step": 24,
+          "volume": 0.0693359375,
+          "compliance": 452.5619533790121,
+          "score": 0.647172842156167
+        },
+        {
+          "step": 37,
+          "p2_step": 25,
+          "volume": 0.06640625,
+          "compliance": 478.04432786365396,
+          "score": 0.6461705156650565
+        },
+        {
+          "step": 38,
+          "p2_step": 26,
+          "volume": 0.0693359375,
+          "compliance": 418.55629389001706,
+          "score": 0.6590462993485494
+        },
+        {
+          "step": 39,
+          "p2_step": 27,
+          "volume": 0.072265625,
+          "compliance": 372.23952315995325,
+          "score": 0.6695480683824795
+        },
+        {
+          "step": 40,
+          "p2_step": 28,
+          "volume": 0.0751953125,
+          "compliance": 337.700375684018,
+          "score": 0.6770256784275412
+        },
+        {
+          "step": 41,
+          "p2_step": 29,
+          "volume": 0.072265625,
+          "compliance": 361.00151081158737,
+          "score": 0.6742077806903135
+        },
+        {
+          "step": 42,
+          "p2_step": 30,
+          "volume": 0.0693359375,
+          "compliance": 607.4611717747376,
+          "score": 0.60242867300766
+        },
+        {
+          "step": 43,
+          "p2_step": 31,
+          "volume": 0.072265625,
+          "compliance": 325.1290624410707,
+          "score": 0.6901164104101858
+        },
+        {
+          "step": 44,
+          "p2_step": 32,
+          "volume": 0.0693359375,
+          "compliance": 473.4737857389705,
+          "score": 0.6403065776217416
+        },
+        {
+          "step": 45,
+          "p2_step": 33,
+          "volume": 0.072265625,
+          "compliance": 311.46352172759464,
+          "score": 0.6966434210450504
+        },
+        {
+          "step": 46,
+          "p2_step": 34,
+          "volume": 0.0693359375,
+          "compliance": 466.5636902808605,
+          "score": 0.6425413281728362
+        },
+        {
+          "step": 47,
+          "p2_step": 35,
+          "volume": 0.072265625,
+          "compliance": 299.3031996587412,
+          "score": 0.7026969616298298
+        },
+        {
+          "step": 48,
+          "p2_step": 36,
+          "volume": 0.0751953125,
+          "compliance": 280.88367525436314,
+          "score": 0.705027444075512
+        },
+        {
+          "step": 49,
+          "p2_step": 37,
+          "volume": 0.072265625,
+          "compliance": 444.8099816349729,
+          "score": 0.6424748539781409
+        },
+        {
+          "step": 50,
+          "p2_step": 38,
+          "volume": 0.0751953125,
+          "compliance": 280.80997341488074,
+          "score": 0.705067333812056
+        },
+        {
+          "step": 51,
+          "p2_step": 39,
+          "volume": 0.078125,
+          "compliance": 258.73354386042547,
+          "score": 0.7101890420281165
+        },
+        {
+          "step": 52,
+          "p2_step": 40,
+          "volume": 0.0810546875,
+          "compliance": 228.53017235223484,
+          "score": 0.7217330397413979
+        },
+        {
+          "step": 53,
+          "p2_step": 41,
+          "volume": 0.078125,
+          "compliance": 360.4782555390605,
+          "score": 0.6597798245531307
+        },
+        {
+          "step": 54,
+          "p2_step": 42,
+          "volume": 0.0810546875,
+          "compliance": 219.39600294591708,
+          "score": 0.727933232350827
+        },
+        {
+          "step": 55,
+          "p2_step": 43,
+          "volume": 0.083984375,
+          "compliance": 202.82902325942425,
+          "score": 0.7325435277525421
+        },
+        {
+          "step": 56,
+          "p2_step": 44,
+          "volume": 0.0810546875,
+          "compliance": 318.89900062142664,
+          "score": 0.6710846758675761
+        },
+        {
+          "step": 57,
+          "p2_step": 45,
+          "volume": 0.083984375,
+          "compliance": 194.4787094377859,
+          "score": 0.73893384014784
+        },
+        {
+          "step": 58,
+          "p2_step": 46,
+          "volume": 0.0869140625,
+          "compliance": 177.75073219676494,
+          "score": 0.7452808543219513
+        },
+        {
+          "step": 59,
+          "p2_step": 47,
+          "volume": 0.083984375,
+          "compliance": 287.54102958262285,
+          "score": 0.6794941242888907
+        },
+        {
+          "step": 60,
+          "p2_step": 48,
+          "volume": 0.0869140625,
+          "compliance": 171.88651121053695,
+          "score": 0.7503802148783445
+        },
+        {
+          "step": 61,
+          "p2_step": 49,
+          "volume": 0.08984375,
+          "compliance": 159.10123594950278,
+          "score": 0.7548048813104505
+        },
+        {
+          "step": 62,
+          "p2_step": 50,
+          "volume": 0.0869140625,
+          "compliance": 232.61210191400556,
+          "score": 0.7043935367712353
+        },
+        {
+          "step": 63,
+          "p2_step": 51,
+          "volume": 0.08984375,
+          "compliance": 154.13690192523185,
+          "score": 0.7596233060275851
+        },
+        {
+          "step": 64,
+          "p2_step": 52,
+          "volume": 0.0927734375,
+          "compliance": 145.98068790870292,
+          "score": 0.7605630142001216
+        },
+        {
+          "step": 65,
+          "p2_step": 53,
+          "volume": 0.08984375,
+          "compliance": 188.87935381255602,
+          "score": 0.7287260541019618
+        },
+        {
+          "step": 66,
+          "p2_step": 54,
+          "volume": 0.0927734375,
+          "compliance": 138.21316868239313,
+          "score": 0.7688741079393655
+        },
+        {
+          "step": 67,
+          "p2_step": 55,
+          "volume": 0.095703125,
+          "compliance": 128.5870850955077,
+          "score": 0.7725231144637654
+        },
+        {
+          "step": 68,
+          "p2_step": 56,
+          "volume": 0.0986328125,
+          "compliance": 119.64303356945022,
+          "score": 0.7761573731117508
+        },
+        {
+          "step": 69,
+          "p2_step": 57,
+          "volume": 0.1015625,
+          "compliance": 111.36794888706466,
+          "score": 0.7797276726008955
+        },
+        {
+          "step": 70,
+          "p2_step": 58,
+          "volume": 0.1044921875,
+          "compliance": 103.32571928173229,
+          "score": 0.7837965782229517
+        },
+        {
+          "step": 71,
+          "p2_step": 59,
+          "volume": 0.107421875,
+          "compliance": 97.56890859312877,
+          "score": 0.7851863060519841
+        },
+        {
+          "step": 72,
+          "p2_step": 60,
+          "volume": 0.1103515625,
+          "compliance": 92.82837812965606,
+          "score": 0.7854328268214159
+        },
+        {
+          "step": 73,
+          "p2_step": 61,
+          "volume": 0.107421875,
+          "compliance": 140.77307405504618,
+          "score": 0.7294634544659941
+        },
+        {
+          "step": 74,
+          "p2_step": 62,
+          "volume": 0.1103515625,
+          "compliance": 90.85557267372359,
+          "score": 0.7886980442015094
+        },
+        {
+          "step": 75,
+          "p2_step": 63,
+          "volume": 0.107421875,
+          "compliance": 102.61450510323935,
+          "score": 0.7775222482716984
+        },
+        {
+          "step": 76,
+          "p2_step": 64,
+          "volume": 0.1103515625,
+          "compliance": 88.69438814962069,
+          "score": 0.7923574440069112
+        },
+        {
+          "step": 77,
+          "p2_step": 65,
+          "volume": 0.107421875,
+          "compliance": 130.03140188399084,
+          "score": 0.7415284268361985
+        },
+        {
+          "step": 78,
+          "p2_step": 66,
+          "volume": 0.1103515625,
+          "compliance": 87.0948674238314,
+          "score": 0.7951236969062192
+        },
+        {
+          "step": 79,
+          "p2_step": 67,
+          "volume": 0.107421875,
+          "compliance": 128.28203772310937,
+          "score": 0.7435872650162486
+        },
+        {
+          "step": 80,
+          "p2_step": 68,
+          "volume": 0.1103515625,
+          "compliance": 85.76246222548119,
+          "score": 0.7974670593834572
+        },
+        {
+          "step": 81,
+          "p2_step": 69,
+          "volume": 0.107421875,
+          "compliance": 126.57027787161107,
+          "score": 0.7456292057574896
+        },
+        {
+          "step": 82,
+          "p2_step": 70,
+          "volume": 0.1103515625,
+          "compliance": 84.56332889473693,
+          "score": 0.7996073689200598
+        },
+        {
+          "step": 83,
+          "p2_step": 71,
+          "volume": 0.107421875,
+          "compliance": 105.45371459078078,
+          "score": 0.7733736536946929
+        },
+        {
+          "step": 84,
+          "p2_step": 72,
+          "volume": 0.1103515625,
+          "compliance": 84.30840335550866,
+          "score": 0.8000662911228738
+        },
+        {
+          "step": 85,
+          "p2_step": 73,
+          "volume": 0.107421875,
+          "compliance": 104.49360310462387,
+          "score": 0.7747639158912673
+        },
+        {
+          "step": 86,
+          "p2_step": 74,
+          "volume": 0.1044921875,
+          "compliance": 171.78599433677303,
+          "score": 0.7065238176884371
+        },
+        {
+          "step": 87,
+          "p2_step": 75,
+          "volume": 0.107421875,
+          "compliance": 85.4599934065324,
+          "score": 0.8053283132590315
+        },
+        {
+          "step": 88,
+          "p2_step": 76,
+          "volume": 0.1044921875,
+          "compliance": 97.27739531525722,
+          "score": 0.7929653545315306
+        },
+        {
+          "step": 89,
+          "p2_step": 77,
+          "volume": 0.107421875,
+          "compliance": 85.60117074034076,
+          "score": 0.8050774159505258
+        },
+        {
+          "step": 90,
+          "p2_step": 78,
+          "volume": 0.1044921875,
+          "compliance": 97.40025924505977,
+          "score": 0.7927734917635093
+        },
+        {
+          "step": 91,
+          "p2_step": 79,
+          "volume": 0.107421875,
+          "compliance": 85.4383580586608,
+          "score": 0.8053667997541618
+        },
+        {
+          "step": 92,
+          "p2_step": 80,
+          "volume": 0.1103515625,
+          "compliance": 83.5777486146331,
+          "score": 0.8013893599126083
+        },
+        {
+          "step": 93,
+          "p2_step": 81,
+          "volume": 0.11328125,
+          "compliance": 80.52009189262967,
+          "score": 0.7997303833523295
+        },
+        {
+          "step": 94,
+          "p2_step": 82,
+          "volume": 0.111328125,
+          "compliance": 82.02836341426367,
+          "score": 0.801792271110283
+        },
+        {
+          "step": 95,
+          "p2_step": 83,
+          "volume": 0.109375,
+          "compliance": 84.09627728564253,
+          "score": 0.8028906300858383
+        },
+        {
+          "step": 96,
+          "p2_step": 84,
+          "volume": 0.107421875,
+          "compliance": 86.25781038461744,
+          "score": 0.803915862146487
+        },
+        {
+          "step": 97,
+          "p2_step": 85,
+          "volume": 0.10546875,
+          "compliance": 89.23826988067574,
+          "score": 0.8036352253878616
+        },
+        {
+          "step": 98,
+          "p2_step": 86,
+          "volume": 0.107421875,
+          "compliance": 87.45193691785171,
+          "score": 0.801826011007375
+        },
+        {
+          "step": 99,
+          "p2_step": 87,
+          "volume": 0.10595703125,
+          "compliance": 107.99247580320622,
+          "score": 0.7734196976475648
+        },
+        {
+          "step": 100,
+          "p2_step": 88,
+          "volume": 0.1044921875,
+          "compliance": 163.67764211392534,
+          "score": 0.7138732552114222
+        },
+        {
+          "step": 101,
+          "p2_step": 89,
+          "volume": 0.10595703125,
+          "compliance": 161.95488765876007,
+          "score": 0.7118195011631592
+        },
+        {
+          "step": 102,
+          "p2_step": 90,
+          "volume": 0.107421875,
+          "compliance": 85.4383580586608,
+          "score": 0.8053667997541618
+        },
+        {
+          "step": 103,
+          "p2_step": 91,
+          "volume": 0.10888671875,
+          "compliance": 83.94377863568477,
+          "score": 0.8043872230157725
+        },
+        {
+          "step": 104,
+          "p2_step": 92,
+          "volume": 0.107421875,
+          "compliance": 94.47081309499616,
+          "score": 0.7900911338538906
+        },
+        {
+          "step": 105,
+          "p2_step": 93,
+          "volume": 0.10595703125,
+          "compliance": 135.97210057416729,
+          "score": 0.738399989485018
+        },
+        {
+          "step": 106,
+          "p2_step": 94,
+          "volume": 0.107421875,
+          "compliance": 89.32004685944536,
+          "score": 0.7986131827157223
+        },
+        {
+          "step": 107,
+          "p2_step": 95,
+          "volume": 0.107421875,
+          "compliance": 85.4383580586608,
+          "score": 0.8053667997541618
+        },
+        {
+          "step": 108,
+          "p2_step": 96,
+          "volume": 0.1083984375,
+          "compliance": 84.89143460016895,
+          "score": 0.8039015507392877
+        },
+        {
+          "step": 109,
+          "p2_step": 97,
+          "volume": 0.107421875,
+          "compliance": 85.4383580586608,
+          "score": 0.8053667997541618
+        }
+      ]
+    },
+    "ood": {
+      "G1_dual_pad_angled": [
+        {
+          "step": 27,
+          "p2_step": 1,
+          "volume": 0.052734375,
+          "compliance": 7877.875761143993,
+          "score": 0.25442086789564966
+        },
+        {
+          "step": 28,
+          "p2_step": 2,
+          "volume": 0.0556640625,
+          "compliance": 5161.773561879796,
+          "score": 0.31136021164394767
+        },
+        {
+          "step": 29,
+          "p2_step": 3,
+          "volume": 0.05859375,
+          "compliance": 4394.55501937323,
+          "score": 0.32849540784254405
+        },
+        {
+          "step": 30,
+          "p2_step": 4,
+          "volume": 0.0615234375,
+          "compliance": 3946.3867698382783,
+          "score": 0.3174223236274486
+        },
+        {
+          "step": 31,
+          "p2_step": 5,
+          "volume": 0.064453125,
+          "compliance": 3614.4242206138197,
+          "score": 0.34355349415730485
+        },
+        {
+          "step": 32,
+          "p2_step": 6,
+          "volume": 0.0673828125,
+          "compliance": 3142.88147128799,
+          "score": 0.3574781678366348
+        },
+        {
+          "step": 33,
+          "p2_step": 7,
+          "volume": 0.0703125,
+          "compliance": 2800.6849359994403,
+          "score": 0.36767626058670655
+        },
+        {
+          "step": 34,
+          "p2_step": 8,
+          "volume": 0.0732421875,
+          "compliance": 2434.8984288931306,
+          "score": 0.3816262339405144
+        },
+        {
+          "step": 35,
+          "p2_step": 9,
+          "volume": 0.076171875,
+          "compliance": 2121.068123021455,
+          "score": 0.3952761965097642
+        },
+        {
+          "step": 36,
+          "p2_step": 10,
+          "volume": 0.0791015625,
+          "compliance": 1890.0334357578522,
+          "score": 0.4054817732455328
+        },
+        {
+          "step": 37,
+          "p2_step": 11,
+          "volume": 0.08203125,
+          "compliance": 1654.2296392081453,
+          "score": 0.4184133457308016
+        },
+        {
+          "step": 38,
+          "p2_step": 12,
+          "volume": 0.0849609375,
+          "compliance": 1498.8542556116643,
+          "score": 0.4260818643870645
+        },
+        {
+          "step": 39,
+          "p2_step": 13,
+          "volume": 0.087890625,
+          "compliance": 1319.5954086720171,
+          "score": 0.43811915896457365
+        },
+        {
+          "step": 40,
+          "p2_step": 14,
+          "volume": 0.0908203125,
+          "compliance": 1182.294848766589,
+          "score": 0.44749518966783886
+        },
+        {
+          "step": 41,
+          "p2_step": 15,
+          "volume": 0.09375,
+          "compliance": 1046.2228300961156,
+          "score": 0.45875653254489523
+        },
+        {
+          "step": 42,
+          "p2_step": 16,
+          "volume": 0.0966796875,
+          "compliance": 942.7470060973534,
+          "score": 0.4672624745915809
+        },
+        {
+          "step": 43,
+          "p2_step": 17,
+          "volume": 0.099609375,
+          "compliance": 847.0006625520664,
+          "score": 0.47621724998235415
+        },
+        {
+          "step": 44,
+          "p2_step": 18,
+          "volume": 0.1025390625,
+          "compliance": 769.9371342071126,
+          "score": 0.4833930005676057
+        },
+        {
+          "step": 45,
+          "p2_step": 19,
+          "volume": 0.10546875,
+          "compliance": 704.6514506651567,
+          "score": 0.48953710237853143
+        },
+        {
+          "step": 46,
+          "p2_step": 20,
+          "volume": 0.1083984375,
+          "compliance": 643.127916505355,
+          "score": 0.4960998296960908
+        },
+        {
+          "step": 47,
+          "p2_step": 21,
+          "volume": 0.111328125,
+          "compliance": 598.185140877886,
+          "score": 0.4997872202176138
+        },
+        {
+          "step": 48,
+          "p2_step": 22,
+          "volume": 0.1142578125,
+          "compliance": 557.949584424161,
+          "score": 0.5030472332946958
+        },
+        {
+          "step": 49,
+          "p2_step": 23,
+          "volume": 0.1171875,
+          "compliance": 520.9883668842431,
+          "score": 0.506141440874024
+        },
+        {
+          "step": 50,
+          "p2_step": 24,
+          "volume": 0.1201171875,
+          "compliance": 479.82551970825165,
+          "score": 0.511327861421115
+        },
+        {
+          "step": 51,
+          "p2_step": 25,
+          "volume": 0.123046875,
+          "compliance": 449.8067633173362,
+          "score": 0.5138237190720928
+        },
+        {
+          "step": 52,
+          "p2_step": 26,
+          "volume": 0.1259765625,
+          "compliance": 426.415097175591,
+          "score": 0.5146171933977556
+        },
+        {
+          "step": 53,
+          "p2_step": 27,
+          "volume": 0.12890625,
+          "compliance": 402.80158773469145,
+          "score": 0.5159524641853652
+        },
+        {
+          "step": 54,
+          "p2_step": 28,
+          "volume": 0.1318359375,
+          "compliance": 384.09832053221555,
+          "score": 0.5158553133733133
+        },
+        {
+          "step": 55,
+          "p2_step": 29,
+          "volume": 0.134765625,
+          "compliance": 366.6320878850753,
+          "score": 0.5156052722885965
+        },
+        {
+          "step": 56,
+          "p2_step": 30,
+          "volume": 0.1376953125,
+          "compliance": 349.8814552950504,
+          "score": 0.5153893952592682
+        },
+        {
+          "step": 57,
+          "p2_step": 31,
+          "volume": 0.140625,
+          "compliance": 333.0233678740821,
+          "score": 0.5155713520146912
+        },
+        {
+          "step": 58,
+          "p2_step": 32,
+          "volume": 0.1435546875,
+          "compliance": 317.4890457687967,
+          "score": 0.5155082203069178
+        },
+        {
+          "step": 59,
+          "p2_step": 33,
+          "volume": 0.146484375,
+          "compliance": 303.7302652801144,
+          "score": 0.5149182381891964
+        },
+        {
+          "step": 60,
+          "p2_step": 34,
+          "volume": 0.1484375,
+          "compliance": 300.2762013580783,
+          "score": 0.5117739303835402
+        },
+        {
+          "step": 61,
+          "p2_step": 35,
+          "volume": 0.150390625,
+          "compliance": 297.60010764591,
+          "score": 0.5082518581126176
+        },
+        {
+          "step": 62,
+          "p2_step": 36,
+          "volume": 0.15185546875,
+          "compliance": 294.43076016290695,
+          "score": 0.5062172150452603
+        },
+        {
+          "step": 63,
+          "p2_step": 37,
+          "volume": 0.1533203125,
+          "compliance": 292.69647016174116,
+          "score": 0.5034530990019735
+        },
+        {
+          "step": 64,
+          "p2_step": 38,
+          "volume": 0.12890625,
+          "compliance": 402.80158773469145,
+          "score": 0.5159524641853652
+        },
+        {
+          "step": 65,
+          "p2_step": 39,
+          "volume": 0.12890625,
+          "compliance": 402.80158773469145,
+          "score": 0.5159524641853652
+        }
+      ],
+      "G2_bridge_mbb": [
+        {
+          "step": 23,
+          "p2_step": 1,
+          "volume": 0.044921875,
+          "compliance": 24433.023323393147,
+          "score": 0.001685897849108317
+        },
+        {
+          "step": 24,
+          "p2_step": 2,
+          "volume": 0.0478515625,
+          "compliance": 13682.332818880954,
+          "score": 0.08495993910151894
+        },
+        {
+          "step": 25,
+          "p2_step": 3,
+          "volume": 0.044921875,
+          "compliance": 13693.03427849176,
+          "score": 0.11296389738828487
+        },
+        {
+          "step": 26,
+          "p2_step": 4,
+          "volume": 0.0478515625,
+          "compliance": 9590.463588483171,
+          "score": 0.16152315183192295
+        },
+        {
+          "step": 27,
+          "p2_step": 5,
+          "volume": 0.05078125,
+          "compliance": 6901.2762477041615,
+          "score": 0.20612831160122563
+        },
+        {
+          "step": 28,
+          "p2_step": 6,
+          "volume": 0.0537109375,
+          "compliance": 5596.175923454928,
+          "score": 0.2321424988951281
+        },
+        {
+          "step": 29,
+          "p2_step": 7,
+          "volume": 0.056640625,
+          "compliance": 4400.744056889675,
+          "score": 0.2628841261867597
+        },
+        {
+          "step": 30,
+          "p2_step": 8,
+          "volume": 0.0595703125,
+          "compliance": 3540.9674996433423,
+          "score": 0.2898856378813281
+        },
+        {
+          "step": 31,
+          "p2_step": 9,
+          "volume": 0.0625,
+          "compliance": 3105.301784134301,
+          "score": 0.3033886655106356
+        },
+        {
+          "step": 32,
+          "p2_step": 10,
+          "volume": 0.0654296875,
+          "compliance": 2510.5851127356113,
+          "score": 0.3291724594716111
+        },
+        {
+          "step": 33,
+          "p2_step": 11,
+          "volume": 0.068359375,
+          "compliance": 2204.2424715838397,
+          "score": 0.3425322129125145
+        },
+        {
+          "step": 34,
+          "p2_step": 12,
+          "volume": 0.0712890625,
+          "compliance": 1954.4268517204741,
+          "score": 0.3540643821057181
+        },
+        {
+          "step": 35,
+          "p2_step": 13,
+          "volume": 0.07421875,
+          "compliance": 1830.6427989217316,
+          "score": 0.3567194925216647
+        },
+        {
+          "step": 36,
+          "p2_step": 14,
+          "volume": 0.0771484375,
+          "compliance": 1782.0678597158114,
+          "score": 0.3532769420768074
+        },
+        {
+          "step": 37,
+          "p2_step": 15,
+          "volume": 0.080078125,
+          "compliance": 1125.1015929785904,
+          "score": 0.4617351396214452
+        },
+        {
+          "step": 38,
+          "p2_step": 16,
+          "volume": 0.0771484375,
+          "compliance": 1150.4465690325426,
+          "score": 0.46566741976757453
+        },
+        {
+          "step": 39,
+          "p2_step": 17,
+          "volume": 0.080078125,
+          "compliance": 1088.1464109606145,
+          "score": 0.4668116815896398
+        },
+        {
+          "step": 40,
+          "p2_step": 18,
+          "volume": 0.0830078125,
+          "compliance": 1009.2969083158672,
+          "score": 0.4709267799038027
+        },
+        {
+          "step": 41,
+          "p2_step": 19,
+          "volume": 0.0859375,
+          "compliance": 952.1721142250518,
+          "score": 0.47246379411748474
+        },
+        {
+          "step": 42,
+          "p2_step": 20,
+          "volume": 0.0830078125,
+          "compliance": 973.4727654035418,
+          "score": 0.4764200778680119
+        },
+        {
+          "step": 43,
+          "p2_step": 21,
+          "volume": 0.0859375,
+          "compliance": 898.0061540048922,
+          "score": 0.4813664450365941
+        },
+        {
+          "step": 44,
+          "p2_step": 22,
+          "volume": 0.0888671875,
+          "compliance": 861.1406350244406,
+          "score": 0.480418739576425
+        },
+        {
+          "step": 45,
+          "p2_step": 23,
+          "volume": 0.091796875,
+          "compliance": 820.3052703924454,
+          "score": 0.48048340812367274
+        },
+        {
+          "step": 46,
+          "p2_step": 24,
+          "volume": 0.0888671875,
+          "compliance": 1034.3334448365852,
+          "score": 0.4525634699238199
+        },
+        {
+          "step": 47,
+          "p2_step": 25,
+          "volume": 0.091796875,
+          "compliance": 834.5611997851292,
+          "score": 0.4778644673702679
+        },
+        {
+          "step": 48,
+          "p2_step": 26,
+          "volume": 0.0947265625,
+          "compliance": 811.7508235158873,
+          "score": 0.47475676951011014
+        },
+        {
+          "step": 49,
+          "p2_step": 27,
+          "volume": 0.09765625,
+          "compliance": 792.8123405342599,
+          "score": 0.471024734458153
+        },
+        {
+          "step": 50,
+          "p2_step": 28,
+          "volume": 0.095703125,
+          "compliance": 811.5603547215449,
+          "score": 0.4723523483256486
+        },
+        {
+          "step": 51,
+          "p2_step": 29,
+          "volume": 0.0859375,
+          "compliance": 898.0061540048922,
+          "score": 0.4813664450365941
+        },
+        {
+          "step": 52,
+          "p2_step": 30,
+          "volume": 0.087890625,
+          "compliance": 846.1561496814685,
+          "score": 0.4855268683080088
+        },
+        {
+          "step": 53,
+          "p2_step": 31,
+          "volume": 0.0859375,
+          "compliance": 1066.3343239630578,
+          "score": 0.4552515184562502
+        },
+        {
+          "step": 54,
+          "p2_step": 32,
+          "volume": 0.087890625,
+          "compliance": 876.045907379287,
+          "score": 0.48025014583620135
+        },
+        {
+          "step": 55,
+          "p2_step": 33,
+          "volume": 0.08984375,
+          "compliance": 859.835968667714,
+          "score": 0.4782092924343936
+        },
+        {
+          "step": 56,
+          "p2_step": 34,
+          "volume": 0.087890625,
+          "compliance": 846.1561496814685,
+          "score": 0.4855268683080088
+        },
+        {
+          "step": 57,
+          "p2_step": 35,
+          "volume": 0.08935546875,
+          "compliance": 827.4420836168987,
+          "score": 0.4852665542507142
+        },
+        {
+          "step": 58,
+          "p2_step": 36,
+          "volume": 0.0908203125,
+          "compliance": 825.5901985504034,
+          "score": 0.4819472252263436
+        },
+        {
+          "step": 59,
+          "p2_step": 37,
+          "volume": 0.08984375,
+          "compliance": 839.6597693167984,
+          "score": 0.4818185845800125
+        },
+        {
+          "step": 60,
+          "p2_step": 38,
+          "volume": 0.0888671875,
+          "compliance": 945.9490980865371,
+          "score": 0.466140950000145
+        },
+        {
+          "step": 61,
+          "p2_step": 39,
+          "volume": 0.08984375,
+          "compliance": 855.4054014677902,
+          "score": 0.47899455953425274
+        },
+        {
+          "step": 62,
+          "p2_step": 40,
+          "volume": 0.08892822265625,
+          "compliance": 935.1157952214226,
+          "score": 0.46773928751609434
+        },
+        {
+          "step": 63,
+          "p2_step": 41,
+          "volume": 0.087890625,
+          "compliance": 846.1561496814685,
+          "score": 0.4855268683080088
+        },
+        {
+          "step": 64,
+          "p2_step": 42,
+          "volume": 0.088623046875,
+          "compliance": 843.9321676053305,
+          "score": 0.4840970024449167
+        },
+        {
+          "step": 65,
+          "p2_step": 43,
+          "volume": 0.087890625,
+          "compliance": 846.7726102598983,
+          "score": 0.4854161679572417
+        },
+        {
+          "step": 66,
+          "p2_step": 44,
+          "volume": 0.087158203125,
+          "compliance": 933.63460461515,
+          "score": 0.4724025070936635
+        },
+        {
+          "step": 67,
+          "p2_step": 45,
+          "volume": 0.08642578125,
+          "compliance": 1208.2356176351236,
+          "score": 0.43504123197771605
+        },
+        {
+          "step": 68,
+          "p2_step": 46,
+          "volume": 0.085693359375,
+          "compliance": 1671.397223921616,
+          "score": 0.3875462646458104
+        },
+        {
+          "step": 69,
+          "p2_step": 47,
+          "volume": 0.08642578125,
+          "compliance": 872.9115055486585,
+          "score": 0.4844547277008887
+        },
+        {
+          "step": 70,
+          "p2_step": 48,
+          "volume": 0.087158203125,
+          "compliance": 866.6635561663079,
+          "score": 0.48371674907308826
+        },
+        {
+          "step": 71,
+          "p2_step": 49,
+          "volume": 0.08642578125,
+          "compliance": 997.6205329641042,
+          "score": 0.4641564212225232
+        },
+        {
+          "step": 72,
+          "p2_step": 50,
+          "volume": 0.087158203125,
+          "compliance": 870.5775279611698,
+          "score": 0.4830318277509448
+        },
+        {
+          "step": 73,
+          "p2_step": 51,
+          "volume": 0.08642578125,
+          "compliance": 895.719949073656,
+          "score": 0.4805340175800984
+        },
+        {
+          "step": 74,
+          "p2_step": 52,
+          "volume": 0.087158203125,
+          "compliance": 880.7438580206891,
+          "score": 0.4812670680254786
+        },
+        {
+          "step": 75,
+          "p2_step": 53,
+          "volume": 0.08642578125,
+          "compliance": 902.06049424347,
+          "score": 0.4794618217816049
+        },
+        {
+          "step": 76,
+          "p2_step": 54,
+          "volume": 0.087158203125,
+          "compliance": 887.073444944157,
+          "score": 0.48017858366060084
+        },
+        {
+          "step": 77,
+          "p2_step": 55,
+          "volume": 0.087890625,
+          "compliance": 846.1561496814685,
+          "score": 0.4855268683080088
+        }
+      ],
+      "G3_keepout_window": [
+        {
+          "step": 32,
+          "p2_step": 1,
+          "volume": 0.0625,
+          "compliance": 162385.99983787574,
+          "score": -0.2299420042873832
+        },
+        {
+          "step": 33,
+          "p2_step": 2,
+          "volume": 0.0654296875,
+          "compliance": 103819.0771081608,
+          "score": -0.16927122612620593
+        },
+        {
+          "step": 34,
+          "p2_step": 3,
+          "volume": 0.068359375,
+          "compliance": 72331.07549993807,
+          "score": -0.12166216045370624
+        },
+        {
+          "step": 35,
+          "p2_step": 4,
+          "volume": 0.0712890625,
+          "compliance": 52228.39433074581,
+          "score": -0.07948999230030827
+        },
+        {
+          "step": 36,
+          "p2_step": 5,
+          "volume": 0.07421875,
+          "compliance": 44020.68824956196,
+          "score": -0.06082676491462967
+        },
+        {
+          "step": 37,
+          "p2_step": 6,
+          "volume": 0.0771484375,
+          "compliance": 37485.232578645366,
+          "score": -0.04372216717587428
+        },
+        {
+          "step": 38,
+          "p2_step": 7,
+          "volume": 0.080078125,
+          "compliance": 32722.237149849534,
+          "score": -0.03039035823194912
+        },
+        {
+          "step": 39,
+          "p2_step": 8,
+          "volume": 0.0830078125,
+          "compliance": 27314.895859937675,
+          "score": -0.010259373425864679
+        },
+        {
+          "step": 40,
+          "p2_step": 9,
+          "volume": 0.0859375,
+          "compliance": 21865.47918622656,
+          "score": 0.016240600198395252
+        },
+        {
+          "step": 41,
+          "p2_step": 10,
+          "volume": 0.0888671875,
+          "compliance": 19714.021358412076,
+          "score": 0.024660703291470312
+        },
+        {
+          "step": 42,
+          "p2_step": 11,
+          "volume": 0.091796875,
+          "compliance": 17997.775367988674,
+          "score": 0.03118122303552308
+        },
+        {
+          "step": 43,
+          "p2_step": 12,
+          "volume": 0.0947265625,
+          "compliance": 15462.182226440942,
+          "score": 0.046938818210736435
+        },
+        {
+          "step": 44,
+          "p2_step": 13,
+          "volume": 0.09765625,
+          "compliance": 14640.002784729922,
+          "score": 0.047919969234092155
+        },
+        {
+          "step": 45,
+          "p2_step": 14,
+          "volume": 0.0947265625,
+          "compliance": 25585.145061225725,
+          "score": -0.029612165528795295
+        },
+        {
+          "step": 46,
+          "p2_step": 15,
+          "volume": 0.09765625,
+          "compliance": 13590.317580358766,
+          "score": 0.059229013074086914
+        },
+        {
+          "step": 47,
+          "p2_step": 16,
+          "volume": 0.1005859375,
+          "compliance": 12878.475257175938,
+          "score": 0.06008259947952556
+        },
+        {
+          "step": 48,
+          "p2_step": 17,
+          "volume": 0.09765625,
+          "compliance": 19787.131812446285,
+          "score": 0.002125378604607611
+        },
+        {
+          "step": 49,
+          "p2_step": 18,
+          "volume": 0.1005859375,
+          "compliance": 13441.39280688117,
+          "score": 0.053579660714333524
+        },
+        {
+          "step": 50,
+          "p2_step": 19,
+          "volume": 0.103515625,
+          "compliance": 11810.044678267377,
+          "score": 0.065922898295397
+        },
+        {
+          "step": 51,
+          "p2_step": 20,
+          "volume": 0.1005859375,
+          "compliance": 18247.03427609738,
+          "score": 0.007117855502305939
+        },
+        {
+          "step": 52,
+          "p2_step": 21,
+          "volume": 0.103515625,
+          "compliance": 11531.34872512151,
+          "score": 0.06955290038331531
+        },
+        {
+          "step": 53,
+          "p2_step": 22,
+          "volume": 0.1064453125,
+          "compliance": 10425.873990508417,
+          "score": 0.07754735367581335
+        },
+        {
+          "step": 54,
+          "p2_step": 23,
+          "volume": 0.109375,
+          "compliance": 9545.108658164892,
+          "score": 0.08363919318520809
+        },
+        {
+          "step": 55,
+          "p2_step": 24,
+          "volume": 0.1123046875,
+          "compliance": 8329.005783776814,
+          "score": 0.09703067396724709
+        },
+        {
+          "step": 56,
+          "p2_step": 25,
+          "volume": 0.115234375,
+          "compliance": 7568.557781073,
+          "score": 0.10425946670774235
+        },
+        {
+          "step": 57,
+          "p2_step": 26,
+          "volume": 0.1123046875,
+          "compliance": 11000.22938086011,
+          "score": 0.05474767178724839
+        },
+        {
+          "step": 58,
+          "p2_step": 27,
+          "volume": 0.115234375,
+          "compliance": 7037.87725100473,
+          "score": 0.11530947171745588
+        },
+        {
+          "step": 59,
+          "p2_step": 28,
+          "volume": 0.1181640625,
+          "compliance": 6352.938958763774,
+          "score": 0.12354870487373294
+        },
+        {
+          "step": 60,
+          "p2_step": 29,
+          "volume": 0.12109375,
+          "compliance": 5709.948969600071,
+          "score": 0.13244434557490692
+        },
+        {
+          "step": 61,
+          "p2_step": 30,
+          "volume": 0.1240234375,
+          "compliance": 5237.203706507672,
+          "score": 0.1382565929513928
+        },
+        {
+          "step": 62,
+          "p2_step": 31,
+          "volume": 0.126953125,
+          "compliance": 4991.470196021179,
+          "score": 0.13823721869768946
+        },
+        {
+          "step": 63,
+          "p2_step": 32,
+          "volume": 0.1298828125,
+          "compliance": 4671.586888827399,
+          "score": 0.14098041793983185
+        },
+        {
+          "step": 64,
+          "p2_step": 33,
+          "volume": 0.126953125,
+          "compliance": 4761.553420711467,
+          "score": 0.14540515610792526
+        },
+        {
+          "step": 65,
+          "p2_step": 34,
+          "volume": 0.1298828125,
+          "compliance": 4384.12114146879,
+          "score": 0.1506340776461118
+        },
+        {
+          "step": 66,
+          "p2_step": 35,
+          "volume": 0.126953125,
+          "compliance": 5164.130444129865,
+          "score": 0.13306816614909145
+        },
+        {
+          "step": 67,
+          "p2_step": 36,
+          "volume": 0.1298828125,
+          "compliance": 4142.672231968386,
+          "score": 0.15924476809547916
+        },
+        {
+          "step": 68,
+          "p2_step": 37,
+          "volume": 0.1328125,
+          "compliance": 3822.3092162726803,
+          "score": 0.1641547138424111
+        },
+        {
+          "step": 69,
+          "p2_step": 38,
+          "volume": 0.1298828125,
+          "compliance": 4112.3798315864115,
+          "score": 0.16036034155225665
+        },
+        {
+          "step": 70,
+          "p2_step": 39,
+          "volume": 0.1328125,
+          "compliance": 3611.4584096060826,
+          "score": 0.17277983377385797
+        },
+        {
+          "step": 71,
+          "p2_step": 40,
+          "volume": 0.1357421875,
+          "compliance": 3319.511446106823,
+          "score": 0.17826857157873466
+        },
+        {
+          "step": 72,
+          "p2_step": 41,
+          "volume": 0.138671875,
+          "compliance": 3061.6255651474785,
+          "score": 0.1832370860148239
+        },
+        {
+          "step": 73,
+          "p2_step": 42,
+          "volume": 0.1416015625,
+          "compliance": 2922.104053948071,
+          "score": 0.1830026068782129
+        },
+        {
+          "step": 74,
+          "p2_step": 43,
+          "volume": 0.138671875,
+          "compliance": 4295.080970703466,
+          "score": 0.13178033805836542
+        },
+        {
+          "step": 75,
+          "p2_step": 44,
+          "volume": 0.1416015625,
+          "compliance": 2851.302968427064,
+          "score": 0.18673091557528232
+        },
+        {
+          "step": 76,
+          "p2_step": 45,
+          "volume": 0.14453125,
+          "compliance": 2774.271144010302,
+          "score": 0.18356975836204126
+        },
+        {
+          "step": 77,
+          "p2_step": 46,
+          "volume": 0.1474609375,
+          "compliance": 2700.457877869567,
+          "score": 0.18034456363121476
+        },
+        {
+          "step": 78,
+          "p2_step": 47,
+          "volume": 0.150390625,
+          "compliance": 2653.7513607703213,
+          "score": 0.17567235704608986
+        },
+        {
+          "step": 79,
+          "p2_step": 48,
+          "volume": 0.1474609375,
+          "compliance": 2689.067378306557,
+          "score": 0.180987066776773
+        },
+        {
+          "step": 80,
+          "p2_step": 49,
+          "volume": 0.1416015625,
+          "compliance": 2851.302968427064,
+          "score": 0.18673091557528232
+        },
+        {
+          "step": 81,
+          "p2_step": 50,
+          "volume": 0.138671875,
+          "compliance": 4182.650942028669,
+          "score": 0.13581224459595787
+        },
+        {
+          "step": 82,
+          "p2_step": 51,
+          "volume": 0.1416015625,
+          "compliance": 2756.338857781066,
+          "score": 0.19187968107097897
+        },
+        {
+          "step": 83,
+          "p2_step": 52,
+          "volume": 0.14453125,
+          "compliance": 2686.586448477773,
+          "score": 0.18845158807825624
+        },
+        {
+          "step": 84,
+          "p2_step": 53,
+          "volume": 0.1416015625,
+          "compliance": 2768.7480797944645,
+          "score": 0.1911968889199137
+        },
+        {
+          "step": 85,
+          "p2_step": 54,
+          "volume": 0.14453125,
+          "compliance": 2662.9573533607304,
+          "score": 0.1897944010204765
+        },
+        {
+          "step": 86,
+          "p2_step": 55,
+          "volume": 0.1474609375,
+          "compliance": 2577.0303692290677,
+          "score": 0.187455818453803
+        },
+        {
+          "step": 87,
+          "p2_step": 56,
+          "volume": 0.150390625,
+          "compliance": 2463.8111086590807,
+          "score": 0.18696084434749394
+        },
+        {
+          "step": 88,
+          "p2_step": 57,
+          "volume": 0.1474609375,
+          "compliance": 2475.28374508417,
+          "score": 0.1935789097919528
+        },
+        {
+          "step": 89,
+          "p2_step": 58,
+          "volume": 0.1455078125,
+          "compliance": 3200.4241306529475,
+          "score": 0.15940783106030076
+        },
+        {
+          "step": 90,
+          "p2_step": 59,
+          "volume": 0.1474609375,
+          "compliance": 2433.376602805455,
+          "score": 0.19617439146901028
+        },
+        {
+          "step": 91,
+          "p2_step": 60,
+          "volume": 0.1494140625,
+          "compliance": 2372.6349320367185,
+          "score": 0.19513402168644567
+        },
+        {
+          "step": 92,
+          "p2_step": 61,
+          "volume": 0.148193359375,
+          "compliance": 2382.6138893125417,
+          "score": 0.1975478173600147
+        },
+        {
+          "step": 93,
+          "p2_step": 62,
+          "volume": 0.14642333984375,
+          "compliance": 3319.349869121323,
+          "score": 0.15157308963807803
+        },
+        {
+          "step": 94,
+          "p2_step": 63,
+          "volume": 0.14837646484375,
+          "compliance": 2403.9326673081628,
+          "score": 0.19573603317875388
+        },
+        {
+          "step": 95,
+          "p2_step": 64,
+          "volume": 0.14642333984375,
+          "compliance": 3664.589915823085,
+          "score": 0.13653276662745129
+        },
+        {
+          "step": 96,
+          "p2_step": 65,
+          "volume": 0.14837646484375,
+          "compliance": 2386.5825039552533,
+          "score": 0.1968370795207789
+        },
+        {
+          "step": 97,
+          "p2_step": 66,
+          "volume": 0.14642333984375,
+          "compliance": 4150.65928331292,
+          "score": 0.11760067072755422
+        },
+        {
+          "step": 98,
+          "p2_step": 67,
+          "volume": 0.14837646484375,
+          "compliance": 2386.99574164961,
+          "score": 0.19681076240830864
+        },
+        {
+          "step": 99,
+          "p2_step": 68,
+          "volume": 0.14691162109375,
+          "compliance": 3340.8365940017834,
+          "score": 0.14937161533900067
+        },
+        {
+          "step": 100,
+          "p2_step": 69,
+          "volume": 0.14837646484375,
+          "compliance": 2391.681149030866,
+          "score": 0.19651268972232594
+        },
+        {
+          "step": 101,
+          "p2_step": 70,
+          "volume": 0.14984130859375,
+          "compliance": 2339.433439640371,
+          "score": 0.19620798583253596
+        },
+        {
+          "step": 102,
+          "p2_step": 71,
+          "volume": 0.1488037109375,
+          "compliance": 2365.942206315593,
+          "score": 0.1970892765399953
+        },
+        {
+          "step": 103,
+          "p2_step": 72,
+          "volume": 0.1502685546875,
+          "compliance": 2314.2854995132257,
+          "score": 0.1967826863026494
+        },
+        {
+          "step": 104,
+          "p2_step": 73,
+          "volume": 0.1492919921875,
+          "compliance": 2341.6682577512765,
+          "score": 0.19743614040014656
+        },
+        {
+          "step": 105,
+          "p2_step": 74,
+          "volume": 0.1500244140625,
+          "compliance": 2330.5783468798754,
+          "score": 0.1963266673379328
+        },
+        {
+          "step": 106,
+          "p2_step": 75,
+          "volume": 0.14923095703125,
+          "compliance": 2350.603673298783,
+          "score": 0.1970098137501196
+        },
+        {
+          "step": 107,
+          "p2_step": 76,
+          "volume": 0.1483154296875,
+          "compliance": 2705.7850219088473,
+          "score": 0.177908774848759
+        },
+        {
+          "step": 108,
+          "p2_step": 77,
+          "volume": 0.148193359375,
+          "compliance": 2382.6138893125417,
+          "score": 0.1975478173600147
+        }
+      ],
+      "G4_thick_3d_48x24x12": [
+        {
+          "step": 18,
+          "p2_step": 1,
+          "volume": 0.041666666666666664,
+          "compliance": 22399.607414309066,
+          "score": 0.10255474652339046
+        },
+        {
+          "step": 19,
+          "p2_step": 2,
+          "volume": 0.044921875,
+          "compliance": 17511.021469534582,
+          "score": 0.1318921719415595
+        },
+        {
+          "step": 20,
+          "p2_step": 3,
+          "volume": 0.048177083333333336,
+          "compliance": 14444.759917056472,
+          "score": 0.15305807628910506
+        },
+        {
+          "step": 21,
+          "p2_step": 4,
+          "volume": 0.051432291666666664,
+          "compliance": 12862.557816596149,
+          "score": 0.16259211396107787
+        },
+        {
+          "step": 22,
+          "p2_step": 5,
+          "volume": 0.0546875,
+          "compliance": 11239.124830307921,
+          "score": 0.1749957762740327
+        },
+        {
+          "step": 23,
+          "p2_step": 6,
+          "volume": 0.057942708333333336,
+          "compliance": 10046.39793853517,
+          "score": 0.18394022157657508
+        },
+        {
+          "step": 24,
+          "p2_step": 7,
+          "volume": 0.061197916666666664,
+          "compliance": 9231.456001067969,
+          "score": 0.18868782366006823
+        },
+        {
+          "step": 25,
+          "p2_step": 8,
+          "volume": 0.064453125,
+          "compliance": 8545.8847819456,
+          "score": 0.1923032920842018
+        },
+        {
+          "step": 26,
+          "p2_step": 9,
+          "volume": 0.06770833333333333,
+          "compliance": 7895.471566269978,
+          "score": 0.1962194903866976
+        },
+        {
+          "step": 27,
+          "p2_step": 10,
+          "volume": 0.07096354166666667,
+          "compliance": 7197.471725041923,
+          "score": 0.20217041003039754
+        },
+        {
+          "step": 28,
+          "p2_step": 11,
+          "volume": 0.07421875,
+          "compliance": 5372.7064918681335,
+          "score": 0.23849567087414114
+        },
+        {
+          "step": 29,
+          "p2_step": 12,
+          "volume": 0.07747395833333333,
+          "compliance": 4990.675160583036,
+          "score": 0.20139912407111504
+        },
+        {
+          "step": 30,
+          "p2_step": 13,
+          "volume": 0.08072916666666667,
+          "compliance": 4067.748741728191,
+          "score": 0.26454471860067913
+        },
+        {
+          "step": 31,
+          "p2_step": 14,
+          "volume": 0.07747395833333333,
+          "compliance": 4639.56579174986,
+          "score": 0.2526745532621593
+        },
+        {
+          "step": 32,
+          "p2_step": 15,
+          "volume": 0.08072916666666667,
+          "compliance": 4086.768145818407,
+          "score": 0.26383566052448876
+        },
+        {
+          "step": 33,
+          "p2_step": 16,
+          "volume": 0.083984375,
+          "compliance": 3376.669433685811,
+          "score": 0.2847235406393973
+        },
+        {
+          "step": 34,
+          "p2_step": 17,
+          "volume": 0.08723958333333333,
+          "compliance": 3102.1288789947894,
+          "score": 0.28948842384082507
+        },
+        {
+          "step": 35,
+          "p2_step": 18,
+          "volume": 0.09049479166666667,
+          "compliance": 2853.1608483899,
+          "score": 0.294079087057074
+        },
+        {
+          "step": 36,
+          "p2_step": 19,
+          "volume": 0.09375,
+          "compliance": 2635.7691480200056,
+          "score": 0.29799877845048267
+        },
+        {
+          "step": 37,
+          "p2_step": 20,
+          "volume": 0.09700520833333333,
+          "compliance": 2478.958864558644,
+          "score": 0.2991944322292279
+        },
+        {
+          "step": 38,
+          "p2_step": 21,
+          "volume": 0.10026041666666667,
+          "compliance": 2237.7809322946523,
+          "score": 0.3066242088990915
+        },
+        {
+          "step": 39,
+          "p2_step": 22,
+          "volume": 0.103515625,
+          "compliance": 2161.6897270760273,
+          "score": 0.30375373715455756
+        },
+        {
+          "step": 40,
+          "p2_step": 23,
+          "volume": 0.10677083333333333,
+          "compliance": 1984.1644812265383,
+          "score": 0.3086497291039214
+        },
+        {
+          "step": 41,
+          "p2_step": 24,
+          "volume": 0.11002604166666667,
+          "compliance": 1863.1948269534555,
+          "score": 0.310081516547288
+        },
+        {
+          "step": 42,
+          "p2_step": 25,
+          "volume": 0.11328125,
+          "compliance": 1804.6485685384314,
+          "score": 0.30680402268100043
+        },
+        {
+          "step": 43,
+          "p2_step": 26,
+          "volume": 0.11653645833333333,
+          "compliance": 1763.905381891818,
+          "score": 0.30214421131994657
+        },
+        {
+          "step": 44,
+          "p2_step": 27,
+          "volume": 0.11979166666666667,
+          "compliance": 1734.3555288882512,
+          "score": 0.29658094224389053
+        },
+        {
+          "step": 45,
+          "p2_step": 28,
+          "volume": 0.123046875,
+          "compliance": 1577.9158514060443,
+          "score": 0.30281831305135487
+        },
+        {
+          "step": 46,
+          "p2_step": 29,
+          "volume": 0.11002604166666667,
+          "compliance": 1863.1948269534555,
+          "score": 0.310081516547288
+        },
+        {
+          "step": 47,
+          "p2_step": 30,
+          "volume": 0.11328125,
+          "compliance": 1607.8139440609145,
+          "score": 0.3243589203639901
+        },
+        {
+          "step": 48,
+          "p2_step": 31,
+          "volume": 0.11653645833333333,
+          "compliance": 1550.84050615782,
+          "score": 0.3217120636676825
+        },
+        {
+          "step": 49,
+          "p2_step": 32,
+          "volume": 0.11979166666666667,
+          "compliance": 1498.7258478985427,
+          "score": 0.3187765183255441
+        },
+        {
+          "step": 50,
+          "p2_step": 33,
+          "volume": 0.123046875,
+          "compliance": 1457.1084188985942,
+          "score": 0.3149255030941438
+        },
+        {
+          "step": 51,
+          "p2_step": 34,
+          "volume": 0.12630208333333334,
+          "compliance": 1439.6627340947402,
+          "score": 0.30862442953734326
+        },
+        {
+          "step": 52,
+          "p2_step": 35,
+          "volume": 0.11328125,
+          "compliance": 1607.8139440609145,
+          "score": 0.3243589203639901
+        },
+        {
+          "step": 53,
+          "p2_step": 36,
+          "volume": 0.1154513888888889,
+          "compliance": 1568.3345526306189,
+          "score": 0.32271735247169303
+        },
+        {
+          "step": 54,
+          "p2_step": 37,
+          "volume": 0.11762152777777778,
+          "compliance": 1537.5737206813287,
+          "score": 0.3203075964080957
+        },
+        {
+          "step": 55,
+          "p2_step": 38,
+          "volume": 0.11979166666666667,
+          "compliance": 1503.4282350008393,
+          "score": 0.31830034166410903
+        },
+        {
+          "step": 56,
+          "p2_step": 39,
+          "volume": 0.12196180555555555,
+          "compliance": 1492.0224412074858,
+          "score": 0.3140368638246257
+        },
+        {
+          "step": 57,
+          "p2_step": 40,
+          "volume": 0.12413194444444445,
+          "compliance": 1464.671669895388,
+          "score": 0.31142794016903846
+        },
+        {
+          "step": 58,
+          "p2_step": 41,
+          "volume": 0.11328125,
+          "compliance": 1607.8139440609145,
+          "score": 0.3243589203639901
+        },
+        {
+          "step": 59,
+          "p2_step": 42,
+          "volume": 0.11328125,
+          "compliance": 1607.8139440609145,
+          "score": 0.3243589203639901
+        }
+      ]
+    }
+  }
+}
