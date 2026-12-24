@@ -31,11 +31,13 @@ from ..mcts.engine import (
     PHASE1_V42_CONFIG,
     PHASE1_V43_CONFIG,
     PHASE1_V44_CONFIG,
+    PHASE1_V45_CONFIG,
     PHASE2_CONFIG,
     PHASE2_V41_CONFIG,
     PHASE2_V42_CONFIG,
     PHASE2_V43_CONFIG,
     PHASE2_V44_CONFIG,
+    PHASE2_V45_CONFIG,
     SearchResult,
     build_state_tensor,
     select_non_cycling_root_action,
@@ -52,6 +54,8 @@ from .p2_control import (
     is_trust_region_accepted,
     select_sed_probe_mode,
     select_v44_pure_probe_mode,
+    select_v45_pure_probe_mode,
+    should_allow_p2_stop,
 )
 from ..harvest.generators import (
     generate_bc_masks,
@@ -167,6 +171,7 @@ class EpisodeConfig:
     use_v42_mcts: bool = False
     use_v43_mcts: bool = False
     use_v44_mcts: bool = False
+    use_v45_mcts: bool = False
     p2_v42_batch_schedule: Tuple[int, ...] = (48, 32, 16, 8, 4)
     p2_v44_batch_schedule: Tuple[int, ...] = (48, 32, 24, 16, 12)
     p2_sed_guided_candidates: bool = False
@@ -594,12 +599,16 @@ def _run_episode_loop(
         else 0.0
     )
 
-    use_v44 = bool(config.use_v44_mcts)
+    use_v45 = bool(config.use_v45_mcts)
+    use_v44 = bool(config.use_v44_mcts or use_v45)
     use_v43 = bool(config.use_v43_mcts and not use_v44)
     use_v43_or_v44 = bool(use_v43 or use_v44)
     use_v42 = bool(config.use_v42_mcts or use_v43_or_v44)
     use_v41_or_v42 = bool(config.use_v41_mcts or use_v42)
-    if use_v44:
+    if use_v45:
+        p1_template = PHASE1_V45_CONFIG
+        p2_template = PHASE2_V45_CONFIG
+    elif use_v44:
         p1_template = PHASE1_V44_CONFIG
         p2_template = PHASE2_V44_CONFIG._replace(
             allow_swap_macro=False,
@@ -619,12 +628,14 @@ def _run_episode_loop(
         p2_template = PHASE2_CONFIG
     eff_expand_target = 0.0 if use_v44 else (0.125 if use_v43 else float(config.p2_expand_target_vol))
     eff_carve_high = float(config.p2_carve_high_vol) if use_v43_or_v44 else 0.165
-    eff_p2_patience = max(int(config.p2_patience), 24) if use_v44 else (max(int(config.p2_patience), 16) if use_v43 else int(config.p2_patience))
+    eff_p2_patience = max(int(config.p2_patience), 28) if use_v45 else (max(int(config.p2_patience), 24) if use_v44 else (max(int(config.p2_patience), 16) if use_v43 else int(config.p2_patience)))
     eff_p1_patience = max(int(config.p1_stagnation_patience), 25) if use_v43_or_v44 else int(config.p1_stagnation_patience)
-    eff_min_stop_steps = 16 if use_v44 else int(config.p2_min_stop_steps)
+    eff_min_stop_steps = 20 if use_v45 else (16 if use_v44 else int(config.p2_min_stop_steps))
     eff_min_stop_vol = 0.080 if use_v44 else float(config.p2_min_stop_vol)
-    eff_min_stop_steps_after_vol = 24 if use_v44 else int(config.p2_min_stop_steps_after_vol)
-    eff_min_stop_no_improve = 10 if use_v44 else int(config.p2_min_stop_no_improve)
+    eff_min_stop_steps_after_vol = 40 if use_v45 else (24 if use_v44 else int(config.p2_min_stop_steps_after_vol))
+    eff_min_stop_no_improve = 16 if use_v45 else (10 if use_v44 else int(config.p2_min_stop_no_improve))
+    eff_stop_overweight_vol: Optional[float] = 0.155 if use_v45 else None
+    eff_stop_overweight_no_improve = 22
     bidirectional_p1 = bool(p1_template.bidirectional_p1)
     geodesic_fields = compute_geodesic_load_distance_fields(
         state.density.shape,
@@ -804,10 +815,18 @@ def _run_episode_loop(
             if use_v43_or_v44:
                 allow_stop = bool(
                     use_v41_or_v42
-                    and phase2_steps_run >= eff_min_stop_steps
-                    and stop_vol_ok
-                    and p2_steps_in_band >= eff_min_stop_steps_after_vol
-                    and p2_no_improve_streak >= eff_min_stop_no_improve
+                    and should_allow_p2_stop(
+                        phase2_steps_run=phase2_steps_run,
+                        vol_frac=vol_frac,
+                        p2_steps_in_band=p2_steps_in_band,
+                        p2_no_improve_streak=p2_no_improve_streak,
+                        min_stop_steps=eff_min_stop_steps,
+                        min_stop_vol=eff_min_stop_vol if use_v42 else 0.0,
+                        min_stop_steps_after_vol=eff_min_stop_steps_after_vol,
+                        min_stop_no_improve=eff_min_stop_no_improve,
+                        overweight_vol_thresh=eff_stop_overweight_vol,
+                        overweight_no_improve=eff_stop_overweight_no_improve,
+                    )
                 )
             else:
                 allow_stop = bool(use_v41_or_v42 and phase2_steps_run >= eff_min_stop_steps and stop_vol_ok)
@@ -1096,7 +1115,9 @@ def _run_episode_loop(
             and rng.random() < config.p2_remove_probe_prob
         ):
             pure_probe_mode: Optional[str] = None
-            if use_v44 and sed_map is not None:
+            if use_v45 and sed_map is not None:
+                pure_probe_mode = select_v45_pure_probe_mode(vol_frac, compliance, rng)
+            elif use_v44 and sed_map is not None:
                 pure_probe_mode = select_v44_pure_probe_mode(vol_frac, compliance, rng)
             probe_actions = _build_sed_or_policy_probe_batch(
                 state.density,

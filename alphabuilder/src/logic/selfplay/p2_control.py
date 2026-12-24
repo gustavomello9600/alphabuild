@@ -146,3 +146,64 @@ def select_v44_pure_probe_mode(
     if v > 0.145:
         return "sed_core_carve_pure" if u < 0.75 else "sed_flange_add_pure"
     return "sed_core_carve_pure" if u < 0.60 else "sed_flange_add_pure"
+
+
+def select_v45_pure_probe_mode(
+    vol_frac: float,
+    compliance: Optional[float] = None,
+    rng: Optional[Any] = None,
+) -> str:
+    """
+    Select pure (non-SWAP) counterfactual SED probe mode for Stage 6 v4.5:
+    - When compliance <= 51.7947, always thin low-SED interior (`sed_core_carve_pure`).
+    - Below 11.0% volume: 75/25 flange add (`sed_flange_add_pure`).
+    - 11.0%..12.5% volume: 50/50 balanced.
+    - 12.5%..14.5% volume: 70/30 interior hollowing (`sed_core_carve_pure`).
+    - 14.5%..16.0% volume: 85/15 interior hollowing (`sed_core_carve_pure`).
+    - Above 16.0% volume: 92/8 interior hollowing (`sed_core_carve_pure`).
+    """
+    if compliance is not None and float(compliance) <= 51.7947:
+        return "sed_core_carve_pure"
+    u = float(rng.random()) if rng is not None else 0.5
+    v = float(vol_frac)
+    if v < 0.110:
+        return "sed_flange_add_pure" if u < 0.75 else "sed_core_carve_pure"
+    if v < 0.125:
+        return "sed_core_carve_pure" if u < 0.50 else "sed_flange_add_pure"
+    if v < 0.145:
+        return "sed_core_carve_pure" if u < 0.70 else "sed_flange_add_pure"
+    if v < 0.160:
+        return "sed_core_carve_pure" if u < 0.85 else "sed_flange_add_pure"
+    return "sed_core_carve_pure" if u < 0.92 else "sed_flange_add_pure"
+
+
+def should_allow_p2_stop(
+    phase2_steps_run: int,
+    vol_frac: float,
+    p2_steps_in_band: int,
+    p2_no_improve_streak: int,
+    min_stop_steps: int,
+    min_stop_vol: float,
+    min_stop_steps_after_vol: int,
+    min_stop_no_improve: int,
+    overweight_vol_thresh: Optional[float] = None,
+    overweight_no_improve: int = 22,
+) -> bool:
+    """
+    Unified Phase-2 `MCTS_STOP` eligibility gate shared between self-play and evaluation.
+
+    When `overweight_vol_thresh` is set (Stage 6 v4.5), prevents premature termination on
+    overweight solid beams (`vol_frac > overweight_vol_thresh`) unless genuine prolonged
+    stagnation (`p2_no_improve_streak >= overweight_no_improve`) has occurred.
+    """
+    if int(phase2_steps_run) < int(min_stop_steps):
+        return False
+    if float(vol_frac) < float(min_stop_vol):
+        return False
+    if int(p2_steps_in_band) < int(min_stop_steps_after_vol):
+        return False
+    if int(p2_no_improve_streak) < int(min_stop_no_improve):
+        return False
+    if overweight_vol_thresh is not None and float(vol_frac) > float(overweight_vol_thresh):
+        return int(p2_no_improve_streak) >= int(overweight_no_improve)
+    return True

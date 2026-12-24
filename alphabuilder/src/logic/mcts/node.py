@@ -533,6 +533,8 @@ class MCTSNode:
         root_sed_map: Optional[np.ndarray] = None,
         sed_guided_candidates: bool = False,
         compliance_saturated: bool = False,
+        stop_prior_cap: float = 0.45,
+        overweight_rem_boost: bool = False,
     ) -> None:
         """
         Expand node with composite macro-actions of size `<= action_batch_size`:
@@ -589,6 +591,11 @@ class MCTSNode:
             allow_pure_rem = True
             low_vol_expand_mode = False
             eff_rem_floor = float(remove_prior_floor)
+            if overweight_rem_boost and phase != "GROWTH" and current_vol_frac is not None:
+                cur_v = float(current_vol_frac)
+                if cur_v > 0.135:
+                    ow_ramp = min(1.0, max(0.0, (cur_v - 0.135) / 0.030))
+                    eff_rem_floor = max(eff_rem_floor, 0.30 + 0.25 * ow_ramp)
 
         macro_entries: List[Tuple[str, Tuple[Action, ...], float]] = []
         seen_keys: Set[TreeAction] = set()
@@ -639,6 +646,13 @@ class MCTSNode:
                 kr = min(K, len(rem_pool))
                 idx_rtop = np.arange(kr)
                 _add_macro("REM", [rem_pool[i] for i in idx_rtop], _score_logmean(rem_p, idx_rtop) + 0.25)
+
+                if not allow_swap:
+                    ys_r = np.array([a[2] for a in rem_pool], dtype=np.float64)
+                    y_mid = float(ny - 1) * 0.5
+                    inner_bias = log_r + 1.4 * (1.0 - np.abs(ys_r - y_mid) / max(1.0, y_mid))
+                    idx_inner = np.argsort(inner_bias)[::-1][:kr]
+                    _add_macro("REM", [rem_pool[int(i)] for i in idx_inner], _score_logmean(rem_p, idx_inner) + 0.15)
 
                 n_g_rem = 4 if not allow_swap else (2 if remove_min_vol_frac > 0.0 else 3)
                 for _ in range(n_g_rem):
@@ -712,6 +726,8 @@ class MCTSNode:
                 else:
                     w_a = max(0.20, p_a_op / tot_ar)
                     w_r = max(eff_rem_floor, p_r_op / tot_ar)
+                    if overweight_rem_boost and eff_rem_floor > float(remove_prior_floor):
+                        w_a = max(0.20, min(w_a, 1.0 - w_r))
                     w_sw = max(0.25, math.sqrt(w_a * w_r))
                 if compliance_saturated:
                     w_a = max(0.15, w_a * 0.85)
@@ -747,7 +763,8 @@ class MCTSNode:
         weighted_items = weighted_items[:cap]
 
         if allow_stop and phase != "GROWTH":
-            stop_w = max(0.05, min(0.45, float(op_probs[2]) if op_probs is not None else 0.06))
+            cap_stop = max(0.05, float(stop_prior_cap))
+            stop_w = max(0.04, min(cap_stop, float(op_probs[2]) if op_probs is not None else 0.06))
             w_sum = sum(p for _, p in weighted_items)
             if w_sum > 0.0:
                 weighted_items = [(act, p * (1.0 - stop_w) / w_sum) for act, p in weighted_items]

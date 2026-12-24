@@ -69,9 +69,10 @@ def _run_worker_shard(args: argparse.Namespace) -> None:
             record_displacement_map=False,
             record_sed_map=True,
             use_v41_mcts=not args.legacy_mcts,
-            use_v42_mcts=bool((args.v42_mcts or args.v43_mcts or args.v44_mcts) and not args.legacy_mcts),
-            use_v43_mcts=bool(args.v43_mcts and not args.v44_mcts and not args.legacy_mcts),
-            use_v44_mcts=bool(args.v44_mcts and not args.legacy_mcts),
+            use_v42_mcts=bool((args.v42_mcts or args.v43_mcts or args.v44_mcts or args.v45_mcts) and not args.legacy_mcts),
+            use_v43_mcts=bool(args.v43_mcts and not (args.v44_mcts or args.v45_mcts) and not args.legacy_mcts),
+            use_v44_mcts=bool((args.v44_mcts or args.v45_mcts) and not args.legacy_mcts),
+            use_v45_mcts=bool(args.v45_mcts and not args.legacy_mcts),
             use_best_of_episode_targets=not args.legacy_mcts,
             tier_weights=tier_weights,  # type: ignore[arg-type]
             seed=args.seed * 1000 + i,
@@ -234,6 +235,7 @@ def main() -> None:
     parser.add_argument("--v42-mcts", action="store_true", default=False, help="Enable Stage 6 v4.2 volume-aware expansion + trust-region upgrades")
     parser.add_argument("--v43-mcts", action="store_true", default=False, help="Enable Stage 6 v4.3 Phase-1 REM lock, symmetric STOP, SED adapter, and rollback")
     parser.add_argument("--v44-mcts", action="store_true", default=False, help="Enable Stage 6 v4.4 pure ADD/REM unlocked interior, tree reuse, anchored Trust Region, and pure SED probes")
+    parser.add_argument("--v45-mcts", action="store_true", default=False, help="Enable Stage 6 v4.5 fair STOP prior cap, pure SED root candidates, symmetric inner REM, and overweight REM boost")
     parser.add_argument("--eval-p2-steps", type=int, default=None, help="Override Phase-2 step budget for extended/OOD evaluations")
     parser.add_argument("--sed-input-prob", type=float, default=None, help="Probability of feeding log1p(SED) into PhysUViT3D adapters during training")
     parser.add_argument("--lambda-op", type=float, default=0.20)
@@ -246,7 +248,7 @@ def main() -> None:
 
     if args._worker_shard:
         if args.probe_prob is None:
-            args.probe_prob = 0.65 if args.v44_mcts else 0.50
+            args.probe_prob = 0.50 if args.v45_mcts else (0.65 if args.v44_mcts else 0.50)
         _run_worker_shard(args)
         return
 
@@ -298,17 +300,17 @@ def main() -> None:
     eff_sed_input_prob = (
         float(args.sed_input_prob)
         if args.sed_input_prob is not None
-        else (0.50 if ((args.v43_mcts or args.v44_mcts) and not args.legacy_mcts) else 0.0)
+        else (0.50 if ((args.v43_mcts or args.v44_mcts or args.v45_mcts) and not args.legacy_mcts) else 0.0)
     )
     eff_probe_prob = (
         float(args.probe_prob)
         if args.probe_prob is not None
-        else (0.65 if (args.v44_mcts and not args.legacy_mcts) else 0.50)
+        else (0.50 if (args.v45_mcts and not args.legacy_mcts) else (0.65 if (args.v44_mcts and not args.legacy_mcts) else 0.50))
     )
     eval_p2 = (
         int(args.eval_p2_steps)
         if args.eval_p2_steps is not None
-        else (max(max_p2, 96) if (args.v44_mcts and not args.legacy_mcts) else max_p2)
+        else (max(max_p2, 96) if ((args.v44_mcts or args.v45_mcts) and not args.legacy_mcts) else max_p2)
     )
     incumbent_ckpt = current_ckpt
     incumbent_ood_conn, incumbent_combo_score = extract_resume_incumbent(history)
@@ -389,6 +391,8 @@ def main() -> None:
                 ]
                 if args.legacy_mcts:
                     cmd.append("--legacy-mcts")
+                elif args.v45_mcts:
+                    cmd.append("--v45-mcts")
                 elif args.v44_mcts:
                     cmd.append("--v44-mcts")
                 elif args.v43_mcts:
@@ -444,7 +448,7 @@ def main() -> None:
         ])
         if args.split_json is not None:
             train_cmd.extend(["--split-json", str(args.split_json)])
-        if args.v44_mcts and not args.legacy_mcts:
+        if (args.v44_mcts or args.v45_mcts) and not args.legacy_mcts:
             train_cmd.append("--allow-p1-remove")
         if n_gpus == 0:
             train_cmd.extend(["--device", eval_dev])
@@ -487,7 +491,9 @@ def main() -> None:
             if stepped:
                 cmd.append("--p2-stepped-batch")
             if not args.legacy_mcts:
-                if args.v44_mcts:
+                if args.v45_mcts:
+                    cmd.append("--v45-mcts")
+                elif args.v44_mcts:
                     cmd.extend(["--v44-mcts", "--no-swap-macro"])
                 elif args.v43_mcts:
                     cmd.append("--v43-mcts")

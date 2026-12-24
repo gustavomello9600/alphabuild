@@ -60,6 +60,8 @@ class MCTSConfig(NamedTuple):
     forbid_remove_in_growth: bool = False
     allow_swap_macro: bool = True
     sed_guided_candidates: bool = False
+    stop_prior_cap: float = 0.45
+    overweight_rem_boost: bool = False
 
 
 # Legacy v3.3 / Stage 5 configurations (preserved for exact regression & ablation)
@@ -161,6 +163,19 @@ PHASE2_V44_CONFIG = PHASE2_V43_CONFIG._replace(
     macro_num_candidates=18,
     allow_swap_macro=True,
     sed_guided_candidates=False,
+)
+
+# Upgraded Stage 6 v4.5 configurations:
+# - Preserves 100% of production rules (supports->loads, full ADD+REM always unlocked, zero SWAP, interior REM)
+# - Fixes premature MCTS_STOP prior dominance (stop_prior_cap=0.12), restores symmetric inner-core pure REM,
+#   enables pure FEM-SED root candidates (sed_guided_candidates=True), and boosts REM prior floor on overweight beams
+PHASE1_V45_CONFIG = PHASE1_V44_CONFIG
+PHASE2_V45_CONFIG = PHASE2_V44_CONFIG._replace(
+    allow_swap_macro=False,
+    sed_guided_candidates=True,
+    stop_prior_cap=0.12,
+    overweight_rem_boost=True,
+    macro_num_candidates=20,
 )
 
 
@@ -472,6 +487,8 @@ def expand_node(
             root_sed_map=root_sed_map,
             sed_guided_candidates=config.sed_guided_candidates,
             compliance_saturated=compliance_saturated,
+            stop_prior_cap=config.stop_prior_cap,
+            overweight_rem_boost=config.overweight_rem_boost,
         )
         return
 
@@ -575,7 +592,8 @@ def run_mcts_search(
             root.update(value)
         else:
             if config.allow_stop_action and config.phase != "GROWTH" and STOP_ACTION not in root.children:
-                stop_w = max(0.05, min(0.45, float(root_op_probs[2]) if root_op_probs is not None else 0.06))
+                cap_stop = max(0.05, float(config.stop_prior_cap))
+                stop_w = max(0.04, min(cap_stop, float(root_op_probs[2]) if root_op_probs is not None else 0.06))
                 old_sum = sum(float(c.prior) for c in root.children.values())
                 if old_sum > 0.0:
                     for c in root.children.values():
