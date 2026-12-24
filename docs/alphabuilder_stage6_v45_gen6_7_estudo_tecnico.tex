@@ -1,0 +1,313 @@
+% Classic, restrained black-and-white LaTeX study for AlphaBuilder v4.5 (Zero-Shot + Gen 6-7) and v5.0 Architecture.
+
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{fontspec}
+\usepackage[brazilian]{babel}
+\usepackage[top=2.4cm,bottom=2.4cm,left=2.3cm,right=2.3cm,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{placeins}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[most]{tcolorbox}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[plainpages=false,pdfpagelabels=true]{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=black!80!blue,
+  citecolor=black!75,
+  urlcolor=black!80!blue,
+  pdftitle={Estudo Tecnico AlphaBuilder v4.5 (Zero-Shot + Gen 6 e Gen 7) e Arquitetura v5.0},
+  pdfauthor={Projeto AlphaBuilder (TCC Engenharia Civil)}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\sectionmark}[1]{\markboth{#1}{}}
+\fancyhead[L]{\footnotesize\color{black!60}\textit{AlphaBuilder v4.5 (Zero-Shot + Gen 6--7) e Tese v5.0}}
+\fancyhead[R]{\footnotesize\color{black!75}\nouppercase{\leftmark}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\titleformat{\section}
+  {\normalfont\Large\bfseries\raggedright}
+  {\thesection}{0.65em}{}
+\titlespacing*{\section}{0pt}{15pt}{6pt}
+
+\titleformat{\subsection}
+  {\normalfont\large\bfseries\raggedright}
+  {\thesubsection}{0.6em}{}
+\titlespacing*{\subsection}{0pt}{11pt}{4pt}
+
+\titleformat{\subsubsection}
+  {\normalfont\normalsize\bfseries\raggedright}
+  {\thesubsubsection}{0.55em}{}
+\titlespacing*{\subsubsection}{0pt}{9pt}{3pt}
+
+\newtcolorbox{notaclas}{
+  enhanced,
+  colback=white,
+  colframe=white,
+  frame hidden,
+  borderline west={1.2pt}{0pt}{black!35},
+  left=10pt,
+  right=4pt,
+  top=2pt,
+  bottom=2pt,
+  before skip=8pt,
+  after skip=8pt
+}
+
+\tikzset{
+  studybox/.style={
+    rectangle,rounded corners=3pt,draw=black!80,fill=black!4,thick,
+    minimum height=1.0cm,align=center,font=\small,inner sep=5pt
+  },
+  studyterm/.style={
+    rectangle,rounded corners=3pt,draw=black!85,fill=black!8,thick,
+    minimum height=1.0cm,align=center,font=\small,inner sep=5pt
+  },
+  studyarr/.style={-{Stealth[length=2.3mm]},thick,black!80}
+}
+
+\graphicspath{{figures/}}
+\linespread{1.06}
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{0pt}
+\setcounter{tocdepth}{2}
+\emergencystretch=2.2em
+\raggedbottom
+
+\begin{document}
+
+{\raggedright
+{\LARGE\bfseries Estudo Técnico — \texttt{AlphaBuilder v4.5} (\emph{Zero-Shot Gate} + \texttt{Gen 6} e \texttt{Gen 7}): Eliminação do \texttt{MCTS\_STOP} Prematuro, Recordes de Rigidez e \texttt{OOD}, e a Barreira Sinal-Ruído da Escavação Interna\par}
+\vspace{0.35em}
+{\normalsize Auditoria empírica completa do arco \texttt{Gen 1--7}, avaliação ortográfica em 3 vistas frente ao \texttt{BESO 3D Pareto}, diagnóstico de primeiros princípios da barreira sinal-ruído na \emph{Value Head} e projeto arquitetural \texttt{v5.0}\par}
+\vspace{0.35em}
+{\small\color{black!70} Branch: \texttt{feat/stage6-v44-gate-a} (\texttt{30b7719}) \quad|\quad Sessão \texttt{v4.5}: \texttt{9h 16m} (\texttt{COMPLETE}) \quad|\quad Acumulado: \texttt{60,46 GPU-h} \quad|\quad 2026-12-24\par}
+}
+\vspace{0.5em}
+\hrule height 0.5pt
+\vspace{0.6em}
+\tableofcontents
+\vspace{0.8em}
+\hrule height 0.4pt
+\vspace{0.8em}
+
+\begin{notaclas}
+\textbf{Separação explícita entre medições empíricas e projeções operacionais:} Todos os valores reportados nas Partes~I a~IV para \texttt{Gen 1} a \texttt{Gen 5}, para o \emph{Zero-Shot Gate} (\texttt{gen5.pt} congelado sob \texttt{--v45-mcts}), para as \textbf{Gerações 6 e 7 da \texttt{v4.5}} e para os referenciais \texttt{SIMP} contínuo e \texttt{BESO 3D Pareto} são medições empíricas diretas auditadas nos bancos SQLite (\texttt{selfplay\_gen6..7.db}, \texttt{eval\_gen5\_v45\_\allowbreak{}zeroshot\_\{ext,ood\}.db}, \texttt{eval\_gen6..7\_\{can,ext,ood\}.db}) e relatórios JSON versionados (\texttt{data/analysis/v45\_gen6\_7/}). As metas assinaladas com asterisco~(*) na Parte~V para a arquitetura \texttt{v5.0} (\emph{Torneio de Raiz Verificado por \texttt{FEM}}) constituem projeções operacionais condicionadas à verificação falsificável.
+\end{notaclas}
+
+% ==============================================================================
+\section{\texorpdfstring{Parte I — Resultados Consolidados da Etapa \texttt{v4.5} no Arco Completo (\texttt{Gen 1--7})}{Parte I — Resultados Consolidados da Etapa v4.5 (Gen 1–7)}}
+\sectionmark{Parte I — Arco Completo Gen 1–7}
+% ==============================================================================
+
+A etapa \textbf{\texttt{v4.5}} implementou diretamente as quatro correções derivadas do estudo da Parte~2 (\texttt{Gen 3--5}): teto justo de \emph{prior} para a ação de parada ($\texttt{stop\_prior\_cap} = 0{,}12$ ante $0{,}45$), portão físico unificado de maturação na Fase~2 (\texttt{should\_\allowbreak{}allow\_\allowbreak{}p2\_\allowbreak{}stop} exigindo $40$ passos na banda, $\texttt{streak} \ge 16$ e veto em sobrepeso $V > 15{,}5\%$ até $\texttt{streak} \ge 22$), restauração do candidato simétrico de núcleo interno (\texttt{inner\_bias}) com injeção de candidatos puros guiados por densidade de energia de deformação ($\texttt{sed\_guided\_candidates} = \texttt{True}$, $\texttt{allow\_swap\_macro} = \texttt{False}$), reforço adaptativo de \emph{prior} de \texttt{REM} em sobrepeso ($0{,}30 \to 0{,}55$) e sondas contrafactuais antecipadas no treino (\texttt{select\_\allowbreak{}v45\_\allowbreak{}pure\_\allowbreak{}probe\_\allowbreak{}mode}, $P2_{\text{treino}} = 84$). Permaneceram rigorosamente preservadas todas as regras fixas de produção: crescimento unidirecional apoios $\to$ cargas, espectro completo \texttt{ADD}+\texttt{REM} sempre livre, remoção interna desbloqueada, zero \texttt{SWAP} e zero \emph{warm-start}.
+
+A sessão em segundo plano no Kaggle (\texttt{alphabuilder-v4-5-stage-6-gen6-7}, \texttt{2 x Tesla T4}) encerrou em $9\text{h}\,16\text{m}$ com estado \texttt{COMPLETE} e zero falhas, validando os $41$ testes unitários \emph{fail-fast} na inicialização e executando o \textbf{Portão \emph{Zero-Shot}} seguido das \textbf{Gerações 6 e 7} (ambas promovidas automaticamente). A Tabela~\ref{tab:v45_arc_all} consolida o arco integral de sete gerações.
+
+\begin{table}[ht]
+\centering
+\caption{Progressão empírica integral de \texttt{Gen 1} a \texttt{Gen 7} (\texttt{v4.4} e \texttt{v4.5}) frente ao \texttt{SIMP} contínuo e ao \texttt{BESO 3D Pareto}.}
+\label{tab:v45_arc_all}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+Etapa / Referência & Prom.? & \texttt{GPU-h} & \texttt{STOP} Col. / \texttt{Ext} & \texttt{Val Comb} / \texttt{Dice} & \texttt{30x8} Can. & \texttt{S1--S6 Ext} (\texttt{P2$\le$96}) & \texttt{OOD G1--G4} & Combo \\
+\midrule
+\texttt{v4.4 Gen 1} & Não & $10{,}12$ & $25{,}0\%$ / $2/6$ & $0{,}7490$ / $0{,}906$ & $+0{,}4320$ & $+0{,}4865$ ($464{,}3\,\text{J}$) & $-0{,}0097$ ($3/4$) & $+0{,}2384$ \\
+\texttt{v4.4 Gen 2} & Sim & $21{,}44$ & $40{,}0\%$ / $2/6$ & $0{,}7144$ / $0{,}907$ & $+0{,}4475$ & \textbf{$+0{,}5277$} ($351{,}8\,\text{J}$) & $+0{,}3808$ ($4/4$) & $+0{,}4543$ \\
+\texttt{v4.4 Gen 3} & Não & $29{,}43$ & $31{,}2\%$ / $4/6$ & $0{,}7687$ / \textbf{$0{,}909$} & \textbf{$+0{,}4690$} & $+0{,}5105$ ($386{,}0\,\text{J}$) & $+0{,}1008$ ($4/4$) & $+0{,}3057$ \\
+\texttt{v4.4 Gen 4} & Sim & $37{,}25$ & $37{,}5\%$ / $4/6$ & $0{,}6781$ / $0{,}906$ & $+0{,}3782$ & $+0{,}4555$ ($4{.}234{,}3\,\text{J}$) & $+0{,}3950$ ($4/4$) & $+0{,}4253$ \\
+\texttt{v4.4 Gen 5} & Sim & $44{,}14$ & $53{,}1\%$ / $6/6$ & $0{,}6609$ / $0{,}907$ & $+0{,}4441$ & $+0{,}5001$ ($370{,}6\,\text{J}$) & $+0{,}4293$ ($4/4$) & $+0{,}4647$ \\
+\midrule
+\textbf{\texttt{G5 + v4.5} (\emph{Zero-Shot})} & — & $44{,}14$ & — / \textbf{$2/6$} & $0{,}6609$ (cong.) & — & $+0{,}5089$ (\textbf{$317{,}7\,\text{J}$}) & $+0{,}4397$ ($840{,}2\,\text{J}$) & \textbf{$+0{,}4743$} \\
+\textbf{\texttt{v4.5 Gen 6}} & \textbf{Sim} & $52{,}58$ & \textbf{$12{,}5\%$} / \textbf{$1/6$} & \textbf{$0{,}6514$} / $0{,}907$ & $+0{,}4402$ & $+0{,}4950$ ($370{,}9\,\text{J}$) & \textbf{$+0{,}4496$} ($913{,}2\,\text{J}$) & \textbf{$+0{,}4723$} \\
+\textbf{\texttt{v4.5 Gen 7}} & \textbf{Sim} & $60{,}46$ & $18{,}8\%$ / $2/6$ & $0{,}7032$ / $0{,}904$ & $+0{,}4479$ & $+0{,}4904$ ($362{,}3\,\text{J}$) & $+0{,}4396$ (\textbf{$793{,}4\,\text{J}$}) & $+0{,}4650$ \\
+\midrule
+\emph{SIMP Contínuo} & — & — & — & — & — & $+0{,}5092$ ($459{,}7\,\text{J}$) & — & — \\
+\emph{BESO 3D Pareto} & — & — & — & — & — & \textbf{$+0{,}6235$} ($299{,}0\,\text{J}$) & \textbf{$+0{,}6128$} ($271{,}5\,\text{J}$) & \textbf{$+0{,}6182$} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Três conclusões diretas emergem da Tabela~\ref{tab:v45_arc_all}:
+
+\begin{enumerate}
+\item \textbf{Eliminação comprovada do \texttt{MCTS\_STOP} prematuro:} as interrupções precoces em \texttt{S1--S6 Ext} despencaram de $6/6$ ($P2 = 64{,}3$) na \texttt{Gen 5} para $2/6$ ($P2 = 93{,}3$) no \emph{Zero-Shot}, $1/6$ ($P2 = 80{,}7$) na \texttt{Gen 6} e $2/6$ ($P2 = 77{,}5$) na \texttt{Gen 7}. Na autogeração, a parcela encerrada por \texttt{MCTS\_STOP} recuou de $53{,}1\%$ para $12{,}5\%$ (\texttt{Gen 6}) e $18{,}8\%$ (\texttt{Gen 7}), com conectividade constante em $90{,}6\%$ ($29/32$ em ambas as gerações).
+\item \textbf{Recordes históricos de rigidez, generalização \texttt{OOD} e escore combinado:} sem alterar nenhum peso neural, \texttt{G5 + v4.5} baixou a \emph{compliance} média canônica para \textbf{$317{,}7\,\text{J}$} (apenas $+6{,}3\%$ acima do \texttt{BESO 3D Pareto}, $299{,}0\,\text{J}$) e marcou o maior \texttt{Combo} da campanha ($+0{,}4743$). A \texttt{Gen 6} atingiu a menor perda de validação da \texttt{Phys-UViT 3D}~\citep{hatamizadeh2022swin} ($\texttt{Comb} = 0{,}6514$) e o novo recorde absoluto \texttt{OOD} ($+0{,}4496$), enquanto a \texttt{Gen 7} levou a \emph{compliance} média \texttt{OOD} ao piso histórico de \textbf{$793{,}4\,\text{J}$} ($-39{,}4\%$ frente à \texttt{Gen 2}).
+\item \textbf{Persistência do teto de massa em \texttt{S1--S6}:} apesar do fim das paradas precoces e da injeção de candidatos \texttt{SED}, o escore médio \texttt{S1--S6 Ext} permaneceu em $+0{,}490\text{--}+0{,}509$ porque o volume final subiu para $15{,}6\%\text{--}15{,}8\%$ e a fração oca média caiu para $3{,}2\%\text{--}4{,}5\%$ (contra $11{,}03\%$ e $60{,}8\%$ no \texttt{BESO 3D})~\citep{huang2007convergent,huang2010evolutionary}.
+\end{enumerate}
+
+% ==============================================================================
+\section{\texorpdfstring{Parte II — Validação do Portão \emph{Zero-Shot} e Recordes de Rigidez e \texttt{OOD}}{Parte II — Portão Zero-Shot e Recordes OOD}}
+\sectionmark{Parte II — Zero-Shot, Rigidez e OOD}
+% ==============================================================================
+
+A Tabela~\ref{tab:v45_per_scenario} detalha o desempenho cenário a cenário de \texttt{G5 v4.4}, \texttt{G5 + v4.5} (\emph{Zero-Shot}), \texttt{Gen 6} e \texttt{Gen 7} frente ao \texttt{BESO 3D Pareto} nos dez cenários de referência.
+
+\begin{table}[ht]
+\centering
+\caption{Comparação cenário a cenário entre \texttt{v4.4 Gen 5}, \texttt{v4.5 Zero-Shot}, \texttt{v4.5 Gen 6}, \texttt{v4.5 Gen 7} e \texttt{BESO 3D Pareto}.}
+\label{tab:v45_per_scenario}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llcccccc@{}}
+\toprule
+Cenário & Suíte & \texttt{G5 v4.4} & \texttt{G5 + v4.5} (ZS) & \texttt{G6 v4.5} & \texttt{G7 v4.5} & \texttt{BESO 3D} & Melhor \texttt{C} \texttt{v4.5} vs. \texttt{BESO} \\
+\midrule
+\texttt{S1\_cantilever\_long\_center} & Can. Ext & $+0{,}410$ ($500\,\text{J}$) & \textbf{$+0{,}439$} ($340\,\text{J}$) & $+0{,}383$ ($440\,\text{J}$) & $+0{,}393$ ($369\,\text{J}$) & $+0{,}568$ ($290\,\text{J}$) & $339{,}8\,\text{J}$ vs. $289{,}6\,\text{J}$ \\
+\texttt{S2\_cantilever\_tip\_bottom} & Can. Ext & $+0{,}392$ ($450\,\text{J}$) & $+0{,}406$ ($507\,\text{J}$) & $+0{,}441$ ($620\,\text{J}$) & \textbf{$+0{,}442$} ($466\,\text{J}$) & $+0{,}521$ ($381\,\text{J}$) & $466{,}5\,\text{J}$ vs. $381{,}1\,\text{J}$ \\
+\texttt{S3\_cantilever\_midspan\_top} & Can. Ext & \textbf{$+0{,}640$} ($197\,\text{J}$) & $+0{,}628$ (\textbf{$139\,\text{J}$}) & $+0{,}611$ ($164\,\text{J}$) & $+0{,}620$ (\textbf{$156\,\text{J}$}) & $+0{,}705$ ($163\,\text{J}$) & \textbf{$138{,}6\,\text{J}$} $<$ $162{,}9\,\text{J}$ \\
+\texttt{S4\_rail\_xy\_center} & Can. Ext & $+0{,}364$ ($585\,\text{J}$) & \textbf{$+0{,}403$} ($474\,\text{J}$) & $+0{,}371$ ($568\,\text{J}$) & $+0{,}346$ ($598\,\text{J}$) & $+0{,}526$ ($472\,\text{J}$) & $474{,}3\,\text{J}$ vs. $471{,}5\,\text{J}$ \\
+\texttt{S5\_rail\_xy\_3d\_eccentric} & Can. Ext & $+0{,}439$ ($405\,\text{J}$) & \textbf{$+0{,}449$} ($372\,\text{J}$) & $+0{,}446$ (\textbf{$357\,\text{J}$}) & $+0{,}418$ ($504\,\text{J}$) & $+0{,}606$ ($365\,\text{J}$) & \textbf{$356{,}9\,\text{J}$} $<$ $364{,}8\,\text{J}$ \\
+\texttt{S6\_short\_deep\_clamp} & Can. Ext & \textbf{$+0{,}756$} ($87\,\text{J}$) & $+0{,}728$ (\textbf{$74\,\text{J}$}) & $+0{,}718$ (\textbf{$77\,\text{J}$}) & $+0{,}723$ (\textbf{$81\,\text{J}$}) & $+0{,}816$ ($124\,\text{J}$) & \textbf{$74{,}1\,\text{J}$} $<$ $124{,}3\,\text{J}$ \\
+\midrule
+\textbf{Média \texttt{S1--S6 Ext}} & \textbf{Can. Ext} & $+0{,}5001$ ($371\,\text{J}$) & \textbf{$+0{,}5089$} (\textbf{$318\,\text{J}$}) & $+0{,}4950$ ($371\,\text{J}$) & $+0{,}4904$ ($362\,\text{J}$) & \textbf{$+0{,}6235$} ($299\,\text{J}$) & \textbf{$317{,}7\,\text{J}$} vs. $299{,}0\,\text{J}$ \\
+\midrule
+\texttt{G1\_dual\_pad\_angled} & \texttt{OOD} & $+0{,}533$ ($355\,\text{J}$) & $+0{,}540$ ($306\,\text{J}$) & $+0{,}559$ ($309\,\text{J}$) & \textbf{$+0{,}561$} ($320\,\text{J}$) & $+0{,}518$ ($203\,\text{J}$) & \textbf{$+0{,}561$} $>$ $+0{,}518$ \\
+\texttt{G2\_bridge\_mbb} & \texttt{OOD} & $+0{,}545$ ($633\,\text{J}$) & $+0{,}560$ ($503\,\text{J}$) & \textbf{$+0{,}586$} ($553\,\text{J}$) & $+0{,}568$ ($624\,\text{J}$) & $+0{,}819$ ($50\,\text{J}$) & $503{,}2\,\text{J}$ vs. $50{,}2\,\text{J}$ \\
+\texttt{G3\_keepout\_window} & \texttt{OOD} & \textbf{$+0{,}223$} ($2{.}024\,\text{J}$) & $+0{,}219$ ($2{.}031\,\text{J}$) & $+0{,}181$ ($2{.}251\,\text{J}$) & $+0{,}193$ (\textbf{$1{.}755\,\text{J}$}) & $+0{,}453$ ($602\,\text{J}$) & $1{.}755{,}1\,\text{J}$ vs. $601{,}8\,\text{J}$ \\
+\texttt{G4\_thick\_3d\_48x24x12} & \texttt{OOD} & $+0{,}417$ ($794\,\text{J}$) & $+0{,}439$ ($520\,\text{J}$) & \textbf{$+0{,}473$} ($541\,\text{J}$) & $+0{,}436$ (\textbf{$474\,\text{J}$}) & $+0{,}662$ ($231\,\text{J}$) & $473{,}6\,\text{J}$ vs. $231{,}0\,\text{J}$ \\
+\midrule
+\textbf{Média \texttt{OOD G1--G4}} & \textbf{\texttt{OOD}} & $+0{,}4293$ ($952\,\text{J}$) & $+0{,}4397$ ($840\,\text{J}$) & \textbf{$+0{,}4496$} ($913\,\text{J}$) & $+0{,}4396$ (\textbf{$793\,\text{J}$}) & \textbf{$+0{,}6128$} ($272\,\text{J}$) & \textbf{$793{,}4\,\text{J}$} vs. $271{,}5\,\text{J}$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Os resultados consolidam três avanços objetivos: (i) vitória consistente e crescente sobre o \texttt{BESO 3D} em \texttt{G1} por quatro avaliações seguidas ($+0{,}533 \to +0{,}540 \to +0{,}559 \to \mathbf{+0{,}561}$ contra $+0{,}518$, margem de $+0{,}043$); (ii) rigidez igual ou superior ao \texttt{BESO 3D} em quatro cenários canônicos (\texttt{S3} em $138{,}6\,\text{J}$, \texttt{S5} em $356{,}9\,\text{J}$, \texttt{S6} em $74{,}1\,\text{J}$ e \texttt{S4} em $474{,}3\,\text{J}$ no ZS); e (iii) novos recordes individuais em \texttt{S2} ($+0{,}442$), \texttt{G2} ($+0{,}586$), \texttt{G3} ($1{.}755\,\text{J}$) e \texttt{G4} ($473{,}6\,\text{J}$, corte de $70{,}5\%$ na \emph{compliance} desde a \texttt{Gen 2}, elevando a inércia média \texttt{OOD} para $I_y = 0{,}2359$).
+
+\FloatBarrier
+% ==============================================================================
+\section{\texorpdfstring{Parte III — Inspeção Ortográfica 3-Vistas (\texttt{S1--S6} e \texttt{OOD G1–G4}) frente ao \texttt{BESO 3D}}{Parte III — Inspeção Ortográfica 3-Vistas frente ao BESO 3D}}
+\sectionmark{Parte III — Inspeção Ortográfica 3-Vistas}
+% ==============================================================================
+
+As Figuras~\ref{fig:v45_3view_can} e~\ref{fig:v45_3view_ood} exibem as projeções ortográficas no padrão TCC (\texttt{XY} lateral com marcação do corte \texttt{A--A'}, vista frontal \texttt{YZ} em $-X$ da carga para os apoios e corte transversal médio \texttt{A--A'} em $-X$) para \texttt{v4.5 Gen 7 Ext} (\texttt{S1--S6}) e \texttt{v4.5 Gen 6 OOD} (recorde \texttt{OOD} em $+0{,}4496$).
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{fig_v45_01_geometry_3view_s1_s6.png}
+\caption{Comparação ortográfica em 3 vistas na suíte canônica \texttt{S1--S6}: \texttt{AlphaBuilder v4.5 Gen 7 Ext} (linha superior) frente ao \texttt{BESO 3D Pareto} (linha inferior).}
+\label{fig:v45_3view_can}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_v45_02_geometry_3view_ood_g1_g4.png}
+\caption{Comparação ortográfica em 3 vistas na suíte \texttt{OOD G1--G4}: \texttt{AlphaBuilder v4.5 Gen 6 OOD} (linha superior, recorde $+0{,}4496$) frente ao \texttt{BESO 3D Pareto} (linha inferior).}
+\label{fig:v45_3view_ood}
+\end{figure}
+
+O contraste entre os cortes \texttt{A--A'} das Figuras~\ref{fig:v45_3view_can} e~\ref{fig:v45_3view_ood} evidencia o padrão estrutural: em \texttt{G1} ($+0{,}559$, $\text{oco} = 27\%$, $I_y = 0{,}30$), os dois engastes separados induzem desde a Fase~1 dois braços afastados da linha neutra, reproduzindo naturalmente o mecanismo resistente do \texttt{BESO 3D}. Já nos balanços longos de apoio contínuo (\texttt{S1}, \texttt{S4}, \texttt{S5}), o crescimento parte de uma haste única central e, mesmo dispondo de $70$ a $96$ passos na Fase~2, engrossa como parede vertical cheia ($\text{oco} = 0\%\text{--}1\%$, $I_y = 0{,}10\text{--}0{,}13$) enquanto o \texttt{BESO 3D} separa banzos extremos com treliça aberta ($I_y = 0{,}40\text{--}0{,}46$, $\text{oco} = 62\%\text{--}65\%$).
+
+\FloatBarrier
+% ==============================================================================
+\section{\texorpdfstring{Parte IV — Diagnóstico de Primeiros Princípios da Barreira Sinal-Ruído na Escavação Interna}{Parte IV — Barreira Sinal-Ruído na Escavação Interna}}
+\sectionmark{Parte IV — Barreira Sinal-Ruído}
+% ==============================================================================
+
+A Figura~\ref{fig:v45_arc_plane} reúne o arco completo \texttt{Gen 1 $\to$ Gen 7} (Painel~A) e o plano Rigidez $\times$ Massa em \texttt{S1--S6} (Painel~B). As setas tracejadas no Painel~B demonstram visualmente que a distância até o \texttt{BESO 3D} é majoritariamente \emph{horizontal} (excesso de $3{,}6$ a $5{,}8\;\text{p.p.}$ de massa sólida) e secundariamente vertical em \emph{compliance}.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{fig_v45_03_gen1_to_gen7_and_rigidity_mass_plane.png}
+\caption{Painel~A: trajetória de \texttt{Gen 1} a \texttt{Gen 7} (\texttt{Ext}, \texttt{OOD}, \texttt{Combo}) e queda das paradas \texttt{MCTS\_STOP} após a introdução da \texttt{v4.5}. Painel~B: plano Rigidez $\times$ Massa em \texttt{S1--S6}, mostrando rigidez próxima à do \texttt{BESO 3D} acompanhada de excesso sistemático de volume.}
+\label{fig:v45_arc_plane}
+\end{figure}
+
+\begin{table}[ht]
+\centering
+\caption{Calibração da \emph{Value Head} (\texttt{MAE}, viés e Pearson $r$) frente à queda de \texttt{REM\%} e fração oca em \texttt{S1--S6 Ext}.}
+\label{tab:v45_snr_table}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+Etapa (\texttt{S1--S6 Ext}) & \texttt{MCTS\_STOP} & P2 Médios & \texttt{REM\%} Exec. & Oco Médio & Volume Médio & \texttt{Value MAE} & \texttt{Value Viés} & Pearson $r$ \\
+\midrule
+\texttt{v4.4 Gen 5} & $6/6$ & $64{,}3$ & $15{,}6\%$ & $6{,}5\%$ & $14{,}96\%$ & $0{,}0520$ & $-0{,}0192$ & $0{,}971$ \\
+\texttt{G5 + v4.5} (\emph{Zero-Shot}) & $2/6$ & $93{,}3$ & $12{,}6\%$ & $4{,}5\%$ & $15{,}82\%$ & \textbf{$0{,}0558$} & $-0{,}0356$ & $0{,}921$ \\
+\texttt{v4.5 Gen 6} & $1/6$ & $80{,}7$ & $12{,}8\%$ & $4{,}2\%$ & $15{,}57\%$ & \textbf{$0{,}0449$} & $-0{,}0179$ & $0{,}968$ \\
+\texttt{v4.5 Gen 7} & $2/6$ & $77{,}5$ & \textbf{$9{,}2\%$} & \textbf{$3{,}2\%$} & $15{,}81\%$ & \textbf{$0{,}0396$} & $-0{,}0208$ & $0{,}961$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Os dados da Tabela~\ref{tab:v45_snr_table} expõem uma limitação fundamental da busca puramente neural na Fase~2~\citep{silver2017mastering,silver2018general,nakamoto2023calql}:
+
+\begin{enumerate}
+\item \textbf{Sinal físico incremental de um passo de escavação ($\Delta R_{\text{FEM}}$):} em uma viga de $V \approx 16\%$, remover $K = 16$ a $32$ voxels ociosos (baixa \texttt{SED}) na alma neutra reduz a fração volumétrica em $\Delta V = -0{,}10\%$ a $-0{,}20\%$. Pela parcela volumétrica $S_V(V) = 2{,}5\,(0{,}10 - V)$~\citep{alphabuilder2025repo}, o ganho de massa vale $+0{,}0025$ a $+0{,}0050$, com perda residual mínima de rigidez ($\Delta S_C \approx -0{,}0005$). Logo, o ganho líquido real de um passo excelente de escavação interna situa-se na faixa $\Delta R_{\text{FEM}} \approx +0{,}002\text{ a }+0{,}0045$.
+\item \textbf{Ruído local da \emph{Value Head} nas folhas da árvore (\texttt{MAE}):} mesmo com excelente correlação global ao longo do episódio ($r = 0{,}961\text{--}0{,}968$), o erro médio absoluto local das estimativas de valor na \texttt{Gen 7} permanece em $\texttt{MAE} = 0{,}0396$ (com viés médio de $-0{,}0208$).
+\item \textbf{Razão sinal-ruído ($\text{SNR} \approx 1{:}10$):} como nenhuma das $160$ simulações internas do \texttt{MCTS} chama o solucionador \texttt{FEM}, todos os ramos (\texttt{ADD} de banzo e \texttt{REM} de núcleo) são comparados exclusivamente pelas previsões neurais. Com ruído local $8\times$ a $16\times$ superior ao ganho real de um passo de escavação, a regra \texttt{PUCT} não resolve o sinal positivo de \texttt{REM} e seleciona sistematicamente adições familiares na superfície externa — mesmo com candidatos \texttt{SED} presentes na raiz e piso de $55\%$ para \texttt{REM} — fazendo \texttt{REM\%} cair para $9{,}2\%$ e o oco médio estacionar em $3{,}2\%$.
+\end{enumerate}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[node distance=0.75cm and 0.85cm]
+  \node[studybox,text width=4.3cm] (sig) {\textbf{Sinal físico real (1 passo \texttt{REM})}\\ $\Delta V \approx -0{,}15\% \Rightarrow \Delta R_{\text{FEM}} \approx +0{,}004$};
+  \node[studyterm,right=of sig,text width=4.4cm] (noise) {\textbf{Ruído local da \emph{Value Head}}\\ $\texttt{MAE} = 0{,}0396$ ($\approx 10\times$ maior!)};
+  \node[studybox,right=of noise,text width=4.3cm] (out) {\textbf{Viés em favor de \texttt{ADD} na árvore}\\ \texttt{REM\%} cai ($9{,}2\%$); $V = 15{,}8\%$; oco $= 3{,}2\%$};
+  \draw[studyarr] (sig) -- (noise);
+  \draw[studyarr] (noise) -- (out);
+\end{tikzpicture}
+\caption{Barreira sinal-ruído identificada empiricamente na \texttt{v4.5}: enquanto o \texttt{MCTS} decidir entre \texttt{ADD} e \texttt{REM} sem verificação física exata na raiz, o ruído residual da \emph{Value Head} mascara o ganho incremental da escavação interna.}
+\label{fig:v45_snr_wall}
+\end{figure}
+
+Consequência direta: executar mais gerações idênticas (\texttt{Gen 8, 9, 10}) tende a aprofundar os ganhos em \texttt{OOD} e em cenários já favoráveis, mas não rompe por si só a barreira de $+0{,}6235$ em \texttt{S1--S6} sem alterar o mecanismo de decisão na raiz da Fase~2.
+
+\FloatBarrier
+% ==============================================================================
+\section{\texorpdfstring{Parte V — Tese Arquitetural \texttt{v5.0} (\emph{Torneio de Raiz Verificado por \texttt{FEM}}) e Critérios Falsificáveis}{Parte V — Tese Arquitetural v5.0 e Critérios Falsificáveis}}
+\sectionmark{Parte V — Tese Arquitetural v5.0}
+% ==============================================================================
+
+\subsection{Quebrando a Barreira Sinal-Ruído sob 100\% das Regras de Produção}
+
+Na Fase~2, o solucionador rápido por elementos finitos (\texttt{fast\_amg}) já é executado em todo passo ($\approx 0{,}25\text{--}0{,}40\,\text{s}$ por estado). O gargalo não é o custo de consultar o \texttt{FEM} na Fase~2, mas tomar a decisão final entre \texttt{ADD} e \texttt{REM} \emph{antes} da verificação física, deixando-a exposta ao ruído neural de $\pm 0{,}040$. A arquitetura \textbf{\texttt{v5.0}} preserva integralmente as regras fixas de produção (crescimento apoios $\to$ cargas na Fase~1, zero \texttt{FEM} preliminar, \texttt{ADD}+\texttt{REM} sempre livres, remoção interna desbloqueada, zero \texttt{SWAP} e zero semente de \emph{blueprint})~\citep{bendsoe2003topology} por meio de dois mecanismos enxutos:
+
+\begin{enumerate}
+\item \textbf{Torneio de Raiz Verificado por \texttt{FEM} na Fase~2 (\emph{Top-$m$ FEM Root Reranking}, $m = 3$):} ao concluir as simulações neurais \texttt{MCTS} de cada passo de refinamento, avaliam-se por \texttt{fast\_amg} exato (reaproveitando o cache de \texttt{FEM}) até três candidatos distintos propostos pela raiz: (C1) melhor macro-ação pura \texttt{ADD} (incluindo banzo guiado por \texttt{SED}); (C2) melhor macro-ação pura \texttt{REM} de núcleo (incluindo escavação de baixa \texttt{SED}); e (C3) o filho de maior visitação global (ou um segundo lote \texttt{REM} de núcleo quando $V > 13{,}5\%$). Executa-se o vencedor físico exato em $R_{\text{FEM}}(C, V) - \text{penalidade}_{\text{ilhas}}$ sob a região de confiança ancorada, reduzindo o ruído da decisão de raiz de $\pm 0{,}040$ para \textbf{$0{,}0000$} ao custo de apenas $\approx 0{,}7\,\text{s}$ adicionais por passo ($\approx 1\,\text{min}$ por episódio).
+\item \textbf{Destilação de Política e Supervisão Contrafactual do Torneio:} todos os $m$ estados avaliados pelo torneio gravam seus valores exatos e mapas \texttt{SED} no banco de treinamento, e quando o vencedor físico for um lote \texttt{REM} inicialmente subestimado pela busca neural, o alvo de política de raiz recebe reforço correspondente~\citep{jacob2022modeling}. Dessa forma, em \texttt{Gen 8--9} a própria \texttt{Phys-UViT 3D} internaliza a abertura de cavidades e recalibra sua \emph{Value Head} sobre treliças celulares com $30\%\text{--}60\%$ de oco.
+\end{enumerate}
+
+\subsection{Protocolo Falsificável de Validação (\emph{Zero-Shot} + \texttt{Gen 8--9}*)}
+
+Antes de investir horas de retreinamento, o torneio \texttt{--v50-mcts} pode ser testado em $\approx 25\,\text{min}$ em modo \emph{Zero-Shot} sobre os pesos já exportados (\texttt{gen6.pt} / \texttt{gen7.pt}), aproveitando as $\approx 24\,\text{h}$ ainda livres na cota semanal gratuita. A Tabela~\ref{tab:v50_gates} estabelece os critérios objetivos de decisão.
+
+\begin{table}[ht]
+\centering
+\caption{Critérios falsificáveis de validação para o \emph{Zero-Shot} \texttt{v5.0} e eventual ciclo \texttt{Gen 8--9} (*).}
+\label{tab:v50_gates}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccl@{}}
+\toprule
+Indicador Objetivo & Base \texttt{v4.5} (\texttt{ZS}/\texttt{G6}/\texttt{G7}) & Meta \emph{Zero-Shot} \texttt{v5.0}* & Meta \texttt{v5.0 Gen 8--9}* & Condição de Contorno \\
+\midrule
+Conectividade (\texttt{S1--S6} / \texttt{OOD}) & $6/6$ / $4/4$ & $6/6$ e $4/4$ & \textbf{$6/6$ e $4/4$} & Rejeitar variante antes do treino \\
+Fração Oca Média (\texttt{S1--S6 Ext}) & $3{,}2\%$--$4{,}5\%$ & \textbf{$\ge 25\%$} & \textbf{$\ge 40\%$} ($I_y \ge 0{,}30$) & Ajustar lote $K$ dinâmico ($32 \to 16$) em \texttt{REM} \\
+Volume Médio (\texttt{S1--S6 Ext}) & $15{,}57\%$--$15{,}82\%$ & \textbf{$\le 13{,}0\%$} & \textbf{$10{,}5\%$--$12{,}5\%$} & Auditar desempate $C \times V$ no torneio \\
+Score \texttt{S1--S6 Ext} (\texttt{P2=96}) & $+0{,}490$--$+0{,}509$ & \textbf{$\ge +0{,}575$} ($\le 310\,\text{J}$) & \textbf{$> +0{,}6235$} (vencer BESO) & Avaliar horizonte $P2_{\text{eval}} = 128$ passos \\
+Generalização \texttt{OOD G1--G4} & \textbf{$+0{,}4496$} ($793\,\text{J}$) & \textbf{$\ge +0{,}500$} ($\le 550\,\text{J}$) & \textbf{$\ge +0{,}560$} ($> +0{,}6128$) & Reforçar \texttt{T2/T3} com torneio em \texttt{Gen 8--9} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\setlength{\bibsep}{2pt plus 0.3ex}
+\bibliographystyle{unsrtnat}
+\bibliography{tcc/referencias}
+
+\end{document}
