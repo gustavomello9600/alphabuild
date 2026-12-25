@@ -490,11 +490,21 @@ print("Per-scenario OOD  :", json.dumps(ood_s["per_scenario"], indent=2))
     nb = {
         "cells": cells,
         "metadata": {
+            "accelerator": "GPU",
+            "kaggle": {
+                "accelerator": "nvidiaTeslaT4",
+                "dataSources": [],
+                "dockerImageVersionId": 31193,
+                "isGpuEnabled": True,
+                "isInternetEnabled": True,
+                "language": "python",
+                "sourceType": "notebook",
+            },
             "kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
-            "language_info": {"name": "python", "version": "3.10.12"},
+            "language_info": {"name": "python", "version": "3.11.13"},
         },
         "nbformat": 4,
-        "nbformat_minor": 5,
+        "nbformat_minor": 4,
     }
 
     TRACKED_NB_PATH.write_text(json.dumps(nb, indent=2), encoding="utf-8")
@@ -503,14 +513,13 @@ print("Per-scenario OOD  :", json.dumps(ood_s["per_scenario"], indent=2))
 
     meta = {
         "id": "gustavomello9600/alphabuilder-v5-0-trainonly-poc",
-        "title": "AlphaBuilder v5.0 Train-Only PoC (Option A)",
+        "title": "alphabuilder-v5-0-trainonly-poc",
         "code_file": "alphabuilder-v5-0-trainonly-poc.ipynb",
         "language": "python",
         "kernel_type": "notebook",
-        "is_private": "true",
-        "enable_gpu": "true",
-        "enable_tpu": "false",
-        "enable_internet": "true",
+        "is_private": True,
+        "enable_gpu": True,
+        "enable_internet": True,
         "dataset_sources": ["gustavomello9600/alphabuilder-v3-3-warmup-4k"],
         "competition_sources": [],
         "kernel_sources": ["gustavomello9600/alphabuilder-v4-5-stage-6-gen6-7"],
