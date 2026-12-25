@@ -207,3 +207,62 @@ def should_allow_p2_stop(
     if overweight_vol_thresh is not None and float(vol_frac) > float(overweight_vol_thresh):
         return int(p2_no_improve_streak) >= int(overweight_no_improve)
     return True
+
+
+def _gaussian_filter_3d_zero(arr: Any, sigma: float) -> Any:
+    """Apply zero-padded 3D isotropic Gaussian smoothing (SciPy if installed, else pure NumPy)."""
+    import numpy as np
+
+    data = np.asarray(arr, dtype=np.float64)
+    sig = float(sigma)
+    if sig <= 0.0:
+        return data.copy()
+    try:
+        from scipy import ndimage  # type: ignore[import-untyped]
+
+        return ndimage.gaussian_filter(data, sigma=sig, mode="constant", cval=0.0)
+    except ImportError:
+        radius = max(1, int(round(3.0 * sig)))
+        xs = np.arange(-radius, radius + 1, dtype=np.float64)
+        k = np.exp(-0.5 * (xs / sig) ** 2)
+        k /= max(float(k.sum()), 1e-12)
+        out = data
+        for axis in range(3):
+            out = np.apply_along_axis(lambda v: np.convolve(v, k, mode="same"), axis, out)
+        return out
+
+
+def compute_beso_filtered_sed(
+    density: Any,
+    sed_map: Any,
+    sigma: float = 1.15,
+) -> Any:
+    """
+    Compute solid-normalized 3D Gaussian-filtered Strain Energy Density sensitivity
+    (discrete equivalent of Huang & Xie 2007/2010 BESO 3D spatial sensitivity filter).
+    """
+    import numpy as np
+
+    solid = (np.asarray(density) > 0.5).astype(np.float64)
+    sed_pos = np.maximum(np.asarray(sed_map, dtype=np.float64), 0.0)
+    num = _gaussian_filter_3d_zero(sed_pos * solid, sigma=sigma)
+    den = _gaussian_filter_3d_zero(solid, sigma=sigma)
+    return num / np.maximum(den, 1e-8)
+
+
+def select_v50_rem_batch_sizes(
+    action_batch_size: int,
+    domain_size: int,
+    vol_frac: float,
+) -> Tuple[int, int]:
+    """
+    Choose `(k_main, k_safe)` voxel counts for Stage 6 v5.0 training-only BESO-filtered
+    removal candidates so single-shot removals never tear thin shear webs (preventing
+    the `K=48` compliance explosions observed in v4.5 self-play probes).
+    """
+    scale = (float(max(1, int(domain_size))) / 16384.0) ** (1.0 / 3.0)
+    base_cap = 20 if float(vol_frac) >= 0.155 else (16 if float(vol_frac) >= 0.125 else 12)
+    k_cap = max(8, int(round(float(base_cap) * scale)))
+    k_main = max(4, min(int(action_batch_size), k_cap))
+    k_safe = max(4, k_main // 2)
+    return k_main, k_safe

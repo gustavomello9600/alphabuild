@@ -39,6 +39,7 @@ from alphabuilder.src.neural.model import build_model
 from alphabuilder.src.neural.phys_uvit import PhysUViT3D
 from alphabuilder.src.neural.selfplay_dataset import (
     BucketedResolutionBatchSampler,
+    CounterfactualPairDataset,
     MixedReplayDataset,
     SelfPlayDataset,
     collect_game_ids_from_dbs,
@@ -49,6 +50,7 @@ from alphabuilder.src.neural.trainer import (
     compute_log_c_mae,
     compute_policy_top1_accuracy,
     compute_total_loss,
+    counterfactual_pairwise_loss,
 )
 
 
@@ -132,6 +134,68 @@ def _build_sed_input_batch(
     return sed_in_batch, eff_sed_mask
 
 
+def _run_pair_eval(
+    model: nn.Module,
+    pair_loader: DataLoader,
+    device: torch.device,
+    is_distributed: bool,
+    use_amp: bool,
+) -> Dict[str, float]:
+    """Evaluate held-out counterfactual pairwise delta-value MAE and ranking accuracy."""
+    model.eval()
+    sum_loss = 0.0
+    sum_dmae = 0.0
+    sum_racc = 0.0
+    cnt_r = 0.0
+    sum_sib_acc = 0.0
+    cnt_sib = 0.0
+    n_pairs = 0.0
+    with torch.no_grad():
+        for pb in pair_loader:
+            sa = pb["state_a"].to(device, non_blocking=True)
+            sb = pb["state_b"].to(device, non_blocking=True)
+            dm = pb["domain_mask"].to(device, non_blocking=True)
+            va_t = pb["val_a"].to(device, non_blocking=True)
+            vb_t = pb["val_b"].to(device, non_blocking=True)
+            lca_t = pb["log_c_a"].to(device, non_blocking=True)
+            lcb_t = pb["log_c_b"].to(device, non_blocking=True)
+            lcm = pb["log_c_mask"].to(device, non_blocking=True)
+            is_sib = pb["is_sibling"].to(device, non_blocking=True)
+            bs = int(sa.shape[0])
+            s_both = torch.cat([sa, sb], dim=0)
+            dm_both = torch.cat([dm, dm], dim=0)
+            with torch.amp.autocast("cuda", enabled=use_amp):
+                _, p_val, aux = model(s_both, domain_mask=dm_both, return_aux=True, compute_sed=False)
+                pva, pvb = p_val[:bs], p_val[bs:]
+                plca = aux["log_compliance"][:bs]
+                plcb = aux["log_compliance"][bs:]
+                _, pm = counterfactual_pairwise_loss(
+                    pva, pvb, va_t, vb_t, plca, plcb, lca_t, lcb_t, log_c_mask=lcm
+                )
+            sum_loss += pm["pair_loss"] * bs
+            sum_dmae += pm["pair_delta_mae"] * bs
+            sum_racc += pm["pair_rank_acc"] * pm["pair_rank_count"]
+            cnt_r += pm["pair_rank_count"]
+            n_pairs += float(bs)
+            sib_m = (is_sib > 0.5) & ((va_t.reshape(-1) - vb_t.reshape(-1)).abs() >= 0.0005)
+            if sib_m.any():
+                dp = pva.float().reshape(-1)[sib_m] - pvb.float().reshape(-1)[sib_m]
+                dt = va_t.float().reshape(-1)[sib_m] - vb_t.float().reshape(-1)[sib_m]
+                sum_sib_acc += float(((dp > 0.0) == (dt > 0.0)).float().sum().item())
+                cnt_sib += float(sib_m.sum().item())
+    red = _reduce_sums([sum_loss, sum_dmae, sum_racc, cnt_r, sum_sib_acc, cnt_sib, n_pairs], device, is_distributed)
+    sum_loss, sum_dmae, sum_racc, cnt_r, sum_sib_acc, cnt_sib, n_pairs = red
+    denom = max(n_pairs, 1.0)
+    return {
+        "pair_loss": sum_loss / denom,
+        "pair_delta_mae": sum_dmae / denom,
+        "pair_rank_acc": (sum_racc / cnt_r) if cnt_r > 0 else 0.0,
+        "pair_sibling_rank_acc": (sum_sib_acc / cnt_sib) if cnt_sib > 0 else 0.0,
+        "pair_count": n_pairs,
+        "sibling_count": cnt_sib,
+    }
+
+
 def _run_epoch(
     model: nn.Module,
     loader: DataLoader,
@@ -151,6 +215,9 @@ def _run_epoch(
     grad_clip_norm: float,
     tag: str,
     sed_input_prob: float = 0.0,
+    huber_beta: float = 0.2,
+    pair_loader: Optional[DataLoader] = None,
+    lambda_pair: float = 0.0,
 ) -> Dict[str, float]:
     is_train = optimizer is not None
     model.train() if is_train else model.eval()
@@ -173,10 +240,20 @@ def _run_epoch(
     sum_conn_acc = 0.0
     cnt_conn = 0.0
     n_samples = 0.0
+    sum_pair_loss = 0.0
+    sum_pair_racc = 0.0
+    cnt_pair_r = 0.0
+    n_pair_samples = 0.0
+
+    use_pairs = bool(is_train and pair_loader is not None and lambda_pair > 0.0 and len(pair_loader) > 0)
+    pair_iter = iter(pair_loader) if use_pairs and pair_loader is not None else None
+    n_main_batches = len(loader) if use_pairs else 0
+    n_pair_batches = len(pair_loader) if (use_pairs and pair_loader is not None) else 0
+    pair_done = 0
 
     ctx = torch.enable_grad() if is_train else torch.no_grad()
     with ctx:
-        for batch in _make_pbar(loader, desc=tag, enabled=is_main):
+        for batch_idx, batch in enumerate(_make_pbar(loader, desc=tag, enabled=is_main)):
             batch = _normalize_eval_batch(batch)
             state = batch["state"].to(device, non_blocking=True)
             dm = batch["domain_mask"].to(device, non_blocking=True)
@@ -238,6 +315,7 @@ def _run_epoch(
                     lambda_conn=lambda_conn,
                     lambda_sed=lambda_sed,
                     lambda_op=lambda_op,
+                    huber_beta=huber_beta,
                 )
 
             if is_train and optimizer is not None:
@@ -263,6 +341,53 @@ def _run_epoch(
             sum_sed += m.get("sed_loss", 0.0) * bs
             sum_mae += float((pred_val.float() - t_val.float()).abs().sum().item())
             n_samples += bs
+
+            if use_pairs and pair_iter is not None and optimizer is not None:
+                while pair_done < n_pair_batches and (pair_done + 1) * max(1, n_main_batches) <= (batch_idx + 1) * n_pair_batches:
+                    pb = next(pair_iter)
+                    pair_done += 1
+                    sa = pb["state_a"].to(device, non_blocking=True)
+                    sb = pb["state_b"].to(device, non_blocking=True)
+                    pdm = pb["domain_mask"].to(device, non_blocking=True)
+                    va_t = pb["val_a"].to(device, non_blocking=True)
+                    vb_t = pb["val_b"].to(device, non_blocking=True)
+                    lca_t = pb["log_c_a"].to(device, non_blocking=True)
+                    lcb_t = pb["log_c_b"].to(device, non_blocking=True)
+                    lcm = pb["log_c_mask"].to(device, non_blocking=True)
+                    pbs = int(sa.shape[0])
+                    optimizer.zero_grad(set_to_none=True)
+                    s_both = torch.cat([sa, sb], dim=0)
+                    dm_both = torch.cat([pdm, pdm], dim=0)
+                    with torch.amp.autocast("cuda", enabled=use_amp):
+                        _, pv_both, p_aux = model(s_both, domain_mask=dm_both, return_aux=True, compute_sed=False)
+                        p_loss_t, pm = counterfactual_pairwise_loss(
+                            pv_both[:pbs],
+                            pv_both[pbs:],
+                            va_t,
+                            vb_t,
+                            p_aux["log_compliance"][:pbs],
+                            p_aux["log_compliance"][pbs:],
+                            lca_t,
+                            lcb_t,
+                            log_c_mask=lcm,
+                        )
+                        p_scaled = float(lambda_pair) * p_loss_t
+                    if scaler is not None and use_amp:
+                        scaler.scale(p_scaled).backward()
+                        if grad_clip_norm > 0.0:
+                            scaler.unscale_(optimizer)
+                            torch.nn.utils.clip_grad_norm_(model.parameters(), grad_clip_norm)
+                        scaler.step(optimizer)
+                        scaler.update()
+                    else:
+                        p_scaled.backward()
+                        if grad_clip_norm > 0.0:
+                            torch.nn.utils.clip_grad_norm_(model.parameters(), grad_clip_norm)
+                        optimizer.step()
+                    sum_pair_loss += pm["pair_loss"] * pbs
+                    sum_pair_racc += pm["pair_rank_acc"] * pm["pair_rank_count"]
+                    cnt_pair_r += pm["pair_rank_count"]
+                    n_pair_samples += float(pbs)
 
             if not is_train:
                 top1 = compute_policy_top1_accuracy(pred_pol, t_pol, legal_mask=legal_mask, policy_mask=pol_mask)
@@ -294,6 +419,7 @@ def _run_epoch(
         [
             sum_loss, sum_pol, sum_val, sum_bp, sum_lc, sum_conn, sum_sed,
             sum_mae, sum_top1, cnt_top1, sum_dice, cnt_dice, sum_lc_mae, cnt_lc, sum_conn_acc, cnt_conn, n_samples,
+            sum_pair_loss, sum_pair_racc, cnt_pair_r, n_pair_samples,
         ],
         device,
         is_distributed,
@@ -301,6 +427,7 @@ def _run_epoch(
     (
         sum_loss, sum_pol, sum_val, sum_bp, sum_lc, sum_conn, sum_sed,
         sum_mae, sum_top1, cnt_top1, sum_dice, cnt_dice, sum_lc_mae, cnt_lc, sum_conn_acc, cnt_conn, tot_n,
+        sum_pair_loss, sum_pair_racc, cnt_pair_r, tot_pair_n,
     ) = red
     denom = max(tot_n, 1.0)
     out = {
@@ -313,6 +440,9 @@ def _run_epoch(
         "sed_loss": sum_sed / denom,
         "value_mae": sum_mae / denom,
     }
+    if tot_pair_n > 0:
+        out["pair_loss"] = sum_pair_loss / tot_pair_n
+        out["pair_rank_acc"] = (sum_pair_racc / cnt_pair_r) if cnt_pair_r > 0 else 0.0
     if cnt_top1 > 0:
         out["policy_top1_acc"] = sum_top1 / cnt_top1
     if cnt_dice > 0:
@@ -344,6 +474,9 @@ def main() -> None:
     parser.add_argument("--lambda-conn", type=float, default=0.25)
     parser.add_argument("--lambda-sed", type=float, default=0.15)
     parser.add_argument("--lambda-op", type=float, default=0.20)
+    parser.add_argument("--huber-beta", type=float, default=0.20)
+    parser.add_argument("--lambda-pair", type=float, default=0.0)
+    parser.add_argument("--pair-batch-size", type=int, default=16)
     parser.add_argument("--sed-input-prob", type=float, default=0.0)
     parser.add_argument("--allow-p1-remove", action="store_true", default=False)
     parser.add_argument("--num-workers", type=int, default=-1)
@@ -428,11 +561,24 @@ def main() -> None:
     else:
         n_workers = 0
 
+    pair_train_ds = (
+        CounterfactualPairDataset(sp_paths, allowed_game_ids=train_games, augment=True)
+        if args.lambda_pair > 0.0
+        else None
+    )
+    pair_val_ds = (
+        CounterfactualPairDataset(sp_paths, allowed_game_ids=val_games, augment=False)
+        if (args.lambda_pair > 0.0 and val_games)
+        else None
+    )
+
     if is_main:
         print("=" * 64)
         print(f"Stage 6 Self-Play Retraining | init={args.init_checkpoint.name} | device={device} (ranks={world_size})")
         print(f"  Self-Play games: {len(all_games)} (train={len(train_games)}, val={len(val_games)})")
         print(f"  Self-Play samples: train={len(sp_train):,}, val={len(sp_val) if sp_val else 0:,} ({sp_train.get_memory_usage_mb():.1f} MB)")
+        if pair_train_ds is not None:
+            print(f"  Counterfactual pairs: train={len(pair_train_ds):,}, val={len(pair_val_ds) if pair_val_ds else 0:,} | lambda_pair={args.lambda_pair} | huber_beta={args.huber_beta}")
         print(f"  Warmup anchor: train={len(wu_train):,}, val_sub={len(wu_val) if wu_val else 0:,}")
         print(f"  Mix={args.selfplay_fraction:.0%}/{1-args.selfplay_fraction:.0%} | lr={args.lr:.2e} | epochs={args.epochs} | lambda_sed={args.lambda_sed} | sed_in_prob={args.sed_input_prob}")
         print("=" * 64)
@@ -513,8 +659,40 @@ def main() -> None:
         )
         val_wu_loader = DataLoader(wu_val, batch_sampler=val_wu_sampler, num_workers=n_workers, pin_memory=(device.type == "cuda"))
 
+    val_pair_loader = None
+    if pair_val_ds is not None and len(pair_val_ds) > 0:
+        val_pair_sampler = BucketedResolutionBatchSampler(
+            pair_val_ds, batch_size=args.pair_batch_size, shuffle=False, rank=rank, world_size=world_size, seed=args.seed
+        )
+        val_pair_loader = DataLoader(pair_val_ds, batch_sampler=val_pair_sampler, num_workers=n_workers, pin_memory=(device.type == "cuda"))
+
+    pair_train_sampler = (
+        BucketedResolutionBatchSampler(
+            pair_train_ds,
+            batch_size=args.pair_batch_size,
+            shuffle=True,
+            drop_last=False,
+            rank=rank,
+            world_size=world_size,
+            seed=args.seed + 313,
+        )
+        if (pair_train_ds is not None and len(pair_train_ds) > 0)
+        else None
+    )
+
     best_score = float("inf")
     history: List[dict] = []
+    baseline_val_pair = None
+    if val_pair_loader is not None:
+        baseline_val_pair = _run_pair_eval(model, val_pair_loader, device, is_distributed, use_amp)
+        if is_main:
+            print(
+                f"[BASELINE Ep 0] ValPair: loss={baseline_val_pair['pair_loss']:.4f} "
+                f"rank_acc={baseline_val_pair['pair_rank_acc']*100:.1f}% "
+                f"(sib={baseline_val_pair['pair_sibling_rank_acc']*100:.1f}%, n_sib={int(baseline_val_pair['sibling_count'])}) "
+                f"delta_mae={baseline_val_pair['pair_delta_mae']:.4f}",
+                flush=True,
+            )
 
     def _save(path: Path, ep_idx: int, metrics: dict) -> None:
         raw_m = model.module if hasattr(model, "module") else model
@@ -531,6 +709,8 @@ def main() -> None:
                 "lambda_conn": args.lambda_conn,
                 "lambda_sed": args.lambda_sed,
                 "lambda_op": args.lambda_op,
+                "lambda_pair": args.lambda_pair,
+                "huber_beta": args.huber_beta,
                 "sed_input_prob": args.sed_input_prob,
             },
         }
@@ -548,17 +728,30 @@ def main() -> None:
                 num_workers=n_workers,
                 pin_memory=(device.type == "cuda"),
             )
+            pair_train_loader = None
+            if pair_train_ds is not None and pair_train_sampler is not None:
+                pair_train_sampler.set_epoch(epoch)
+                pair_train_loader = DataLoader(
+                    pair_train_ds,
+                    batch_sampler=pair_train_sampler,
+                    num_workers=n_workers,
+                    pin_memory=(device.type == "cuda"),
+                )
             tr_m = _run_epoch(
                 model, train_loader, optimizer, scaler, device, is_distributed, is_main, use_amp,
                 args.lambda_policy, args.lambda_value, args.lambda_bp, args.lambda_log_c, args.lambda_conn, args.lambda_sed, args.lambda_op,
                 1.0, f"SP-Train {epoch+1}/{args.epochs}",
                 sed_input_prob=args.sed_input_prob,
+                huber_beta=args.huber_beta,
+                pair_loader=pair_train_loader,
+                lambda_pair=args.lambda_pair,
             )
             val_sp_m = (
                 _run_epoch(
                     model, val_sp_loader, None, None, device, is_distributed, is_main, use_amp,
                     args.lambda_policy, args.lambda_value, 0.0, args.lambda_log_c, args.lambda_conn, args.lambda_sed, args.lambda_op,
                     0.0, "Val-SP",
+                    huber_beta=args.huber_beta,
                 )
                 if val_sp_loader is not None
                 else None
@@ -568,8 +761,14 @@ def main() -> None:
                     model, val_wu_loader, None, None, device, is_distributed, is_main, use_amp,
                     args.lambda_policy, args.lambda_value, args.lambda_bp, args.lambda_log_c, args.lambda_conn, 0.0, 0.0,
                     0.0, "Val-WU",
+                    huber_beta=args.huber_beta,
                 )
                 if val_wu_loader is not None
+                else None
+            )
+            val_pair_m = (
+                _run_pair_eval(model, val_pair_loader, device, is_distributed, use_amp)
+                if val_pair_loader is not None
                 else None
             )
 
@@ -585,6 +784,8 @@ def main() -> None:
                 comb_loss = val_wu_m["loss"]
             else:
                 comb_loss = tr_m["loss"]
+            if val_pair_m is not None and args.lambda_pair > 0.0:
+                comb_loss = comb_loss + 0.50 * val_pair_m["pair_loss"]
 
             if is_main:
                 sp_str = (
@@ -597,9 +798,14 @@ def main() -> None:
                     if val_wu_m
                     else "ValWU=---"
                 )
+                pr_str = (
+                    f" | ValPair={val_pair_m['pair_loss']:.4f}(Acc={val_pair_m['pair_rank_acc']*100:.1f}%,Sib={val_pair_m['pair_sibling_rank_acc']*100:.1f}%,dMAE={val_pair_m['pair_delta_mae']:.4f})"
+                    if val_pair_m
+                    else ""
+                )
                 print(
                     f"Ep {epoch+1}/{args.epochs} ({elapsed:.1f}s, lr={cur_lr:.2e}) | "
-                    f"Train={tr_m['loss']:.4f} | {sp_str} | {wu_str} | Comb={comb_loss:.4f}",
+                    f"Train={tr_m['loss']:.4f} | {sp_str} | {wu_str}{pr_str} | Comb={comb_loss:.4f}",
                     flush=True,
                 )
                 rec = {
@@ -610,6 +816,8 @@ def main() -> None:
                     "train": tr_m,
                     "val_selfplay": val_sp_m,
                     "val_warmup": val_wu_m,
+                    "val_pair": val_pair_m,
+                    "baseline_val_pair": baseline_val_pair if epoch == 0 else None,
                 }
                 history.append(rec)
                 (args.out_dir / "train_metrics.json").write_text(json.dumps(history, indent=2), encoding="utf-8")

@@ -71,8 +71,9 @@ def _run_worker_shard(args: argparse.Namespace) -> None:
             use_v41_mcts=not args.legacy_mcts,
             use_v42_mcts=bool((args.v42_mcts or args.v43_mcts or args.v44_mcts or args.v45_mcts) and not args.legacy_mcts),
             use_v43_mcts=bool(args.v43_mcts and not (args.v44_mcts or args.v45_mcts) and not args.legacy_mcts),
-            use_v44_mcts=bool((args.v44_mcts or args.v45_mcts) and not args.legacy_mcts),
-            use_v45_mcts=bool(args.v45_mcts and not args.legacy_mcts),
+            use_v44_mcts=bool((args.v44_mcts or args.v45_mcts or args.v50_train_only) and not args.legacy_mcts),
+            use_v45_mcts=bool((args.v45_mcts or args.v50_train_only) and not args.legacy_mcts),
+            v50_train_tournament=bool((args.v50_train_tournament or args.v50_train_only) and not args.legacy_mcts),
             use_best_of_episode_targets=not args.legacy_mcts,
             tier_weights=tier_weights,  # type: ignore[arg-type]
             seed=args.seed * 1000 + i,
@@ -236,6 +237,10 @@ def main() -> None:
     parser.add_argument("--v43-mcts", action="store_true", default=False, help="Enable Stage 6 v4.3 Phase-1 REM lock, symmetric STOP, SED adapter, and rollback")
     parser.add_argument("--v44-mcts", action="store_true", default=False, help="Enable Stage 6 v4.4 pure ADD/REM unlocked interior, tree reuse, anchored Trust Region, and pure SED probes")
     parser.add_argument("--v45-mcts", action="store_true", default=False, help="Enable Stage 6 v4.5 fair STOP prior cap, pure SED root candidates, symmetric inner REM, and overweight REM boost")
+    parser.add_argument("--v50-train-only", action="store_true", default=False, help="Enable Stage 6 v5.0 Option A: training-only BESO-filtered tournament, clean posterior replacement, high-res Huber, and pairwise delta-value loss (inference remains 100% unchanged v4.5)")
+    parser.add_argument("--v50-train-tournament", action="store_true", default=False, help=argparse.SUPPRESS)
+    parser.add_argument("--huber-beta", type=float, default=None, help="Override Huber beta in train_selfplay_step.py")
+    parser.add_argument("--lambda-pair", type=float, default=None, help="Override counterfactual pairwise loss weight in train_selfplay_step.py")
     parser.add_argument("--eval-p2-steps", type=int, default=None, help="Override Phase-2 step budget for extended/OOD evaluations")
     parser.add_argument("--sed-input-prob", type=float, default=None, help="Probability of feeding log1p(SED) into PhysUViT3D adapters during training")
     parser.add_argument("--lambda-op", type=float, default=0.20)
@@ -248,7 +253,7 @@ def main() -> None:
 
     if args._worker_shard:
         if args.probe_prob is None:
-            args.probe_prob = 0.50 if args.v45_mcts else (0.65 if args.v44_mcts else 0.50)
+            args.probe_prob = 1.0 if (args.v50_train_tournament or args.v50_train_only) else (0.50 if args.v45_mcts else (0.65 if args.v44_mcts else 0.50))
         _run_worker_shard(args)
         return
 
@@ -297,20 +302,21 @@ def main() -> None:
 
     sp_dbs_window: List[Path] = [Path(p.strip()) for p in args.prior_selfplay_dbs.split(",") if p.strip() and Path(p.strip()).exists()]
     current_ckpt = args.init_checkpoint
+    use_v50 = bool(args.v50_train_only and not args.legacy_mcts)
     eff_sed_input_prob = (
         float(args.sed_input_prob)
         if args.sed_input_prob is not None
-        else (0.50 if ((args.v43_mcts or args.v44_mcts or args.v45_mcts) and not args.legacy_mcts) else 0.0)
+        else (0.50 if ((args.v43_mcts or args.v44_mcts or args.v45_mcts or use_v50) and not args.legacy_mcts) else 0.0)
     )
     eff_probe_prob = (
         float(args.probe_prob)
         if args.probe_prob is not None
-        else (0.50 if (args.v45_mcts and not args.legacy_mcts) else (0.65 if (args.v44_mcts and not args.legacy_mcts) else 0.50))
+        else (1.0 if use_v50 else (0.50 if (args.v45_mcts and not args.legacy_mcts) else (0.65 if (args.v44_mcts and not args.legacy_mcts) else 0.50)))
     )
     eval_p2 = (
         int(args.eval_p2_steps)
         if args.eval_p2_steps is not None
-        else (max(max_p2, 96) if ((args.v44_mcts or args.v45_mcts) and not args.legacy_mcts) else max_p2)
+        else (max(max_p2, 96) if ((args.v44_mcts or args.v45_mcts or use_v50) and not args.legacy_mcts) else max_p2)
     )
     incumbent_ckpt = current_ckpt
     incumbent_ood_conn, incumbent_combo_score = extract_resume_incumbent(history)
@@ -391,6 +397,8 @@ def main() -> None:
                 ]
                 if args.legacy_mcts:
                     cmd.append("--legacy-mcts")
+                elif use_v50:
+                    cmd.extend(["--v45-mcts", "--v50-train-tournament"])
                 elif args.v45_mcts:
                     cmd.append("--v45-mcts")
                 elif args.v44_mcts:
@@ -433,6 +441,9 @@ def main() -> None:
             train_cmd = ["torchrun", "--standalone", f"--nproc_per_node={n_gpus}", str(REPO_ROOT / "scripts" / "train_selfplay_step.py")]
         else:
             train_cmd = [sys.executable, str(REPO_ROOT / "scripts" / "train_selfplay_step.py")]
+        eff_huber_beta = float(args.huber_beta) if args.huber_beta is not None else (0.02 if use_v50 else 0.20)
+        eff_lambda_pair = float(args.lambda_pair) if args.lambda_pair is not None else (3.0 if use_v50 else 0.0)
+        eff_lambda_op = 0.0 if args.legacy_mcts else (0.40 if use_v50 else args.lambda_op)
         train_cmd.extend([
             "--init-checkpoint", str(current_ckpt),
             "--selfplay-dbs", ",".join(str(p) for p in recent_dbs),
@@ -442,13 +453,17 @@ def main() -> None:
             "--batch-size", str(args.batch_size),
             "--lr", str(args.lr),
             "--selfplay-fraction", str(args.selfplay_fraction),
-            "--lambda-op", str(0.0 if args.legacy_mcts else args.lambda_op),
+            "--lambda-op", str(eff_lambda_op),
+            "--huber-beta", str(eff_huber_beta),
+            "--lambda-pair", str(eff_lambda_pair),
             "--sed-input-prob", str(eff_sed_input_prob),
             "--seed", str(args.seed + gen),
         ])
+        if use_v50:
+            train_cmd.extend(["--lambda-value", "4.0", "--lambda-log-c", "0.80"])
         if args.split_json is not None:
             train_cmd.extend(["--split-json", str(args.split_json)])
-        if (args.v44_mcts or args.v45_mcts) and not args.legacy_mcts:
+        if (args.v44_mcts or args.v45_mcts or use_v50) and not args.legacy_mcts:
             train_cmd.append("--allow-p1-remove")
         if n_gpus == 0:
             train_cmd.extend(["--device", eval_dev])
@@ -491,7 +506,7 @@ def main() -> None:
             if stepped:
                 cmd.append("--p2-stepped-batch")
             if not args.legacy_mcts:
-                if args.v45_mcts:
+                if args.v45_mcts or use_v50:
                     cmd.append("--v45-mcts")
                 elif args.v44_mcts:
                     cmd.extend(["--v44-mcts", "--no-swap-macro"])
@@ -565,7 +580,7 @@ def main() -> None:
 
         promoted = True
         rollback_reason: Optional[str] = None
-        if (args.v43_mcts or args.v44_mcts) and not args.legacy_mcts:
+        if (args.v43_mcts or args.v44_mcts or args.v45_mcts or use_v50) and not args.legacy_mcts:
             ext_sc = ext_summary.get("mean_score") if ext_summary else can_summary.get("mean_score")
             ext_conn = ext_summary.get("n_connected") if ext_summary else can_summary.get("n_connected")
             ood_sc = ood_summary.get("mean_score") if ood_summary else None

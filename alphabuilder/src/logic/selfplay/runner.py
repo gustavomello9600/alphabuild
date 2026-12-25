@@ -51,10 +51,12 @@ from ..mcts.legal_moves import (
 from ..mcts.node import MCTSNode, STOP_ACTION, flatten_tree_action, is_stop_action
 from .p2_control import (
     build_scaled_p2_schedule,
+    compute_beso_filtered_sed,
     is_trust_region_accepted,
     select_sed_probe_mode,
     select_v44_pure_probe_mode,
     select_v45_pure_probe_mode,
+    select_v50_rem_batch_sizes,
     should_allow_p2_stop,
 )
 from ..harvest.generators import (
@@ -172,6 +174,7 @@ class EpisodeConfig:
     use_v43_mcts: bool = False
     use_v44_mcts: bool = False
     use_v45_mcts: bool = False
+    v50_train_tournament: bool = False  # Training-only BESO-filtered counterfactual tournament (never used in eval)
     p2_v42_batch_schedule: Tuple[int, ...] = (48, 32, 16, 8, 4)
     p2_v44_batch_schedule: Tuple[int, ...] = (48, 32, 24, 16, 12)
     p2_sed_guided_candidates: bool = False
@@ -525,6 +528,129 @@ def _build_sed_or_policy_probe_batch(
                 chosen.append((0, x, y, z))
 
     return chosen
+
+
+def _build_beso_filtered_rem_batch(
+    density: np.ndarray,
+    bc_tuple: Tuple[np.ndarray, np.ndarray, np.ndarray],
+    force_tuple: Tuple[np.ndarray, np.ndarray, np.ndarray],
+    load_config: Dict[str, Any],
+    sed_map: np.ndarray,
+    k_target: int,
+    min_vol_frac: float = 0.06,
+    prefer_thick_interior: bool = False,
+    sigma: float = 1.15,
+) -> List[Tuple[int, int, int, int]]:
+    """
+    Training-only pure REM batch guided by solid-normalized 3D Gaussian-filtered SED
+    (BESO 3D spatial sensitivity filter) with unlocked interior and zero-new-islands safety.
+    """
+    valid_rem = get_legal_remove_moves(
+        density, threshold=0.5, bc_masks=bc_tuple, forces=force_tuple, surface_only=False
+    )
+    rem_coords = np.argwhere(valid_rem > 0)
+    if rem_coords.size == 0:
+        return []
+
+    cur_solid = int((density > 0.5).sum())
+    max_rem = max(0, cur_solid - int(np.ceil(min_vol_frac * float(density.size))))
+    take = min(int(k_target), len(rem_coords), max_rem)
+    if take <= 0:
+        return []
+
+    filt_sed = compute_beso_filtered_sed(density, sed_map, sigma=sigma)
+    scores = filt_sed[rem_coords[:, 0], rem_coords[:, 1], rem_coords[:, 2]].astype(np.float64)
+
+    if prefer_thick_interior:
+        solid = (density > 0.5).astype(np.float64)
+        nbr26 = ndimage.convolve(solid, np.ones((3, 3, 3), dtype=np.float64), mode="constant", cval=0.0) - solid
+        nbr_vals = nbr26[rem_coords[:, 0], rem_coords[:, 1], rem_coords[:, 2]]
+        thick_mask = nbr_vals >= 15.0
+        if int(thick_mask.sum()) >= take:
+            scores = np.where(thick_mask, scores, scores + 1e12)
+
+    order = np.argsort(scores)
+    raw_acts = [(1, int(rem_coords[i, 0]), int(rem_coords[i, 1]), int(rem_coords[i, 2])) for i in order[:take]]
+
+    base_isl = analyze_structure_islands(density, load_config, bc_masks=bc_tuple, forces=force_tuple)
+    max_allowed_islands = max(1, int(base_isl["n_islands"]))
+    cand = density.copy()
+    for _, ax, ay, az in raw_acts:
+        cand[ax, ay, az] = 0.0
+    post_isl = analyze_structure_islands(cand, load_config, bc_masks=bc_tuple, forces=force_tuple)
+    if post_isl["is_connected"] and int(post_isl["n_islands"]) <= max_allowed_islands:
+        return raw_acts
+
+    pool_k = min(len(order), max(take * 3, 48), max_rem)
+    pool_acts = [(1, int(rem_coords[i, 0]), int(rem_coords[i, 1]), int(rem_coords[i, 2])) for i in order[:pool_k]]
+    safe_acts = filter_disconnect_safe_batch(
+        density, pool_acts, load_config, bc_masks=bc_tuple, forces=force_tuple
+    )
+    return safe_acts[:take]
+
+
+def _build_beso_filtered_add_batch(
+    density: np.ndarray,
+    bc_tuple: Tuple[np.ndarray, np.ndarray, np.ndarray],
+    sed_map: np.ndarray,
+    k_target: int,
+    domain_mask: Optional[np.ndarray] = None,
+    sigma: float = 1.15,
+) -> List[Tuple[int, int, int, int]]:
+    """Training-only pure ADD batch on legal boundary voxels with peak neighbor filtered SED."""
+    valid_add = get_legal_add_moves(
+        density, threshold=0.5, bc_masks=bc_tuple, domain_mask=domain_mask
+    )
+    add_coords = np.argwhere(valid_add > 0)
+    if add_coords.size == 0 or k_target <= 0:
+        return []
+    filt_sed = compute_beso_filtered_sed(density, sed_map, sigma=sigma)
+    sed_nbr = ndimage.maximum_filter(filt_sed, size=3)
+    add_scores = sed_nbr[add_coords[:, 0], add_coords[:, 1], add_coords[:, 2]]
+    add_order = np.argsort(add_scores)[::-1]
+    return [
+        (0, int(add_coords[idx, 0]), int(add_coords[idx, 1]), int(add_coords[idx, 2]))
+        for idx in add_order[: int(k_target)]
+    ]
+
+
+def _replace_winning_tournament_visits(
+    result: SearchResult,
+    winning_actions: List[Tuple[int, int, int, int]],
+    winning_reward: float,
+    keep_mcts_ratio: float = 0.15,
+) -> List[Tuple[Tuple[int, int, int, int], int, float]]:
+    """
+    Assign clean `(1 - keep_mcts_ratio)` posterior visit mass to a FEM-verified winning
+    tournament batch while damping losing MCTS visits to `keep_mcts_ratio` (preventing
+    the 50/50 ADD/REM op_target dilution observed under additive visit injection).
+    """
+    n_win = max(1, len(winning_actions))
+    keep = float(min(max(keep_mcts_ratio, 0.0), 0.5))
+    old_dist = dict(result.visit_distribution) if result.visit_distribution else {}
+    old_total = float(sum(v for v in old_dist.values() if v > 0))
+    target_total = max(200.0, old_total, float(n_win * 20))
+    new_dist: Dict[Tuple[int, int, int, int], float] = {}
+
+    if old_total > 0.0 and keep > 0.0:
+        scale_old = (keep * target_total) / old_total
+        for act, v in old_dist.items():
+            if v > 0:
+                new_dist[act] = float(v) * scale_old
+
+    win_total = (1.0 - keep) * target_total
+    weights = [float(n_win - idx) + 0.5 * float(n_win) for idx in range(n_win)]
+    w_sum = max(1e-8, sum(weights))
+    action_stats: List[Tuple[Tuple[int, int, int, int], int, float]] = []
+    for act, w in zip(winning_actions, weights):
+        add_mass = win_total * (w / w_sum)
+        new_dist[act] = new_dist.get(act, 0.0) + add_mass
+        action_stats.append((act, max(1, int(round(new_dist[act]))), float(winning_reward)))
+
+    if result.visit_distribution is not None:
+        result.visit_distribution.clear()
+        result.visit_distribution.update(new_dist)
+    return action_stats
 
 
 def _inject_winning_probe_visits(
@@ -1106,6 +1232,211 @@ def _run_episode_loop(
         cand_fem_cache: Dict[str, Tuple[Any, Dict[str, Any]]] = {}
         eff_probe_min_vol = 0.015 if use_v42 else config.p2_remove_probe_min_vol
         if (
+            config.v50_train_tournament
+            and cur_phase == Phase.REFINEMENT
+            and not fem_collapsed
+            and not stopped_by_mcts
+            and fem_reward is not None
+            and sed_map is not None
+            and config.p2_remove_probe_prob > 0.0
+            and vol_frac >= eff_probe_min_vol
+            and rng.random() < config.p2_remove_probe_prob
+        ):
+            k_rem_main, k_rem_safe = select_v50_rem_batch_sizes(
+                current_config.action_batch_size, state.density.size, vol_frac
+            )
+            tr_drop_tol_t = 0.08 if use_v44 else config.p2_trust_drop_tol
+            tr_comp_mult_t = 2.00 if use_v44 else config.p2_trust_comp_mult
+            tr_best_sc_t = best_p2_score if (use_v44 and best_p2_score > -float("inf")) else None
+            tr_best_c_t = best_p2_compliance if use_v44 else None
+            tr_best_dt_t = 0.10 if use_v44 else None
+            tr_best_cm_t = 2.20 if use_v44 else None
+
+            def _eval_tournament_actions(
+                acts: List[Tuple[int, int, int, int]],
+            ) -> Tuple[np.ndarray, str, float, Dict[str, Any], Optional[Any], Optional[float], Optional[float], Optional[np.ndarray], float, float]:
+                d_cand = state.density.copy()
+                for ch, ax, ay, az in acts:
+                    d_cand[ax, ay, az] = 1.0 if ch == 0 else 0.0
+                h_cand = _density_hash(d_cand)
+                v_cand = float(np.mean(d_cand > 0.5))
+                cached = cand_fem_cache.get(h_cand)
+                if cached is not None:
+                    f_res, i_res = cached
+                else:
+                    i_res = analyze_structure_islands(
+                        d_cand, state.load_config, bc_masks=bc_tuple, forces=force_tuple
+                    )
+                    if i_res["is_connected"]:
+                        f_res = evaluate_main_island(
+                            d_cand,
+                            state.load_config,
+                            i_res["main_island_mask"],
+                            bc_type=bc_type,
+                            backend=config.fem_backend,
+                            bc_masks=bc_masks_arg,
+                            forces=forces_arg,
+                            compute_sed=config.record_sed_map,
+                        )
+                        if f_res.valid:
+                            cand_fem_cache[h_cand] = (f_res, i_res)
+                    else:
+                        f_res = None
+                if i_res["is_connected"] and f_res is not None and f_res.valid:
+                    c_val = float(f_res.compliance)
+                    dp_val = float(f_res.max_displacement)
+                    s_val = f_res.sed_map if config.record_sed_map else None
+                    fr_val = float(calculate_reward(c_val, v_cand, True, dp_val))
+                    vox_c = int((d_cand > 0.5).sum())
+                    pen_c = calculate_island_penalty(i_res["n_islands"], i_res["loose_voxels"], vox_c)
+                    tot_c = float(max(-1.0, min(1.0, fr_val - pen_c))) if fr_val > -1.0 else -1.0
+                    return d_cand, h_cand, v_cand, i_res, f_res, c_val, dp_val, s_val, fr_val, tot_c
+                return d_cand, h_cand, v_cand, i_res, f_res, None, None, None, -1.0, -1.0
+
+            mcts_score = float(cur_total)
+            mcts_eval_tuple = None
+            mcts_hash: Optional[str] = None
+            mcts_is_rem = bool(executed_actions and all(ch == 1 for ch, _, _, _ in executed_actions))
+            if executed_actions:
+                mcts_eval_tuple = _eval_tournament_actions(executed_actions)
+                mcts_hash = mcts_eval_tuple[1]
+                mcts_score = mcts_eval_tuple[9]
+
+            tournament_candidates: List[Tuple[str, List[Tuple[int, int, int, int]], Any]] = []
+            seen_t_hashes: set = set()
+            if mcts_hash is not None:
+                seen_t_hashes.add(mcts_hash)
+
+            def _try_candidate(tag: str, acts: List[Tuple[int, int, int, int]]) -> Optional[Any]:
+                if not acts:
+                    return None
+                probes_run_local[0] += 1
+                ev = _eval_tournament_actions(acts)
+                d_c, h_c, v_c, i_c, f_c, c_c, dp_c, s_c, fr_c, tot_c = ev
+                if h_c not in seen_t_hashes:
+                    seen_t_hashes.add(h_c)
+                    record_fem_probe(
+                        db_path=db_path,
+                        game_id=state.game_id,
+                        step=state.current_step,
+                        probe_type=tag,
+                        density=d_c,
+                        is_connected=bool(i_c["is_connected"]),
+                        compliance_fem=c_c,
+                        max_displacement=dp_c,
+                        volume_fraction=v_c,
+                        fem_reward=fr_c,
+                        sed_map=s_c,
+                    )
+                    tournament_candidates.append((tag, acts, ev))
+                return ev
+
+            probes_run_local = [0]
+            rem_acts_main = _build_beso_filtered_rem_batch(
+                state.density,
+                bc_tuple,
+                force_tuple,
+                state.load_config,
+                sed_map,
+                k_target=k_rem_main,
+                min_vol_frac=0.06,
+                prefer_thick_interior=(vol_frac >= 0.140),
+            )
+            ev_rem_main = _try_candidate("v50_beso_rem", rem_acts_main)
+            need_safe_rem = (
+                ev_rem_main is None
+                or ev_rem_main[5] is None
+                or (compliance is not None and ev_rem_main[5] > 1.03 * float(compliance))
+                or ev_rem_main[9] < float(cur_total)
+            )
+            if need_safe_rem:
+                rem_acts_safe = _build_beso_filtered_rem_batch(
+                    state.density,
+                    bc_tuple,
+                    force_tuple,
+                    state.load_config,
+                    sed_map,
+                    k_target=k_rem_safe,
+                    min_vol_frac=0.06,
+                    prefer_thick_interior=False,
+                )
+                _try_candidate("v50_beso_rem_safe", rem_acts_safe)
+
+            if vol_frac < 0.145 or mcts_is_rem:
+                k_add_t = min(
+                    int(current_config.action_batch_size),
+                    max(8, k_rem_main * 2 if vol_frac < 0.115 else k_rem_main),
+                )
+                add_acts_t = _build_beso_filtered_add_batch(
+                    state.density,
+                    bc_tuple,
+                    sed_map,
+                    k_target=k_add_t,
+                    domain_mask=state.domain_mask,
+                )
+                _try_candidate("v50_beso_add", add_acts_t)
+
+            probes_run += probes_run_local[0]
+
+            best_t_tag: Optional[str] = None
+            best_t_acts: Optional[List[Tuple[int, int, int, int]]] = None
+            best_t_score = -2.0
+            for tag_c, acts_c, ev_c in tournament_candidates:
+                d_c, h_c, v_c, i_c, f_c, c_c, dp_c, s_c, fr_c, tot_c = ev_c
+                if h_c in seen_p2_hashes:
+                    continue
+                c_valid = bool(f_c is not None and f_c.valid)
+                c_coll = (not i_c["is_connected"]) or (not c_valid) or (fr_c <= -1.0)
+                if not is_trust_region_accepted(
+                    cand_connected=bool(i_c["is_connected"]),
+                    cand_valid=c_valid,
+                    cand_collapsed=c_coll,
+                    cand_score=tot_c,
+                    cur_score=cur_total,
+                    cand_compliance=c_c,
+                    cur_compliance=compliance,
+                    in_grace_cur=in_grace_cur,
+                    drop_tol=tr_drop_tol_t,
+                    comp_mult=tr_comp_mult_t,
+                    best_score=tr_best_sc_t,
+                    best_compliance=tr_best_c_t,
+                    best_drop_tol=tr_best_dt_t,
+                    best_comp_mult=tr_best_cm_t,
+                ):
+                    continue
+                if tot_c > best_t_score:
+                    best_t_score = tot_c
+                    best_t_tag = tag_c
+                    best_t_acts = acts_c
+
+            if (
+                best_t_acts is not None
+                and best_t_tag is not None
+                and best_t_score > mcts_score + 1e-4
+                and best_t_score >= float(cur_total) - 0.002
+            ):
+                if mcts_eval_tuple is not None:
+                    md_c, _, mv_c, mi_c, _, mc_c, mdp_c, ms_c, mfr_c, _ = mcts_eval_tuple
+                    record_fem_probe(
+                        db_path=db_path,
+                        game_id=state.game_id,
+                        step=state.current_step,
+                        probe_type="v50_mcts_alt",
+                        density=md_c,
+                        is_connected=bool(mi_c["is_connected"]),
+                        compliance_fem=mc_c,
+                        max_displacement=mdp_c,
+                        volume_fraction=mv_c,
+                        fem_reward=mfr_c,
+                        sed_map=ms_c,
+                    )
+                executed_actions = best_t_acts
+                executed_action_stats = _replace_winning_tournament_visits(
+                    result, best_t_acts, best_t_score, keep_mcts_ratio=0.15
+                )
+                adopted_probe = True
+                probes_adopted += 1
+        elif (
             cur_phase == Phase.REFINEMENT
             and not fem_collapsed
             and not stopped_by_mcts

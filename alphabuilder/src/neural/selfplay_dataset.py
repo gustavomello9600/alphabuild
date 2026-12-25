@@ -623,3 +623,271 @@ class BucketedResolutionBatchSampler(Sampler[List[int]]):
 
     def __len__(self) -> int:
         return len(self._build_batches())
+
+
+class CounterfactualPairDataset(Dataset):
+    """
+    Training-only dataset of counterfactual sibling state pairs `(s_a, s_b)` originating
+    from the same `(game_id, step)` in Phase 2 (`game_steps` + `fem_probes`).
+
+    Applies identical random spatial flips to both states in a pair and supports
+    `BucketedResolutionBatchSampler` via `get_sample_resolution(idx)`.
+    """
+
+    def __init__(
+        self,
+        db_paths: Sequence[Union[str, Path]],
+        allowed_game_ids: Optional[Iterable[str]] = None,
+        augment: bool = True,
+        min_delta: float = 0.0005,
+        max_pairs_per_step: int = 4,
+    ):
+        self.db_paths = [Path(p) for p in db_paths]
+        self.allowed_game_ids = {str(g) for g in allowed_game_ids} if allowed_game_ids is not None else None
+        self.augment = bool(augment)
+        self.min_delta = float(min_delta)
+        self.max_pairs_per_step = max(1, int(max_pairs_per_step))
+
+        self.games: Dict[str, dict] = {}
+        self._game_idx_to_id: List[str] = []
+        self._blob_buf: bytes = b""
+        # Offsets per pair: (a0, a1, b0, b1)
+        self._offsets: np.ndarray = np.zeros((0, 4), dtype=np.int64)
+        self._game_indices: np.ndarray = np.zeros((0,), dtype=np.int32)
+        self._val_a: np.ndarray = np.zeros((0,), dtype=np.float32)
+        self._val_b: np.ndarray = np.zeros((0,), dtype=np.float32)
+        self._comp_a: np.ndarray = np.zeros((0,), dtype=np.float32)
+        self._comp_b: np.ndarray = np.zeros((0,), dtype=np.float32)
+        self._is_sibling_pair: np.ndarray = np.zeros((0,), dtype=np.uint8)
+
+        self._load_pairs()
+
+    def _load_pairs(self) -> None:
+        buf = bytearray()
+        offsets_list: List[Tuple[int, int, int, int]] = []
+        gidx_list: List[int] = []
+        va_list: List[float] = []
+        vb_list: List[float] = []
+        ca_list: List[float] = []
+        cb_list: List[float] = []
+        sib_list: List[int] = []
+
+        gid_to_idx: Dict[str, int] = {}
+
+        for db_path in self.db_paths:
+            if not db_path.exists():
+                continue
+            conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+            try:
+                cur = conn.cursor()
+                has_probes = cur.execute(
+                    "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='fem_probes'"
+                ).fetchone()[0]
+                if not has_probes:
+                    continue
+
+                g_cols = {r[1] for r in cur.execute("PRAGMA table_info(games)").fetchall()}
+                dm_expr = "domain_mask_blob" if "domain_mask_blob" in g_cols else "NULL AS domain_mask_blob"
+                cur.execute(f"SELECT game_id, bc_masks_blob, forces_blob, resolution, {dm_expr} FROM games")
+                active_gids: set = set()
+                for gid, bc_blob, f_blob, res_json, dm_blob in cur.fetchall():
+                    gkey = str(gid)
+                    if self.allowed_game_ids is not None and gkey not in self.allowed_game_ids:
+                        continue
+                    active_gids.add(gkey)
+                    if gkey not in gid_to_idx:
+                        bc_raw = deserialize_array(bc_blob)
+                        bc_stored = (
+                            bc_raw.astype(np.uint8)
+                            if np.all((bc_raw == 0) | (bc_raw == 1))
+                            else bc_raw.astype(np.float32)
+                        )
+                        forces = deserialize_array(f_blob).astype(np.float32)
+                        resolution = tuple(int(v) for v in json.loads(res_json))
+                        dm_arr = (deserialize_array(dm_blob) > 0.5).astype(np.uint8) if dm_blob else None
+                        gid_to_idx[gkey] = len(self._game_idx_to_id)
+                        self._game_idx_to_id.append(gkey)
+                        self.games[gkey] = {
+                            "bc_masks": bc_stored,
+                            "forces": forces,
+                            "resolution": resolution,
+                            "domain_mask": dm_arr,
+                        }
+
+                if not active_gids:
+                    continue
+
+                # Load connected Phase-2 game_steps indexed by (game_id, step)
+                cur.execute(
+                    """
+                    SELECT game_id, step, density_blob, compliance_fem, volume_fraction, fem_reward
+                    FROM game_steps
+                    WHERE phase = 'REFINEMENT' AND is_connected = 1 AND fem_reward IS NOT NULL AND fem_reward > -0.99
+                    ORDER BY game_id ASC, step ASC
+                    """
+                )
+                steps_by_game: Dict[str, List[Tuple[int, bytes, float, float, float]]] = {}
+                for gkey_raw, st, d_blob, comp_f, vol_f, fem_r in cur:
+                    gkey = str(gkey_raw)
+                    if gkey not in active_gids or not np.isfinite(fem_r):
+                        continue
+                    c_val = float(comp_f) if (comp_f is not None and np.isfinite(comp_f) and float(comp_f) > 0.0) else float("nan")
+                    steps_by_game.setdefault(gkey, []).append(
+                        (int(st), bytes(d_blob), c_val, float(vol_f or 0.0), float(np.clip(float(fem_r), -1.0, 1.0)))
+                    )
+
+                # Load connected fem_probes indexed by (game_id, step)
+                cur.execute(
+                    """
+                    SELECT game_id, step, probe_type, density_blob, compliance_fem, volume_fraction, fem_reward
+                    FROM fem_probes
+                    WHERE is_connected = 1 AND fem_reward IS NOT NULL AND fem_reward > -0.99
+                    ORDER BY id ASC
+                    """
+                )
+                probes_by_key: Dict[Tuple[str, int], List[Tuple[str, bytes, float, float, float]]] = {}
+                for gkey_raw, st, ptype, d_blob, comp_f, vol_f, fem_r in cur:
+                    gkey = str(gkey_raw)
+                    if gkey not in active_gids or not np.isfinite(fem_r):
+                        continue
+                    c_val = float(comp_f) if (comp_f is not None and np.isfinite(comp_f) and float(comp_f) > 0.0) else float("nan")
+                    probes_by_key.setdefault((gkey, int(st)), []).append(
+                        (str(ptype), bytes(d_blob), c_val, float(vol_f or 0.0), float(np.clip(float(fem_r), -1.0, 1.0)))
+                    )
+
+                for gkey, s_rows in steps_by_game.items():
+                    g_idx = gid_to_idx[gkey]
+                    step_map = {r[0]: r for r in s_rows}
+                    step_order = [r[0] for r in s_rows]
+                    next_step_map = {step_order[i]: step_map[step_order[i + 1]] for i in range(len(step_order) - 1)}
+
+                    for st, cur_blob, cur_c, cur_v, cur_r in s_rows:
+                        p_list = probes_by_key.get((gkey, st))
+                        if not p_list:
+                            continue
+
+                        # Collect unique sibling children of step `st`
+                        siblings: List[Tuple[bytes, float, float, float]] = []
+                        seen_blobs: set = set()
+                        nxt = next_step_map.get(st)
+                        if nxt is not None and nxt[1] != cur_blob:
+                            seen_blobs.add(nxt[1])
+                            siblings.append((nxt[1], nxt[2], nxt[3], nxt[4]))
+                        for _ptype, p_blob, p_c, p_v, p_r in p_list:
+                            if p_blob != cur_blob and p_blob not in seen_blobs:
+                                seen_blobs.add(p_blob)
+                                siblings.append((p_blob, p_c, p_v, p_r))
+
+                        cand_pairs: List[Tuple[float, int, Tuple[bytes, float, float], Tuple[bytes, float, float]]] = []
+                        # Priority 1: Sibling vs Sibling (especially opposite volume direction: REM vs ADD!)
+                        for i in range(len(siblings)):
+                            bi, ci, vi, ri = siblings[i]
+                            for j in range(i + 1, len(siblings)):
+                                bj, cj, vj, rj = siblings[j]
+                                dr = abs(ri - rj)
+                                if dr < self.min_delta:
+                                    continue
+                                opp_vol = ((vi - cur_v) * (vj - cur_v)) < 0.0
+                                priority = (2.0 if opp_vol else 1.0) + min(dr, 0.25)
+                                cand_pairs.append((priority, 1, (bi, ci, ri), (bj, cj, rj)))
+
+                        # Priority 2: Parent `st` vs best sibling probe (teaches exact step delta)
+                        for bi, ci, _vi, ri in siblings:
+                            dr = abs(ri - cur_r)
+                            if dr >= self.min_delta:
+                                cand_pairs.append((0.5 + min(dr, 0.25), 0, (cur_blob, cur_c, cur_r), (bi, ci, ri)))
+
+                        cand_pairs.sort(key=lambda x: x[0], reverse=True)
+                        for _, is_sib, (ba, ca, ra), (bb, cb, rb) in cand_pairs[: self.max_pairs_per_step]:
+                            a0 = len(buf)
+                            buf.extend(ba)
+                            a1 = len(buf)
+                            b0 = len(buf)
+                            buf.extend(bb)
+                            b1 = len(buf)
+                            offsets_list.append((a0, a1, b0, b1))
+                            gidx_list.append(g_idx)
+                            va_list.append(ra)
+                            vb_list.append(rb)
+                            ca_list.append(ca)
+                            cb_list.append(cb)
+                            sib_list.append(is_sib)
+            finally:
+                conn.close()
+
+        self._blob_buf = bytes(buf)
+        self._offsets = np.asarray(offsets_list, dtype=np.int64) if offsets_list else np.zeros((0, 4), dtype=np.int64)
+        self._game_indices = np.asarray(gidx_list, dtype=np.int32)
+        self._val_a = np.asarray(va_list, dtype=np.float32)
+        self._val_b = np.asarray(vb_list, dtype=np.float32)
+        self._comp_a = np.asarray(ca_list, dtype=np.float32)
+        self._comp_b = np.asarray(cb_list, dtype=np.float32)
+        self._is_sibling_pair = np.asarray(sib_list, dtype=np.uint8)
+
+    def get_sample_resolution(self, idx: int) -> Tuple[int, int, int]:
+        gid = self._game_idx_to_id[int(self._game_indices[idx])]
+        return self.games[gid]["resolution"]
+
+    def __len__(self) -> int:
+        return int(self._val_a.shape[0])
+
+    def __getitem__(self, idx: int) -> dict:
+        gid = self._game_idx_to_id[int(self._game_indices[idx])]
+        ginfo = self.games[gid]
+        resolution = ginfo["resolution"]
+
+        a0, a1, b0, b1 = [int(v) for v in self._offsets[idx]]
+        dens_a = deserialize_array(self._blob_buf[a0:a1]).astype(np.float32)
+        dens_b = deserialize_array(self._blob_buf[b0:b1]).astype(np.float32)
+        val_a = float(self._val_a[idx])
+        val_b = float(self._val_b[idx])
+        comp_a = float(self._comp_a[idx])
+        comp_b = float(self._comp_b[idx])
+
+        # Randomly swap (a, b) during training for exact 50/50 pairwise symmetry
+        if self.augment and np.random.random() < 0.5:
+            dens_a, dens_b = dens_b, dens_a
+            val_a, val_b = val_b, val_a
+            comp_a, comp_b = comp_b, comp_a
+
+        bc_masks = ginfo["bc_masks"].astype(np.float32)
+        forces = ginfo["forces"].astype(np.float32)
+        domain_mask = (
+            ginfo["domain_mask"].astype(np.float32)[None]
+            if ginfo["domain_mask"] is not None
+            else np.ones((1, *resolution), dtype=np.float32)
+        )
+
+        state_a = np.concatenate([dens_a[None], bc_masks, forces], axis=0).astype(np.float32)
+        state_b = np.concatenate([dens_b[None], bc_masks, forces], axis=0).astype(np.float32)
+
+        if self.augment:
+            dummy_pol = np.zeros((2, *resolution), dtype=np.float32)
+            if np.random.random() < 0.5:
+                state_a, _, domain_mask_next = flip_x(state_a, dummy_pol, domain_mask)
+                state_b, _, _ = flip_x(state_b, dummy_pol, domain_mask)
+                domain_mask = domain_mask_next
+            if np.random.random() < 0.5:
+                state_a, _, domain_mask_next = flip_y(state_a, dummy_pol, domain_mask)
+                state_b, _, _ = flip_y(state_b, dummy_pol, domain_mask)
+                domain_mask = domain_mask_next
+            if np.random.random() < 0.5:
+                state_a, _, domain_mask_next = flip_z(state_a, dummy_pol, domain_mask)
+                state_b, _, _ = flip_z(state_b, dummy_pol, domain_mask)
+                domain_mask = domain_mask_next
+
+        lc_ok = bool(np.isfinite(comp_a) and comp_a > 0.0 and np.isfinite(comp_b) and comp_b > 0.0)
+        log_ca = float(math.log10(comp_a)) if lc_ok else 0.0
+        log_cb = float(math.log10(comp_b)) if lc_ok else 0.0
+
+        return {
+            "state_a": torch.from_numpy(np.ascontiguousarray(state_a)).float(),
+            "state_b": torch.from_numpy(np.ascontiguousarray(state_b)).float(),
+            "domain_mask": torch.from_numpy(np.ascontiguousarray(domain_mask)).float(),
+            "val_a": torch.tensor([val_a], dtype=torch.float32),
+            "val_b": torch.tensor([val_b], dtype=torch.float32),
+            "log_c_a": torch.tensor([log_ca], dtype=torch.float32),
+            "log_c_b": torch.tensor([log_cb], dtype=torch.float32),
+            "log_c_mask": torch.tensor(1.0 if lc_ok else 0.0, dtype=torch.float32),
+            "is_sibling": torch.tensor(float(self._is_sibling_pair[idx]), dtype=torch.float32),
+        }

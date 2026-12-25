@@ -217,6 +217,87 @@ def op_policy_loss(
     return kl[valid].mean()
 
 
+def counterfactual_pairwise_loss(
+    pred_val_a: torch.Tensor,
+    pred_val_b: torch.Tensor,
+    target_val_a: torch.Tensor,
+    target_val_b: torch.Tensor,
+    pred_log_c_a: Optional[torch.Tensor] = None,
+    pred_log_c_b: Optional[torch.Tensor] = None,
+    target_log_c_a: Optional[torch.Tensor] = None,
+    target_log_c_b: Optional[torch.Tensor] = None,
+    log_c_mask: Optional[torch.Tensor] = None,
+    delta_beta: float = 0.005,
+    rank_temp: float = 0.01,
+    rank_weight: float = 0.25,
+    log_c_weight: float = 0.50,
+    min_rank_margin: float = 0.0005,
+) -> Tuple[torch.Tensor, Dict[str, float]]:
+    """
+    Training-only counterfactual pairwise delta-value & ranking loss over sibling states
+    `(s_a, s_b)` originating from the same parent step.
+
+    Eliminates shared scene bias and teaches `FactoredValueHead` to resolve `ΔR_FEM ~ 0.003`
+    between interior REM and surface ADD without altering inference-time MCTS.
+    """
+    va = pred_val_a.float().reshape(-1)
+    vb = pred_val_b.float().reshape(-1)
+    ta = target_val_a.float().reshape(-1)
+    tb = target_val_b.float().reshape(-1)
+
+    delta_pred = va - vb
+    delta_true = ta - tb
+    delta_loss = F.smooth_l1_loss(delta_pred, delta_true, beta=float(delta_beta))
+    delta_mae = float((delta_pred - delta_true).abs().detach().mean().item())
+
+    sig_mask = delta_true.abs() >= float(min_rank_margin)
+    if sig_mask.any():
+        rank_targets = (delta_true[sig_mask] > 0.0).float()
+        rank_logits = delta_pred[sig_mask] / max(float(rank_temp), 1e-4)
+        rank_loss = F.binary_cross_entropy_with_logits(rank_logits, rank_targets)
+        with torch.no_grad():
+            rank_acc = float(((delta_pred[sig_mask] > 0.0).float() == rank_targets).float().mean().item())
+            n_rank = int(sig_mask.sum().item())
+    else:
+        rank_loss = (va.sum() + vb.sum()) * 0.0
+        rank_acc = 0.0
+        n_rank = 0
+
+    total = delta_loss + float(rank_weight) * rank_loss
+    lc_loss_val = 0.0
+    if (
+        pred_log_c_a is not None
+        and pred_log_c_b is not None
+        and target_log_c_a is not None
+        and target_log_c_b is not None
+        and float(log_c_weight) > 0.0
+    ):
+        lca = pred_log_c_a.float().reshape(-1)
+        lcb = pred_log_c_b.float().reshape(-1)
+        tlca = target_log_c_a.float().reshape(-1)
+        tlcb = target_log_c_b.float().reshape(-1)
+        d_lc_pred = lca - lcb
+        d_lc_true = tlca - tlcb
+        lc_vec = F.smooth_l1_loss(d_lc_pred, d_lc_true, reduction="none", beta=0.01)
+        if log_c_mask is not None:
+            valid_lc = log_c_mask.reshape(-1) > 0.5
+            lc_loss = lc_vec[valid_lc].mean() if valid_lc.any() else (lca.sum() + lcb.sum()) * 0.0
+        else:
+            lc_loss = lc_vec.mean()
+        total = total + float(log_c_weight) * lc_loss
+        lc_loss_val = float(lc_loss.detach().item())
+
+    return total, {
+        "pair_loss": float(total.detach().item()),
+        "pair_delta_loss": float(delta_loss.detach().item()),
+        "pair_rank_loss": float(rank_loss.detach().item()),
+        "pair_log_c_loss": lc_loss_val,
+        "pair_rank_acc": rank_acc,
+        "pair_rank_count": float(n_rank),
+        "pair_delta_mae": delta_mae,
+    }
+
+
 def compute_log_c_mae(
     pred_log_c: torch.Tensor,
     target_log_c: torch.Tensor,
