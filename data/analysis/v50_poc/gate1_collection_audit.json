@@ -1,0 +1,58 @@
+{
+  "elapsed_min": 282.16,
+  "games": 24,
+  "steps": 2475,
+  "fem_probes": 5508,
+  "connected_rate": 0.9167,
+  "mean_score_connected": 0.5436,
+  "mean_volume_connected_pct": 13.56,
+  "mean_hollow_connected_pct": 3.89,
+  "p2_rem_action_share_pct": 15.67,
+  "visit_rem_share_Vge13_pct": 59.71,
+  "probes_adopted": 901,
+  "probes_run": 4582,
+  "counterfactual_pairs_total": 7220,
+  "counterfactual_pairs_siblings": 5995,
+  "probe_breakdown": {
+    "rejected_throttle": {
+      "n": 25,
+      "n_better_than_cur": 0,
+      "win_rate_pct": 0.0,
+      "avg_dR": -0.17673,
+      "avg_V_cur_pct": 10.74,
+      "avg_V_probe_pct": 10.51
+    },
+    "v50_beso_add": {
+      "n": 1674,
+      "n_better_than_cur": 805,
+      "win_rate_pct": 48.1,
+      "avg_dR": 0.00159,
+      "avg_V_cur_pct": 10.75,
+      "avg_V_probe_pct": 10.87
+    },
+    "v50_beso_rem": {
+      "n": 1733,
+      "n_better_than_cur": 779,
+      "win_rate_pct": 45.0,
+      "avg_dR": -0.02533,
+      "avg_V_cur_pct": 11.81,
+      "avg_V_probe_pct": 11.73
+    },
+    "v50_beso_rem_safe": {
+      "n": 1175,
+      "n_better_than_cur": 411,
+      "win_rate_pct": 35.0,
+      "avg_dR": -0.01137,
+      "avg_V_cur_pct": 12.19,
+      "avg_V_probe_pct": 12.15
+    },
+    "v50_mcts_alt": {
+      "n": 901,
+      "n_better_than_cur": 150,
+      "win_rate_pct": 16.6,
+      "avg_dR": -0.00978,
+      "avg_V_cur_pct": 12.3,
+      "avg_V_probe_pct": 12.44
+    }
+  }
+}
