@@ -212,14 +212,14 @@ def test_selfplay_dataset_elite_blueprint_selection_and_flip_consistency(tmp_pat
     ds_off = SelfPlayDataset([db], augment=False, include_probes=True, compute_legal_mask=False)
     assert all(float(ds_off[i]["blueprint_mask"].item()) == 0.0 for i in range(len(ds_off)))
 
-    # Option 2 enabled: top 67% picks g_bulky (rejected by bp_max_volume=0.22) and g_elite (accepted), skips g_weak & probes
+    # Option 2 enabled: g_bulky is filtered out by bp_max_volume=0.22; top 50% of remaining (g_elite vs g_weak) picks ONLY g_elite
     ds_on = SelfPlayDataset(
         [db],
         augment=False,
         include_probes=True,
         compute_legal_mask=False,
         enable_selfplay_blueprint=True,
-        bp_top_quantile=0.67,
+        bp_top_quantile=0.50,
         bp_min_reward=0.25,
         bp_max_volume=0.22,
     )
@@ -250,7 +250,7 @@ def test_selfplay_dataset_elite_blueprint_selection_and_flip_consistency(tmp_pat
         compute_legal_mask=False,
         load_mult_prob=1.0,
         enable_selfplay_blueprint=True,
-        bp_top_quantile=0.67,
+        bp_top_quantile=0.50,
         bp_min_reward=0.25,
         bp_max_volume=0.22,
     )
@@ -262,7 +262,7 @@ def test_selfplay_dataset_elite_blueprint_selection_and_flip_consistency(tmp_pat
         compute_legal_mask=False,
         load_mult_prob=0.0,
         enable_selfplay_blueprint=True,
-        bp_top_quantile=0.67,
+        bp_top_quantile=0.50,
         bp_min_reward=0.25,
         bp_max_volume=0.22,
     )

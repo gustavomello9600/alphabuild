@@ -332,20 +332,20 @@ class SelfPlayDataset(Dataset):
                 conn.close()
 
         if self.enable_selfplay_blueprint and bp_candidates:
-            by_group: Dict[Tuple[str, Tuple[int, int, int]], List[Tuple[float, str, bytes]]] = {}
+            by_group: Dict[Tuple[str, Tuple[int, int, int]], List[Tuple[float, str, np.ndarray]]] = {}
             for gkey, (sc, blob, bc_t, res) in bp_candidates.items():
-                by_group.setdefault((bc_t, res), []).append((sc, gkey, blob))
+                arr = deserialize_array(blob)
+                mask_u8 = (arr > 0.5).astype(np.uint8)
+                vol = float(mask_u8.mean())
+                if 0.01 <= vol <= self.bp_max_volume:
+                    by_group.setdefault((bc_t, res), []).append((sc, gkey, mask_u8))
             for (bc_t, _res), items in by_group.items():
                 items.sort(key=lambda x: x[0], reverse=True)
                 keep_n = max(1, int(math.ceil(len(items) * self.bp_top_quantile)))
-                for sc, gkey, blob in items[:keep_n]:
-                    arr = deserialize_array(blob)
-                    mask_u8 = (arr > 0.5).astype(np.uint8)
-                    vol = float(mask_u8.mean())
-                    if 0.01 <= vol <= self.bp_max_volume:
-                        self.games[gkey]["blueprint"] = mask_u8
-                        self.bp_eligible_games_count += 1
-                        self.bp_eligible_by_bc[bc_t] = self.bp_eligible_by_bc.get(bc_t, 0) + 1
+                for _sc, gkey, mask_u8 in items[:keep_n]:
+                    self.games[gkey]["blueprint"] = mask_u8
+                    self.bp_eligible_games_count += 1
+                    self.bp_eligible_by_bc[bc_t] = self.bp_eligible_by_bc.get(bc_t, 0) + 1
 
         self._blob_buf = bytes(buf)
         self._offsets = np.asarray(offsets_list, dtype=np.int64) if offsets_list else np.zeros((0, 8), dtype=np.int64)
@@ -888,22 +888,6 @@ class CounterfactualPairDataset(Dataset):
                             sib_list.append(is_sib)
             finally:
                 conn.close()
-
-        if self.enable_selfplay_blueprint and bp_candidates:
-            by_group: Dict[Tuple[str, Tuple[int, int, int]], List[Tuple[float, str, bytes]]] = {}
-            for gkey, (sc, blob, bc_t, res) in bp_candidates.items():
-                by_group.setdefault((bc_t, res), []).append((sc, gkey, blob))
-            for (bc_t, _res), items in by_group.items():
-                items.sort(key=lambda x: x[0], reverse=True)
-                keep_n = max(1, int(math.ceil(len(items) * self.bp_top_quantile)))
-                for sc, gkey, blob in items[:keep_n]:
-                    arr = deserialize_array(blob)
-                    mask_u8 = (arr > 0.5).astype(np.uint8)
-                    vol = float(mask_u8.mean())
-                    if 0.01 <= vol <= self.bp_max_volume:
-                        self.games[gkey]["blueprint"] = mask_u8
-                        self.bp_eligible_games_count += 1
-                        self.bp_eligible_by_bc[bc_t] = self.bp_eligible_by_bc.get(bc_t, 0) + 1
 
         self._blob_buf = bytes(buf)
         self._offsets = np.asarray(offsets_list, dtype=np.int64) if offsets_list else np.zeros((0, 4), dtype=np.int64)
