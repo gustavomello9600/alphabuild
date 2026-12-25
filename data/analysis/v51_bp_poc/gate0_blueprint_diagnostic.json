@@ -1,0 +1,11 @@
+{
+  "elapsed_sec": 153.1,
+  "iters": 36,
+  "bp_valid": true,
+  "bp_vol_pct": 12.47,
+  "bp_hollow_pct": 50.1,
+  "bp_inertia_y": 0.449,
+  "bp_core_voxels": 5355,
+  "bp_C": 303.6,
+  "bp_score": 0.5695
+}
