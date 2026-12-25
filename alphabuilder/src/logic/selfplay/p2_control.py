@@ -266,3 +266,110 @@ def select_v50_rem_batch_sizes(
     k_main = max(4, min(int(action_batch_size), k_cap))
     k_safe = max(4, k_main // 2)
     return k_main, k_safe
+
+
+def compute_blueprint_growth_fields(
+    bp_prob: Any,
+    bc_masks: Tuple[Any, Any, Any],
+    forces: Tuple[Any, Any, Any],
+    load_config: Dict[str, Any],
+    domain_mask: Optional[Any] = None,
+    prob_thresh: float = 0.30,
+    min_vol: float = 0.04,
+    max_vol: float = 0.32,
+) -> Tuple[bool, Optional[Any], Optional[Any], Dict[str, Any]]:
+    """
+    Validate a step-0 neural `Blueprint` probability field (ZERO FEM, pure BFS) and
+    extract `(bp_valid, bp_target, bp_core_void, stats)` for training-only Phase-1 growth:
+    - `bp_target`: float32 probability map restricted to the connected main island
+    - `bp_core_void`: bool mask of enclosed low-probability interior voxels sitting
+      between separated vertical chords (prevents Phase 1 from collapsing into a solid core)
+    """
+    import numpy as np
+    from .reward import analyze_structure_islands
+
+    bp = np.clip(np.asarray(bp_prob, dtype=np.float32), 0.0, 1.0)
+    if domain_mask is not None:
+        bp = bp * (np.asarray(domain_mask) > 0.5).astype(np.float32)
+
+    # Try primary threshold first, then a slightly looser threshold if barely thin
+    chosen_mask = None
+    chosen_isl = None
+    chosen_thresh = float(prob_thresh)
+    for thr in (float(prob_thresh), max(0.20, float(prob_thresh) - 0.08)):
+        m = bp >= thr
+        vol = float(m.mean())
+        if vol < float(min_vol) or vol > float(max_vol):
+            continue
+        isl = analyze_structure_islands(
+            m.astype(np.float32), load_config, bc_masks=bc_masks, forces=forces
+        )
+        if isl["is_connected"]:
+            chosen_mask = m
+            chosen_isl = isl
+            chosen_thresh = thr
+            break
+
+    if chosen_mask is None or chosen_isl is None:
+        return (
+            False,
+            None,
+            None,
+            {
+                "bp_valid": False,
+                "bp_vol": float((bp >= float(prob_thresh)).mean()),
+                "bp_thresh": float(prob_thresh),
+                "bp_core_voxels": 0,
+            },
+        )
+
+    main_mask = np.asarray(chosen_isl["main_island_mask"], dtype=bool)
+    bp_target = (bp * main_mask.astype(np.float32)).astype(np.float32)
+
+    # Identify enclosed hollow core between top and bottom chords of `main_mask`
+    nx, ny, nz = main_mask.shape
+    bp_core_void = np.zeros((nx, ny, nz), dtype=bool)
+    for ix in range(nx):
+        for iz in range(nz):
+            ys = np.where(main_mask[ix, :, iz])[0]
+            if ys.size >= 2 and int(ys[-1] - ys[0]) >= 3:
+                y_lo, y_hi = int(ys[0]) + 1, int(ys[-1])
+                inner_void = (~main_mask[ix, y_lo:y_hi, iz]) & (bp[ix, y_lo:y_hi, iz] < 0.15)
+                bp_core_void[ix, y_lo:y_hi, iz] = inner_void
+
+    if domain_mask is not None:
+        bp_core_void &= np.asarray(domain_mask) > 0.5
+
+    return (
+        True,
+        bp_target,
+        bp_core_void,
+        {
+            "bp_valid": True,
+            "bp_vol": float(main_mask.mean()),
+            "bp_thresh": chosen_thresh,
+            "bp_core_voxels": int(bp_core_void.sum()),
+        },
+    )
+
+
+def compute_blueprint_p1_potential(
+    density: Any,
+    bp_target: Any,
+    bp_core_void: Any,
+    phi_geo: float,
+    island_pen: float = 0.0,
+) -> float:
+    """
+    Training-only Phase-1 potential combining Blueprint Soft-F1 fidelity, geodesic
+    support->load connectivity progress, and neutral-core anti-fill penalty.
+    """
+    import numpy as np
+
+    d = (np.asarray(density) > 0.5).astype(np.float32)
+    d_sum = float(d.sum())
+    bp_sum = float(np.asarray(bp_target, dtype=np.float32).sum())
+    inter = float(np.sum(d * bp_target))
+    soft_f1 = (2.0 * inter) / max(d_sum + bp_sum, 1e-6)
+    core_leak = float(np.sum(d * bp_core_void)) / max(d_sum, 1.0)
+    return float(0.65 * soft_f1 + 0.35 * float(phi_geo) - 0.50 * core_leak - float(island_pen))

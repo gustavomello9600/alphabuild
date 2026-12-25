@@ -52,6 +52,8 @@ from ..mcts.node import MCTSNode, STOP_ACTION, flatten_tree_action, is_stop_acti
 from .p2_control import (
     build_scaled_p2_schedule,
     compute_beso_filtered_sed,
+    compute_blueprint_growth_fields,
+    compute_blueprint_p1_potential,
     is_trust_region_accepted,
     select_sed_probe_mode,
     select_v44_pure_probe_mode,
@@ -175,6 +177,9 @@ class EpisodeConfig:
     use_v44_mcts: bool = False
     use_v45_mcts: bool = False
     v50_train_tournament: bool = False  # Training-only BESO-filtered counterfactual tournament (never used in eval)
+    v51_bp_p1_guide: bool = False       # Training-only Phase-1 Blueprint growth reference (never used in eval)
+    v51_bp_policy_beta: float = 1.60
+    v51_bp_core_penalty: float = 2.00
     p2_v42_batch_schedule: Tuple[int, ...] = (48, 32, 16, 8, 4)
     p2_v44_batch_schedule: Tuple[int, ...] = (48, 32, 24, 16, 12)
     p2_sed_guided_candidates: bool = False
@@ -771,6 +776,38 @@ def _run_episode_loop(
     geodesic_dist = geodesic_fields[0] if geodesic_fields else None
     current_phi_root = [0.0]
 
+    # Training-only Step-0 neural Blueprint reference for Phase-1 wide-chord growth (ZERO FEM, never used in eval)
+    bp_p1_valid = False
+    bp_p1_target: Optional[np.ndarray] = None
+    bp_p1_core_void: Optional[np.ndarray] = None
+    bp_p1_bias_base: Optional[np.ndarray] = None
+    bp_p1_stats: Dict[str, Any] = {"bp_valid": False, "bp_vol": 0.0, "bp_core_voxels": 0}
+    if config.v51_bp_p1_guide and state.phase == Phase.GROWTH and hasattr(model, "predict_with_blueprint"):
+        st0_bp = build_state_tensor(
+            state.density,
+            (state.bc_masks[0], state.bc_masks[1], state.bc_masks[2]),
+            (state.forces[0], state.forces[1], state.forces[2]),
+        )
+        try:
+            _, _, _, bp_prob0 = model.predict_with_blueprint(st0_bp, domain_mask=state.domain_mask)
+            bp_p1_valid, bp_p1_target, bp_p1_core_void, bp_p1_stats = compute_blueprint_growth_fields(
+                bp_prob0,
+                bc_masks=(state.bc_masks[0], state.bc_masks[1], state.bc_masks[2]),
+                forces=(state.forces[0], state.forces[1], state.forces[2]),
+                load_config=load_config,
+                domain_mask=state.domain_mask,
+            )
+            if bp_p1_valid and bp_p1_target is not None and bp_p1_core_void is not None:
+                bp_p1_bias_base = (
+                    float(config.v51_bp_policy_beta) * np.log(np.clip(bp_p1_target, 0.01, 1.0))
+                    - float(config.v51_bp_core_penalty) * bp_p1_core_void.astype(np.float32)
+                ).astype(np.float32)
+        except Exception:
+            bp_p1_valid = False
+            bp_p1_target = None
+            bp_p1_core_void = None
+            bp_p1_bias_base = None
+
     def _shape_value(net_val: float, density_grid: np.ndarray, masks, force_vecs) -> float:
         is_p1 = state.phase == Phase.GROWTH
         isl = analyze_structure_islands(
@@ -794,6 +831,26 @@ def _run_episode_loop(
             val = float(net_val) - island_pen
             return max(-1.0, min(1.0, val))
 
+        if bp_p1_valid and bp_p1_target is not None and bp_p1_core_void is not None:
+            phi_geo_leaf, _ = calculate_pbrs_potential(
+                density_grid,
+                masks,
+                force_vecs,
+                load_config,
+                bidirectional=bidirectional_p1,
+                dist_field=geodesic_dist,
+                dist_fields=geodesic_fields,
+            )
+            phi_leaf = compute_blueprint_p1_potential(
+                density_grid,
+                bp_p1_target,
+                bp_p1_core_void,
+                phi_geo=phi_geo_leaf,
+                island_pen=island_pen,
+            )
+            shaping = 0.85 * (phi_leaf - current_phi_root[0])
+            return max(-1.0, min(1.0, float(net_val) + shaping))
+
         if alpha_guide > 0.0:
             phi_leaf, _ = calculate_pbrs_potential(
                 density_grid,
@@ -813,6 +870,9 @@ def _run_episode_loop(
             net_val, p_add, p_remove = model.predict(state_tensor, domain_mask=state.domain_mask)
         except TypeError:
             net_val, p_add, p_remove = model.predict(state_tensor)
+        if state.phase == Phase.GROWTH and bp_p1_valid and bp_p1_bias_base is not None:
+            bp_sc = 0.5 if state.current_step >= 35 else 1.0
+            p_add = (p_add + bp_sc * bp_p1_bias_base).astype(np.float32)
         masks = (state_tensor[1], state_tensor[2], state_tensor[3])
         force_vecs = (state_tensor[4], state_tensor[5], state_tensor[6])
         return _shape_value(net_val, state_tensor[0], masks, force_vecs), p_add, p_remove
@@ -824,6 +884,10 @@ def _run_episode_loop(
             net_vals, ps_add, ps_remove = model.predict_batch(state_tensors, domain_mask=state.domain_mask)
         except TypeError:
             net_vals, ps_add, ps_remove = model.predict_batch(state_tensors)
+        if state.phase == Phase.GROWTH and bp_p1_valid and bp_p1_bias_base is not None:
+            bp_sc = 0.5 if state.current_step >= 35 else 1.0
+            bias_scaled = (bp_sc * bp_p1_bias_base).astype(np.float32)
+            ps_add = [(pa + bias_scaled).astype(np.float32) for pa in ps_add]
         final_vals = [
             _shape_value(
                 nv,
@@ -1119,7 +1183,7 @@ def _run_episode_loop(
                     fem_collapsed = True
                     root_stop_val = -1.0
 
-        current_phi_root[0], _ = calculate_pbrs_potential(
+        phi_geo_root, _ = calculate_pbrs_potential(
             state.density,
             bc_tuple,
             force_tuple,
@@ -1128,6 +1192,16 @@ def _run_episode_loop(
             dist_field=geodesic_dist,
             dist_fields=geodesic_fields,
         )
+        if cur_phase == Phase.GROWTH and bp_p1_valid and bp_p1_target is not None and bp_p1_core_void is not None:
+            current_phi_root[0] = compute_blueprint_p1_potential(
+                state.density,
+                bp_p1_target,
+                bp_p1_core_void,
+                phi_geo=phi_geo_root,
+                island_pen=island_penalty,
+            )
+        else:
+            current_phi_root[0] = phi_geo_root
         if cur_phase == Phase.GROWTH:
             if current_phi_root[0] > best_p1_phi + 1e-3:
                 best_p1_phi = current_phi_root[0]
@@ -1137,7 +1211,12 @@ def _run_episode_loop(
 
         root_pol_ov: Optional[Tuple[np.ndarray, np.ndarray]] = None
         root_op_ov: Optional[Tuple[float, float, float]] = None
-        if use_v43_or_v44 and cur_phase == Phase.REFINEMENT and not fem_collapsed:
+        if cur_phase == Phase.GROWTH and bp_p1_valid and bp_p1_bias_base is not None:
+            root_st_p1 = build_state_tensor(state.density, bc_tuple, force_tuple)
+            _, p1_pa, p1_pr, _ = _raw_predict_with_optional_op(model, root_st_p1, state.domain_mask)
+            bp_step_scale = 0.5 if state.current_step >= 35 else 1.0
+            root_pol_ov = ((p1_pa + bp_step_scale * bp_p1_bias_base).astype(np.float32), p1_pr)
+        elif use_v43_or_v44 and cur_phase == Phase.REFINEMENT and not fem_collapsed:
             root_st_t = build_state_tensor(state.density, bc_tuple, force_tuple)
             val_nosed, _, _, _ = _raw_predict_with_optional_op(model, root_st_t, state.domain_mask)
             root_stop_val = float(max(-1.0, min(1.0, val_nosed - island_penalty)))
@@ -1362,7 +1441,7 @@ def _run_episode_loop(
                 )
                 _try_candidate("v50_beso_rem_safe", rem_acts_safe)
 
-            if vol_frac < 0.145 or mcts_is_rem:
+            if vol_frac < 0.125 or mcts_is_rem:
                 k_add_t = min(
                     int(current_config.action_batch_size),
                     max(8, k_rem_main * 2 if vol_frac < 0.115 else k_rem_main),
@@ -2127,6 +2206,9 @@ def _run_episode_loop(
         "dag_transpositions": int(mcts_wrapper.total_dag_hits),
         "rollbacks_to_best": rollbacks_to_best,
         "restored_best_final": restored_best_final,
+        "bp_p1_valid": bool(bp_p1_valid),
+        "bp_p1_vol": float(bp_p1_stats.get("bp_vol", 0.0)),
+        "bp_p1_core_voxels": int(bp_p1_stats.get("bp_core_voxels", 0)),
         "elapsed_sec": round(total_time, 2),
     }
     return state.game_id, float(final_score), total_recorded_steps, stats
