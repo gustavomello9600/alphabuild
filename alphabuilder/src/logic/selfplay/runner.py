@@ -178,8 +178,9 @@ class EpisodeConfig:
     use_v45_mcts: bool = False
     v50_train_tournament: bool = False  # Training-only BESO-filtered counterfactual tournament (never used in eval)
     v51_bp_p1_guide: bool = False       # Training-only Phase-1 Blueprint growth reference (never used in eval)
-    v51_bp_policy_beta: float = 1.60
-    v51_bp_core_penalty: float = 2.00
+    v51_bp_source: str = "neural"       # "neural" | "beso_fast" (training-only oracle blueprint)
+    v51_bp_policy_beta: float = 3.00
+    v51_bp_core_penalty: float = 4.00
     p2_v42_batch_schedule: Tuple[int, ...] = (48, 32, 16, 8, 4)
     p2_v44_batch_schedule: Tuple[int, ...] = (48, 32, 24, 16, 12)
     p2_sed_guided_candidates: bool = False
@@ -776,37 +777,73 @@ def _run_episode_loop(
     geodesic_dist = geodesic_fields[0] if geodesic_fields else None
     current_phi_root = [0.0]
 
-    # Training-only Step-0 neural Blueprint reference for Phase-1 wide-chord growth (ZERO FEM, never used in eval)
+    # Training-only Step-0 Blueprint reference for Phase-1 wide-chord growth (never used in eval)
     bp_p1_valid = False
     bp_p1_target: Optional[np.ndarray] = None
     bp_p1_core_void: Optional[np.ndarray] = None
     bp_p1_bias_base: Optional[np.ndarray] = None
     bp_p1_stats: Dict[str, Any] = {"bp_valid": False, "bp_vol": 0.0, "bp_core_voxels": 0}
-    if config.v51_bp_p1_guide and state.phase == Phase.GROWTH and hasattr(model, "predict_with_blueprint"):
-        st0_bp = build_state_tensor(
-            state.density,
-            (state.bc_masks[0], state.bc_masks[1], state.bc_masks[2]),
-            (state.forces[0], state.forces[1], state.forces[2]),
-        )
-        try:
-            _, _, _, bp_prob0 = model.predict_with_blueprint(st0_bp, domain_mask=state.domain_mask)
-            bp_p1_valid, bp_p1_target, bp_p1_core_void, bp_p1_stats = compute_blueprint_growth_fields(
-                bp_prob0,
-                bc_masks=(state.bc_masks[0], state.bc_masks[1], state.bc_masks[2]),
-                forces=(state.forces[0], state.forces[1], state.forces[2]),
-                load_config=load_config,
-                domain_mask=state.domain_mask,
+    if config.v51_bp_p1_guide and state.phase == Phase.GROWTH:
+        bp_prob0: Optional[np.ndarray] = None
+        if str(config.v51_bp_source) == "beso_fast":
+            try:
+                from ..benchmarks.beso3d import run_beso3d
+
+                beso_bp = run_beso3d(
+                    resolution=state.density.shape,
+                    load_config=load_config,
+                    bc_type=bc_type,
+                    bc_masks=state.bc_masks,
+                    forces=state.forces,
+                    domain_mask=state.domain_mask,
+                    scenario_id=f"bp_{state.game_id[:8]}",
+                    v_target_min=0.095,
+                    v_iso_ref=0.130,
+                    iso_stabilize_iters=0,
+                    er_coarse=0.075,
+                    er_fine=0.045,
+                    ar_max=0.02,
+                    r_min=1.8,
+                    x_min=1e-2,
+                    max_iter=36,
+                    protect_cg1_halo=True,
+                    clean_floaters=True,
+                )
+                snap = beso_bp.pareto_best if (beso_bp.pareto_best is not None and beso_bp.pareto_best.is_connected) else beso_bp.iso_v
+                if snap is not None and snap.density is not None:
+                    bp_prob0 = (np.asarray(snap.density) > 0.5).astype(np.float32)
+            except Exception:
+                bp_prob0 = None
+        elif hasattr(model, "predict_with_blueprint"):
+            st0_bp = build_state_tensor(
+                state.density,
+                (state.bc_masks[0], state.bc_masks[1], state.bc_masks[2]),
+                (state.forces[0], state.forces[1], state.forces[2]),
             )
-            if bp_p1_valid and bp_p1_target is not None and bp_p1_core_void is not None:
-                bp_p1_bias_base = (
-                    float(config.v51_bp_policy_beta) * np.log(np.clip(bp_p1_target, 0.01, 1.0))
-                    - float(config.v51_bp_core_penalty) * bp_p1_core_void.astype(np.float32)
-                ).astype(np.float32)
-        except Exception:
-            bp_p1_valid = False
-            bp_p1_target = None
-            bp_p1_core_void = None
-            bp_p1_bias_base = None
+            try:
+                _, _, _, bp_prob0 = model.predict_with_blueprint(st0_bp, domain_mask=state.domain_mask)
+            except Exception:
+                bp_prob0 = None
+
+        if bp_prob0 is not None:
+            try:
+                bp_p1_valid, bp_p1_target, bp_p1_core_void, bp_p1_stats = compute_blueprint_growth_fields(
+                    bp_prob0,
+                    bc_masks=(state.bc_masks[0], state.bc_masks[1], state.bc_masks[2]),
+                    forces=(state.forces[0], state.forces[1], state.forces[2]),
+                    load_config=load_config,
+                    domain_mask=state.domain_mask,
+                )
+                if bp_p1_valid and bp_p1_target is not None and bp_p1_core_void is not None:
+                    bp_p1_bias_base = (
+                        float(config.v51_bp_policy_beta) * np.log(np.clip(bp_p1_target, 0.01, 1.0))
+                        - float(config.v51_bp_core_penalty) * bp_p1_core_void.astype(np.float32)
+                    ).astype(np.float32)
+            except Exception:
+                bp_p1_valid = False
+                bp_p1_target = None
+                bp_p1_core_void = None
+                bp_p1_bias_base = None
 
     def _shape_value(net_val: float, density_grid: np.ndarray, masks, force_vecs) -> float:
         is_p1 = state.phase == Phase.GROWTH

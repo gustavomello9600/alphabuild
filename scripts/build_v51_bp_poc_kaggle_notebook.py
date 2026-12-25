@@ -142,14 +142,9 @@ assert init_cands, "v50_poc_best.pt nao encontrado! Anexe kernel source 'gustavo
 init_ckpt = init_cands[0]
 print(f"Init Checkpoint: {init_ckpt}")
 
-# GATE 0: 10-second Step-0 Blueprint Physics Diagnostic across S1-S6 + OOD G1-G4
-from alphabuilder.src.neural.inference import AlphaBuilderInference
-from alphabuilder.src.logic.mcts.engine import build_state_tensor
+# GATE 0: Fast BESO-Blueprint Oracle Sanity Check on a synthetic training cantilever (ZERO held-out S1-S6 leakage)
+from alphabuilder.src.logic.benchmarks.beso3d import run_beso3d
 from alphabuilder.src.logic.selfplay.p2_control import compute_blueprint_growth_fields
-from alphabuilder.src.logic.selfplay.evaluator import evaluate_main_island
-from alphabuilder.src.logic.selfplay.reward import analyze_structure_islands, calculate_reward
-from scripts.evaluate_inference_scenarios import SCENARIOS
-from alphabuilder.src.logic.selfplay.scenarios_stage6 import build_ood_benchmark_scenarios
 from alphabuilder.src.logic.selfplay.runner import create_empty_state
 
 def _geom_metrics(d_bool):
@@ -171,38 +166,49 @@ def _geom_metrics(d_bool):
     return hollow, iy
 
 print("=" * 72)
-print("GATE 0: Step-0 Neural Blueprint Diagnostic (ZERO FEM during P1, 10s check)")
+print("GATE 0: Fast BESO-3D Training Blueprint Sanity Check (36 iters, training-only)")
 print("=" * 72)
-_m = AlphaBuilderInference(init_ckpt, device="cuda")
-bp_diag = {}
-for sc in list(SCENARIOS) + list(build_ood_benchmark_scenarios()):
-    sid = sc["id"]
-    res = tuple(sc.get("resolution", (64, 32, 8)))
-    bc_m = sc.get("bc_masks")
-    f_m = sc.get("forces")
-    dm = sc.get("domain_mask")
-    lc = dict(sc.get("load_config", {}))
-    bc_type = sc.get("bc_type", lc.get("bc_type", "FULL_CLAMP"))
-    st0 = create_empty_state(res, lc, bc_type=bc_type, bc_masks=bc_m, forces=f_m, domain_mask=dm)
-    bc_t = (st0.bc_masks[0], st0.bc_masks[1], st0.bc_masks[2])
-    f_t = (st0.forces[0], st0.forces[1], st0.forces[2])
-    t0_in = build_state_tensor(st0.density, bc_t, f_t)
-    _, _, _, bp_prob = _m.predict_with_blueprint(t0_in, domain_mask=st0.domain_mask)
-    valid, bp_tgt, bp_core, bp_st = compute_blueprint_growth_fields(bp_prob, bc_t, f_t, lc, domain_mask=st0.domain_mask)
-    entry = dict(bp_st)
-    if valid and bp_tgt is not None:
-        m_bin = bp_tgt > 0.0
-        hol, iy = _geom_metrics(m_bin)
-        isl = analyze_structure_islands(m_bin.astype(np.float32), lc, bc_masks=bc_t, forces=f_t)
-        fem = evaluate_main_island(m_bin.astype(np.float32), lc, isl["main_island_mask"], bc_type=bc_type, backend="fast_amg", bc_masks=st0.bc_masks, forces=st0.forces, compute_sed=False)
-        comp = float(fem.compliance) if fem.valid else None
-        rew = float(calculate_reward(comp, float(m_bin.mean()), True, float(fem.max_displacement))) if (fem.valid and comp is not None) else -1.0
-        entry.update({"hollow_pct": round(100.0 * hol, 1), "inertia_y": round(iy, 3), "fem_C": round(comp, 1) if comp else None, "fem_score": round(rew, 4)})
-    bp_diag[sid] = entry
-    print(f"  {sid:26s} | valid={str(entry['bp_valid']):5s} | V={entry['bp_vol']*100:5.2f}% | core={entry['bp_core_voxels']:4d} | Hol={entry.get('hollow_pct','-'):>5} | Iy={entry.get('inertia_y','-'):>5} | C={entry.get('fem_C','-'):>6} | R={entry.get('fem_score','-')}")
-del _m
-torch.cuda.empty_cache()
-(OUT_DIR / "gate0_blueprint_diagnostic.json").write_text(json.dumps(bp_diag, indent=2), encoding="utf-8")
+g0_t0 = time.time()
+st_demo = create_empty_state((64, 32, 8), {"x": 54, "y": 14, "z_start": 3, "z_end": 5, "bc_type": "FULL_CLAMP"}, bc_type="FULL_CLAMP")
+b0 = run_beso3d(
+    resolution=(64, 32, 8),
+    load_config=st_demo.load_config,
+    bc_type="FULL_CLAMP",
+    bc_masks=st_demo.bc_masks,
+    forces=st_demo.forces,
+    scenario_id="g0_train_demo",
+    v_target_min=0.095,
+    v_iso_ref=0.130,
+    iso_stabilize_iters=0,
+    er_coarse=0.075,
+    er_fine=0.045,
+    ar_max=0.02,
+    r_min=1.8,
+    x_min=1e-2,
+    max_iter=36,
+    protect_cg1_halo=True,
+    clean_floaters=True,
+)
+snap0 = b0.pareto_best if (b0.pareto_best is not None and b0.pareto_best.is_connected) else b0.iso_v
+assert snap0 is not None and snap0.density is not None, "Fast BESO blueprint failed on demo!"
+bp_bin0 = (snap0.density > 0.5).astype(np.float32)
+bc_t0 = (st_demo.bc_masks[0], st_demo.bc_masks[1], st_demo.bc_masks[2])
+f_t0 = (st_demo.forces[0], st_demo.forces[1], st_demo.forces[2])
+v0, tgt0, core0, st0_bp = compute_blueprint_growth_fields(bp_bin0, bc_t0, f_t0, st_demo.load_config)
+hol0, iy0 = _geom_metrics(bp_bin0 > 0.5)
+g0_info = {
+    "elapsed_sec": round(time.time() - g0_t0, 1),
+    "iters": int(b0.iterations_run),
+    "bp_valid": bool(v0),
+    "bp_vol_pct": round(100.0 * float(snap0.volume_fraction), 2),
+    "bp_hollow_pct": round(100.0 * hol0, 1),
+    "bp_inertia_y": round(iy0, 3),
+    "bp_core_voxels": int(st0_bp.get("bp_core_voxels", 0)),
+    "bp_C": round(float(snap0.compliance), 1),
+    "bp_score": round(float(snap0.total_score), 4),
+}
+print(json.dumps(g0_info, indent=2))
+(OUT_DIR / "gate0_blueprint_diagnostic.json").write_text(json.dumps(g0_info, indent=2), encoding="utf-8")
 """
 
     cell4 = """import sqlite3
@@ -255,6 +261,7 @@ for r in range(N_WORKERS):
         "--v45-mcts",
         "--v50-train-tournament",
         "--v51-bp-p1-guide",
+        "--v51-bp-source", "beso_fast",
         "--seed", str(5100 + r),
     ]
     procs.append(subprocess.Popen(cmd, env=env))

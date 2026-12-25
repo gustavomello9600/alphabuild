@@ -75,6 +75,7 @@ def _run_worker_shard(args: argparse.Namespace) -> None:
             use_v45_mcts=bool((args.v45_mcts or args.v50_train_only) and not args.legacy_mcts),
             v50_train_tournament=bool((args.v50_train_tournament or args.v50_train_only) and not args.legacy_mcts),
             v51_bp_p1_guide=bool(args.v51_bp_p1_guide and not args.legacy_mcts),
+            v51_bp_source=str(args.v51_bp_source),
             use_best_of_episode_targets=not args.legacy_mcts,
             tier_weights=tier_weights,  # type: ignore[arg-type]
             seed=args.seed * 1000 + i,
@@ -240,7 +241,8 @@ def main() -> None:
     parser.add_argument("--v45-mcts", action="store_true", default=False, help="Enable Stage 6 v4.5 fair STOP prior cap, pure SED root candidates, symmetric inner REM, and overweight REM boost")
     parser.add_argument("--v50-train-only", action="store_true", default=False, help="Enable Stage 6 v5.0 Option A: training-only BESO-filtered tournament, clean posterior replacement, high-res Huber, and pairwise delta-value loss (inference remains 100% unchanged v4.5)")
     parser.add_argument("--v50-train-tournament", action="store_true", default=False, help=argparse.SUPPRESS)
-    parser.add_argument("--v51-bp-p1-guide", action="store_true", default=False, help="Enable training-only Phase-1 neural Blueprint growth reference (never used in inference)")
+    parser.add_argument("--v51-bp-p1-guide", action="store_true", default=False, help="Enable training-only Phase-1 Blueprint growth reference (never used in inference)")
+    parser.add_argument("--v51-bp-source", type=str, default="neural", choices=["neural", "beso_fast"], help="Blueprint source for --v51-bp-p1-guide (training-only)")
     parser.add_argument("--huber-beta", type=float, default=None, help="Override Huber beta in train_selfplay_step.py")
     parser.add_argument("--lambda-pair", type=float, default=None, help="Override counterfactual pairwise loss weight in train_selfplay_step.py")
     parser.add_argument("--eval-p2-steps", type=int, default=None, help="Override Phase-2 step budget for extended/OOD evaluations")
@@ -404,7 +406,7 @@ def main() -> None:
                 elif args.v45_mcts:
                     cmd.append("--v45-mcts")
                 if args.v51_bp_p1_guide and not args.legacy_mcts:
-                    cmd.append("--v51-bp-p1-guide")
+                    cmd.extend(["--v51-bp-p1-guide", "--v51-bp-source", str(args.v51_bp_source)])
                 elif args.v44_mcts:
                     cmd.append("--v44-mcts")
                 elif args.v43_mcts:

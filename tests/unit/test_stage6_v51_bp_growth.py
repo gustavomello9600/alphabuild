@@ -98,4 +98,5 @@ def test_v51_bp_p1_guide_is_strictly_opt_in_training_only():
 
     cfg = EpisodeConfig()
     assert cfg.v51_bp_p1_guide is False
+    assert cfg.v51_bp_source == "neural"
     assert cfg.v50_train_tournament is False
