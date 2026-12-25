@@ -45,6 +45,7 @@ from alphabuilder.src.neural.selfplay_dataset import (
     collect_game_ids_from_dbs,
 )
 from alphabuilder.src.neural.trainer import (
+    blueprint_loss,
     compute_blueprint_dice,
     compute_connectivity_accuracy,
     compute_log_c_mae,
@@ -218,6 +219,9 @@ def _run_epoch(
     huber_beta: float = 0.2,
     pair_loader: Optional[DataLoader] = None,
     lambda_pair: float = 0.0,
+    bp_empty_aux_prob: float = 0.0,
+    lambda_bp_empty: float = 0.50,
+    eval_bp_empty: bool = False,
 ) -> Dict[str, float]:
     is_train = optimizer is not None
     model.train() if is_train else model.eval()
@@ -227,6 +231,8 @@ def _run_epoch(
     sum_pol = 0.0
     sum_val = 0.0
     sum_bp = 0.0
+    sum_bp0 = 0.0
+    cnt_bp0_loss = 0.0
     sum_lc = 0.0
     sum_conn = 0.0
     sum_sed = 0.0
@@ -235,6 +241,8 @@ def _run_epoch(
     cnt_top1 = 0.0
     sum_dice = 0.0
     cnt_dice = 0.0
+    sum_bp0_dice = 0.0
+    cnt_bp0_dice = 0.0
     sum_lc_mae = 0.0
     cnt_lc = 0.0
     sum_conn_acc = 0.0
@@ -245,6 +253,7 @@ def _run_epoch(
     cnt_pair_r = 0.0
     n_pair_samples = 0.0
 
+    bp0_pct = int(round(min(max(float(bp_empty_aux_prob), 0.0), 1.0) * 100.0))
     use_pairs = bool(is_train and pair_loader is not None and lambda_pair > 0.0 and len(pair_loader) > 0)
     pair_iter = iter(pair_loader) if use_pairs and pair_loader is not None else None
     n_main_batches = len(loader) if use_pairs else 0
@@ -342,6 +351,38 @@ def _run_epoch(
             sum_mae += float((pred_val.float() - t_val.float()).abs().sum().item())
             n_samples += bs
 
+            # Option 2 (v5.2): DDP-lockstep empty-domain (step=0) Blueprint auxiliary step
+            if (
+                is_train
+                and optimizer is not None
+                and lambda_bp_empty > 0.0
+                and bp0_pct > 0
+                and (((batch_idx + 1) * bp0_pct) // 100 > (batch_idx * bp0_pct) // 100)
+            ):
+                state_empty = state.clone()
+                state_empty[:, 0] = 0.0
+                optimizer.zero_grad(set_to_none=True)
+                with torch.amp.autocast("cuda", enabled=use_amp):
+                    _, _, pred_bp0 = model(state_empty, domain_mask=dm, return_blueprint=True)
+                    bp0_t = blueprint_loss(pred_bp0, t_bp, blueprint_mask=bp_mask)
+                    bp0_scaled = float(lambda_bp_empty) * bp0_t
+                if scaler is not None and use_amp:
+                    scaler.scale(bp0_scaled).backward()
+                    if grad_clip_norm > 0.0:
+                        scaler.unscale_(optimizer)
+                        torch.nn.utils.clip_grad_norm_(model.parameters(), grad_clip_norm)
+                    scaler.step(optimizer)
+                    scaler.update()
+                else:
+                    bp0_scaled.backward()
+                    if grad_clip_norm > 0.0:
+                        torch.nn.utils.clip_grad_norm_(model.parameters(), grad_clip_norm)
+                    optimizer.step()
+                valid_bp0_cnt = float((bp_mask > 0.5).sum().item())
+                if valid_bp0_cnt > 0:
+                    sum_bp0 += float(bp0_t.detach().item()) * valid_bp0_cnt
+                    cnt_bp0_loss += valid_bp0_cnt
+
             if use_pairs and pair_iter is not None and optimizer is not None:
                 while pair_done < n_pair_batches and (pair_done + 1) * max(1, n_main_batches) <= (batch_idx + 1) * n_pair_batches:
                     pb = next(pair_iter)
@@ -403,6 +444,18 @@ def _run_epoch(
                         sum_dice += dice * max(1.0, cnt)
                         cnt_dice += max(1.0, cnt)
 
+                if eval_bp_empty and float((bp_mask > 0.5).sum().item()) > 0:
+                    raw_eval_m = model.module if hasattr(model, "module") else model
+                    state_empty = state.clone()
+                    state_empty[:, 0] = 0.0
+                    with torch.amp.autocast("cuda", enabled=use_amp):
+                        _, _, pred_bp0 = raw_eval_m(state_empty, domain_mask=dm, return_blueprint=True)
+                    dice0 = compute_blueprint_dice(pred_bp0, t_bp, blueprint_mask=bp_mask)
+                    if dice0 is not None:
+                        cnt0 = float((bp_mask > 0.5).sum().item())
+                        sum_bp0_dice += dice0 * max(1.0, cnt0)
+                        cnt_bp0_dice += max(1.0, cnt0)
+
                 lc_mae = compute_log_c_mae(aux["log_compliance"], t_lc, compliance_mask=lc_mask)
                 if lc_mae is not None:
                     cnt = float((lc_mask > 0.5).sum().item())
@@ -417,16 +470,18 @@ def _run_epoch(
 
     red = _reduce_sums(
         [
-            sum_loss, sum_pol, sum_val, sum_bp, sum_lc, sum_conn, sum_sed,
-            sum_mae, sum_top1, cnt_top1, sum_dice, cnt_dice, sum_lc_mae, cnt_lc, sum_conn_acc, cnt_conn, n_samples,
+            sum_loss, sum_pol, sum_val, sum_bp, sum_bp0, cnt_bp0_loss, sum_lc, sum_conn, sum_sed,
+            sum_mae, sum_top1, cnt_top1, sum_dice, cnt_dice, sum_bp0_dice, cnt_bp0_dice,
+            sum_lc_mae, cnt_lc, sum_conn_acc, cnt_conn, n_samples,
             sum_pair_loss, sum_pair_racc, cnt_pair_r, n_pair_samples,
         ],
         device,
         is_distributed,
     )
     (
-        sum_loss, sum_pol, sum_val, sum_bp, sum_lc, sum_conn, sum_sed,
-        sum_mae, sum_top1, cnt_top1, sum_dice, cnt_dice, sum_lc_mae, cnt_lc, sum_conn_acc, cnt_conn, tot_n,
+        sum_loss, sum_pol, sum_val, sum_bp, sum_bp0, cnt_bp0_loss, sum_lc, sum_conn, sum_sed,
+        sum_mae, sum_top1, cnt_top1, sum_dice, cnt_dice, sum_bp0_dice, cnt_bp0_dice,
+        sum_lc_mae, cnt_lc, sum_conn_acc, cnt_conn, tot_n,
         sum_pair_loss, sum_pair_racc, cnt_pair_r, tot_pair_n,
     ) = red
     denom = max(tot_n, 1.0)
@@ -440,6 +495,8 @@ def _run_epoch(
         "sed_loss": sum_sed / denom,
         "value_mae": sum_mae / denom,
     }
+    if cnt_bp0_loss > 0:
+        out["bp0_loss"] = sum_bp0 / cnt_bp0_loss
     if tot_pair_n > 0:
         out["pair_loss"] = sum_pair_loss / tot_pair_n
         out["pair_rank_acc"] = (sum_pair_racc / cnt_pair_r) if cnt_pair_r > 0 else 0.0
@@ -447,6 +504,8 @@ def _run_epoch(
         out["policy_top1_acc"] = sum_top1 / cnt_top1
     if cnt_dice > 0:
         out["blueprint_dice"] = sum_dice / cnt_dice
+    if cnt_bp0_dice > 0:
+        out["bp0_dice"] = sum_bp0_dice / cnt_bp0_dice
     if cnt_lc > 0:
         out["log_c_mae"] = sum_lc_mae / cnt_lc
     if cnt_conn > 0:
@@ -479,6 +538,20 @@ def main() -> None:
     parser.add_argument("--pair-batch-size", type=int, default=16)
     parser.add_argument("--sed-input-prob", type=float, default=0.0)
     parser.add_argument("--allow-p1-remove", action="store_true", default=False)
+    parser.add_argument(
+        "--wu-bp-strategies",
+        type=str,
+        default="",
+        help="Comma-separated warmup strategies allowed for blueprint_mask (e.g. 'FULL_DOMAIN' to exclude BEZIER).",
+    )
+    parser.add_argument("--enable-sp-blueprint", action="store_true", default=False)
+    parser.add_argument("--sp-bp-top-quantile", type=float, default=0.50)
+    parser.add_argument("--sp-bp-min-reward", type=float, default=0.25)
+    parser.add_argument("--sp-bp-max-volume", type=float, default=0.22)
+    parser.add_argument("--bp-empty-aux-prob", type=float, default=0.0)
+    parser.add_argument("--lambda-bp-empty", type=float, default=0.50)
+    parser.add_argument("--bp-head-lr-mult", type=float, default=1.0)
+    parser.add_argument("--eval-bp-empty", action="store_true", default=False)
     parser.add_argument("--num-workers", type=int, default=-1)
     parser.add_argument("--device", type=str, default="auto")
     parser.add_argument("--seed", type=int, default=42)
@@ -510,12 +583,18 @@ def main() -> None:
         train_games = shuffled_games
         val_games = []
 
+    wu_bp_strats = [s.strip() for s in args.wu_bp_strategies.split(",") if s.strip()] or None
+
     sp_train = SelfPlayDataset(
         sp_paths,
         allowed_game_ids=train_games,
         augment=True,
         include_probes=True,
         zero_growth_remove=not args.allow_p1_remove,
+        enable_selfplay_blueprint=args.enable_sp_blueprint,
+        bp_top_quantile=args.sp_bp_top_quantile,
+        bp_min_reward=args.sp_bp_min_reward,
+        bp_max_volume=args.sp_bp_max_volume,
     )
     sp_val = (
         SelfPlayDataset(
@@ -524,6 +603,10 @@ def main() -> None:
             augment=False,
             include_probes=True,
             zero_growth_remove=not args.allow_p1_remove,
+            enable_selfplay_blueprint=args.enable_sp_blueprint,
+            bp_top_quantile=1.0,
+            bp_min_reward=args.sp_bp_min_reward,
+            bp_max_volume=args.sp_bp_max_volume,
         )
         if val_games
         else None
@@ -535,6 +618,7 @@ def main() -> None:
         preload_to_ram=True,
         split_json=args.split_json,
         split="train" if args.split_json else None,
+        bp_allowed_strategies=wu_bp_strats,
     )
     wu_val_full = (
         TopologyDatasetV31(
@@ -543,6 +627,7 @@ def main() -> None:
             preload_to_ram=True,
             split_json=args.split_json,
             split="val",
+            bp_allowed_strategies=wu_bp_strats,
         )
         if args.split_json
         else None
@@ -581,6 +666,12 @@ def main() -> None:
             print(f"  Counterfactual pairs: train={len(pair_train_ds):,}, val={len(pair_val_ds) if pair_val_ds else 0:,} | lambda_pair={args.lambda_pair} | huber_beta={args.huber_beta}")
         print(f"  Warmup anchor: train={len(wu_train):,}, val_sub={len(wu_val) if wu_val else 0:,}")
         print(f"  Mix={args.selfplay_fraction:.0%}/{1-args.selfplay_fraction:.0%} | lr={args.lr:.2e} | epochs={args.epochs} | lambda_sed={args.lambda_sed} | sed_in_prob={args.sed_input_prob}")
+        if wu_bp_strats or args.enable_sp_blueprint or args.bp_empty_aux_prob > 0.0:
+            print(
+                f"  Blueprint Option-2: wu_bp={wu_bp_strats or 'ALL'} | sp_bp={args.enable_sp_blueprint} "
+                f"(eligible={sp_train.bp_eligible_games_count}, by_bc={sp_train.bp_eligible_by_bc}) | "
+                f"bp0_aux_prob={args.bp_empty_aux_prob} (lambda={args.lambda_bp_empty}) | bp_lr_mult={args.bp_head_lr_mult}"
+            )
         print("=" * 64)
 
     ckpt = torch.load(args.init_checkpoint, map_location="cpu", weights_only=False)
@@ -618,7 +709,22 @@ def main() -> None:
         out_dev = local_rank if device.type == "cuda" else None
         model = DDP(model, device_ids=dev_ids, output_device=out_dev, find_unused_parameters=True)
 
-    optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=args.weight_decay)
+    if float(args.bp_head_lr_mult) != 1.0:
+        bp_params = []
+        base_params = []
+        for pname, p in model.named_parameters():
+            if not p.requires_grad:
+                continue
+            if "blueprint_head." in pname:
+                bp_params.append(p)
+            else:
+                base_params.append(p)
+        param_groups = [{"params": base_params, "lr": args.lr}]
+        if bp_params:
+            param_groups.append({"params": bp_params, "lr": args.lr * float(args.bp_head_lr_mult)})
+        optimizer = torch.optim.AdamW(param_groups, lr=args.lr, weight_decay=args.weight_decay)
+    else:
+        optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=args.weight_decay)
     if args.epochs > 1:
         warmup_sch = LinearLR(optimizer, start_factor=0.2, total_iters=1)
         cos_sch = CosineAnnealingLR(optimizer, T_max=args.epochs - 1, eta_min=args.lr * 0.1)
@@ -712,6 +818,10 @@ def main() -> None:
                 "lambda_pair": args.lambda_pair,
                 "huber_beta": args.huber_beta,
                 "sed_input_prob": args.sed_input_prob,
+                "wu_bp_strategies": wu_bp_strats,
+                "enable_sp_blueprint": args.enable_sp_blueprint,
+                "bp_empty_aux_prob": args.bp_empty_aux_prob,
+                "lambda_bp_empty": args.lambda_bp_empty,
             },
         }
         torch.save(payload, path)
@@ -745,13 +855,18 @@ def main() -> None:
                 huber_beta=args.huber_beta,
                 pair_loader=pair_train_loader,
                 lambda_pair=args.lambda_pair,
+                bp_empty_aux_prob=args.bp_empty_aux_prob,
+                lambda_bp_empty=args.lambda_bp_empty,
             )
             val_sp_m = (
                 _run_epoch(
                     model, val_sp_loader, None, None, device, is_distributed, is_main, use_amp,
-                    args.lambda_policy, args.lambda_value, 0.0, args.lambda_log_c, args.lambda_conn, args.lambda_sed, args.lambda_op,
+                    args.lambda_policy, args.lambda_value,
+                    args.lambda_bp if args.enable_sp_blueprint else 0.0,
+                    args.lambda_log_c, args.lambda_conn, args.lambda_sed, args.lambda_op,
                     0.0, "Val-SP",
                     huber_beta=args.huber_beta,
+                    eval_bp_empty=bool(args.eval_bp_empty and args.enable_sp_blueprint),
                 )
                 if val_sp_loader is not None
                 else None
@@ -762,6 +877,7 @@ def main() -> None:
                     args.lambda_policy, args.lambda_value, args.lambda_bp, args.lambda_log_c, args.lambda_conn, 0.0, 0.0,
                     0.0, "Val-WU",
                     huber_beta=args.huber_beta,
+                    eval_bp_empty=bool(args.eval_bp_empty),
                 )
                 if val_wu_loader is not None
                 else None
@@ -788,13 +904,20 @@ def main() -> None:
                 comb_loss = comb_loss + 0.50 * val_pair_m["pair_loss"]
 
             if is_main:
+                sp_bp_tag = (
+                    f",BP={val_sp_m.get('blueprint_dice',0.0):.3f}"
+                    + (f",BP0={val_sp_m.get('bp0_dice',0.0):.3f}" if "bp0_dice" in val_sp_m else "")
+                    if (val_sp_m and "blueprint_dice" in val_sp_m)
+                    else ""
+                )
                 sp_str = (
-                    f"ValSP={val_sp_m['loss']:.4f}(MAE={val_sp_m['value_mae']:.3f},logC={val_sp_m.get('log_c_mae',0.0):.3f})"
+                    f"ValSP={val_sp_m['loss']:.4f}(MAE={val_sp_m['value_mae']:.3f},logC={val_sp_m.get('log_c_mae',0.0):.3f}{sp_bp_tag})"
                     if val_sp_m
                     else "ValSP=---"
                 )
+                wu_bp0_tag = f",BP0={val_wu_m.get('bp0_dice',0.0):.3f}" if (val_wu_m and "bp0_dice" in val_wu_m) else ""
                 wu_str = (
-                    f"ValWU={val_wu_m['loss']:.4f}(Dice={val_wu_m.get('blueprint_dice',0.0):.3f})"
+                    f"ValWU={val_wu_m['loss']:.4f}(Dice={val_wu_m.get('blueprint_dice',0.0):.3f}{wu_bp0_tag})"
                     if val_wu_m
                     else "ValWU=---"
                 )

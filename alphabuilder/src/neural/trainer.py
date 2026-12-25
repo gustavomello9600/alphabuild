@@ -105,6 +105,7 @@ def blueprint_loss(
     pred_bp: torch.Tensor,
     target_bp: torch.Tensor,
     blueprint_mask: Optional[torch.Tensor] = None,
+    sample_weights: Optional[torch.Tensor] = None,
 ) -> torch.Tensor:
     """
     Auxiliary Blueprint Head loss: 0.5 * BCEWithLogits + 0.5 * SoftDice on unpadded domain.
@@ -130,7 +131,19 @@ def blueprint_loss(
         valid = blueprint_mask.reshape(-1) > 0.5
         if not valid.any():
             return pred_bp.sum() * 0.0
+        if sample_weights is not None:
+            w = sample_weights.float().reshape(-1)[valid].clamp(min=0.0)
+            w_sum = w.sum()
+            if float(w_sum.item()) <= 1e-8:
+                return sample_loss[valid].mean()
+            return (sample_loss[valid] * w).sum() / w_sum
         return sample_loss[valid].mean()
+
+    if sample_weights is not None:
+        w = sample_weights.float().reshape(-1).clamp(min=0.0)
+        w_sum = w.sum()
+        if float(w_sum.item()) > 1e-8:
+            return (sample_loss * w).sum() / w_sum
 
     return sample_loss.mean()
 

@@ -126,12 +126,18 @@ class TopologyDatasetV31(Dataset):
         split_json: Optional[Union[str, Path]] = None,
         split: Optional[str] = None,
         compute_legal_mask: bool = True,
+        bp_allowed_strategies: Optional[Iterable[str]] = None,
     ):
         self.db_path = Path(db_path)
         self.augment = augment
         self.phase_filter = phase_filter
         self.preload_to_ram = preload_to_ram
         self.compute_legal_mask = compute_legal_mask
+        self.bp_allowed_strategies: Optional[set] = (
+            {str(s).strip().upper() for s in bp_allowed_strategies if str(s).strip()}
+            if bp_allowed_strategies is not None
+            else None
+        )
 
         self.allowed_episode_ids: Optional[set] = None
         if episode_ids is not None:
@@ -177,12 +183,15 @@ class TopologyDatasetV31(Dataset):
         ep_cols = {row[1] for row in cursor.fetchall()}
         has_vconst = "v_constructed_blob" in ep_cols
         has_final_conn = "final_is_connected" in ep_cols
+        has_strategy = "strategy" in ep_cols
 
         select_cols = ["episode_id", "bc_masks_blob", "forces_blob", "resolution"]
         if has_vconst:
             select_cols.append("v_constructed_blob")
         if has_final_conn:
             select_cols.append("final_is_connected")
+        if has_strategy:
+            select_cols.append("strategy")
 
         cursor.execute(f"SELECT {', '.join(select_cols)} FROM episodes")
         episode_rows = cursor.fetchall()
@@ -217,7 +226,14 @@ class TopologyDatasetV31(Dataset):
             final_is_conn = True
             if has_final_conn:
                 fc = row[col_idx]
+                col_idx += 1
                 final_is_conn = bool(fc) if fc is not None else False
+
+            ep_strategy = None
+            if has_strategy:
+                st_raw = row[col_idx]
+                col_idx += 1
+                ep_strategy = str(st_raw).strip().upper() if st_raw is not None else None
 
             ep_id_to_idx[ep_id] = len(self._ep_idx_to_id)
             self._ep_idx_to_id.append(ep_id)
@@ -227,6 +243,7 @@ class TopologyDatasetV31(Dataset):
                 "resolution": resolution,
                 "v_constructed": v_const,
                 "final_is_connected": final_is_conn,
+                "strategy": ep_strategy,
             }
 
         cursor.execute("PRAGMA table_info(records)")
@@ -434,7 +451,11 @@ class TopologyDatasetV31(Dataset):
         policy = np.stack([policy_add, policy_remove], axis=0).astype(np.float32)
 
         v_const = ep_info["v_constructed"]
-        if v_const is not None:
+        strat_ok = (
+            self.bp_allowed_strategies is None
+            or (ep_info.get("strategy") in self.bp_allowed_strategies)
+        )
+        if v_const is not None and strat_ok:
             blueprint = v_const.astype(np.float32)[None]
             bp_valid = bool(ep_info["final_is_connected"] and blueprint.sum() > 0)
         else:

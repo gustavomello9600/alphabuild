@@ -277,6 +277,8 @@ def compute_blueprint_growth_fields(
     prob_thresh: float = 0.30,
     min_vol: float = 0.04,
     max_vol: float = 0.32,
+    adaptive_lean: bool = True,
+    target_max_vol: float = 0.22,
 ) -> Tuple[bool, Optional[Any], Optional[Any], Dict[str, Any]]:
     """
     Validate a step-0 neural `Blueprint` probability field (ZERO FEM, pure BFS) and
@@ -284,6 +286,11 @@ def compute_blueprint_growth_fields(
     - `bp_target`: float32 probability map restricted to the connected main island
     - `bp_core_void`: bool mask of enclosed low-probability interior voxels sitting
       between separated vertical chords (prevents Phase 1 from collapsing into a solid core)
+
+    When `adaptive_lean=True`, sweeps descending probability thresholds from strict (`0.60`)
+    to loose (`prob_thresh - 0.08`) and picks the leanest connected skeleton under
+    `target_max_vol` (falling back to `max_vol`), preventing soft probability halos from
+    inflating volume on cured neural blueprints.
     """
     import numpy as np
     from .reward import analyze_structure_islands
@@ -292,22 +299,32 @@ def compute_blueprint_growth_fields(
     if domain_mask is not None:
         bp = bp * (np.asarray(domain_mask) > 0.5).astype(np.float32)
 
-    # Try primary threshold first, then a slightly looser threshold if barely thin
+    if adaptive_lean:
+        raw_thrs = [0.60, 0.50, 0.42, float(prob_thresh), max(0.20, float(prob_thresh) - 0.08)]
+        thrs = sorted({round(t, 4) for t in raw_thrs if t > 0.0}, reverse=True)
+        vol_caps = (min(float(target_max_vol), float(max_vol)), float(max_vol))
+    else:
+        thrs = [float(prob_thresh), max(0.20, float(prob_thresh) - 0.08)]
+        vol_caps = (float(max_vol),)
+
     chosen_mask = None
     chosen_isl = None
     chosen_thresh = float(prob_thresh)
-    for thr in (float(prob_thresh), max(0.20, float(prob_thresh) - 0.08)):
-        m = bp >= thr
-        vol = float(m.mean())
-        if vol < float(min_vol) or vol > float(max_vol):
-            continue
-        isl = analyze_structure_islands(
-            m.astype(np.float32), load_config, bc_masks=bc_masks, forces=forces
-        )
-        if isl["is_connected"]:
-            chosen_mask = m
-            chosen_isl = isl
-            chosen_thresh = thr
+    for v_cap in vol_caps:
+        for thr in thrs:
+            m = bp >= thr
+            vol = float(m.mean())
+            if vol < float(min_vol) or vol > v_cap:
+                continue
+            isl = analyze_structure_islands(
+                m.astype(np.float32), load_config, bc_masks=bc_masks, forces=forces
+            )
+            if isl["is_connected"]:
+                chosen_mask = m
+                chosen_isl = isl
+                chosen_thresh = thr
+                break
+        if chosen_mask is not None:
             break
 
     if chosen_mask is None or chosen_isl is None:
@@ -329,12 +346,13 @@ def compute_blueprint_growth_fields(
     # Identify enclosed hollow core between top and bottom chords of `main_mask`
     nx, ny, nz = main_mask.shape
     bp_core_void = np.zeros((nx, ny, nz), dtype=bool)
+    core_prob_cap = min(0.25, 0.55 * float(chosen_thresh))
     for ix in range(nx):
         for iz in range(nz):
             ys = np.where(main_mask[ix, :, iz])[0]
             if ys.size >= 2 and int(ys[-1] - ys[0]) >= 3:
                 y_lo, y_hi = int(ys[0]) + 1, int(ys[-1])
-                inner_void = (~main_mask[ix, y_lo:y_hi, iz]) & (bp[ix, y_lo:y_hi, iz] < 0.15)
+                inner_void = (~main_mask[ix, y_lo:y_hi, iz]) & (bp[ix, y_lo:y_hi, iz] < core_prob_cap)
                 bp_core_void[ix, y_lo:y_hi, iz] = inner_void
 
     if domain_mask is not None:

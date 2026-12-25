@@ -79,6 +79,10 @@ class SelfPlayDataset(Dataset):
         compute_legal_mask: bool = True,
         load_mult_prob: float = 0.05,
         zero_growth_remove: bool = True,
+        enable_selfplay_blueprint: bool = False,
+        bp_top_quantile: float = 0.50,
+        bp_min_reward: float = 0.25,
+        bp_max_volume: float = 0.22,
     ):
         self.db_paths = [Path(p) for p in db_paths]
         self.allowed_game_ids = {str(g) for g in allowed_game_ids} if allowed_game_ids is not None else None
@@ -89,6 +93,12 @@ class SelfPlayDataset(Dataset):
         self.compute_legal_mask = bool(compute_legal_mask)
         self.load_mult_prob = float(load_mult_prob)
         self.zero_growth_remove = bool(zero_growth_remove)
+        self.enable_selfplay_blueprint = bool(enable_selfplay_blueprint)
+        self.bp_top_quantile = float(min(max(bp_top_quantile, 0.05), 1.0))
+        self.bp_min_reward = float(bp_min_reward)
+        self.bp_max_volume = float(bp_max_volume)
+        self.bp_eligible_games_count: int = 0
+        self.bp_eligible_by_bc: Dict[str, int] = {}
 
         self.games: Dict[str, dict] = {}
         self._game_idx_to_id: List[str] = []
@@ -119,6 +129,8 @@ class SelfPlayDataset(Dataset):
         probe_list: List[int] = []
 
         gid_to_idx: Dict[str, int] = {}
+        # Candidate best connected state per game for optional KataGo-style self-play Blueprint supervision
+        bp_candidates: Dict[str, Tuple[float, bytes, str, Tuple[int, int, int]]] = {}
 
         for db_path in self.db_paths:
             if not db_path.exists():
@@ -128,14 +140,15 @@ class SelfPlayDataset(Dataset):
                 cur = conn.cursor()
                 g_cols = {r[1] for r in cur.execute("PRAGMA table_info(games)").fetchall()}
                 dm_expr = "domain_mask_blob" if "domain_mask_blob" in g_cols else "NULL AS domain_mask_blob"
+                bc_type_expr = "bc_type" if "bc_type" in g_cols else "'UNKNOWN' AS bc_type"
                 cur.execute(
                     f"""
-                    SELECT game_id, bc_masks_blob, forces_blob, resolution, final_score, {dm_expr}
+                    SELECT game_id, bc_masks_blob, forces_blob, resolution, final_score, {dm_expr}, {bc_type_expr}
                     FROM games
                     """
                 )
                 game_meta: Dict[str, Optional[float]] = {}
-                for gid, bc_blob, f_blob, res_json, fin_score, dm_blob in cur.fetchall():
+                for gid, bc_blob, f_blob, res_json, fin_score, dm_blob, bc_type_raw in cur.fetchall():
                     gkey = str(gid)
                     if self.allowed_game_ids is not None and gkey not in self.allowed_game_ids:
                         continue
@@ -161,6 +174,8 @@ class SelfPlayDataset(Dataset):
                             "forces": forces,
                             "resolution": resolution,
                             "domain_mask": dm_arr,
+                            "bc_type": str(bc_type_raw or "UNKNOWN"),
+                            "blueprint": None,
                         }
 
                 if not game_meta:
@@ -188,6 +203,33 @@ class SelfPlayDataset(Dataset):
                     fin_score = game_meta[gkey]
                     reached_phase2 = any(r[2] == "REFINEMENT" for r in rows)
                     n_rows = len(rows)
+
+                    if self.enable_selfplay_blueprint and reached_phase2:
+                        best_bp_r = -1e9
+                        best_bp_blob = None
+                        for r in rows:
+                            _gid, _st, ph_s, d_b, _va, _vr, is_c, _cf, _vt, fr, finr, _sb = r
+                            if not bool(is_c) or not d_b:
+                                continue
+                            sc = None
+                            if fr is not None and np.isfinite(fr):
+                                sc = float(fr)
+                            elif finr is not None and np.isfinite(finr):
+                                sc = float(finr)
+                            elif fin_score is not None and np.isfinite(fin_score):
+                                sc = float(fin_score)
+                            if sc is not None and sc >= best_bp_r:
+                                best_bp_r = sc
+                                best_bp_blob = d_b
+                        if best_bp_blob is not None and best_bp_r >= self.bp_min_reward:
+                            prev = bp_candidates.get(gkey)
+                            if prev is None or best_bp_r > prev[0]:
+                                bp_candidates[gkey] = (
+                                    best_bp_r,
+                                    best_bp_blob,
+                                    self.games[gkey]["bc_type"],
+                                    self.games[gkey]["resolution"],
+                                )
 
                     for i, row in enumerate(rows):
                         _, _step, phase_str, d_blob, va_blob, vr_blob, is_conn, comp_fem, val_tgt, fem_r, fin_r, sed_blob = row
@@ -289,6 +331,22 @@ class SelfPlayDataset(Dataset):
             finally:
                 conn.close()
 
+        if self.enable_selfplay_blueprint and bp_candidates:
+            by_group: Dict[Tuple[str, Tuple[int, int, int]], List[Tuple[float, str, bytes]]] = {}
+            for gkey, (sc, blob, bc_t, res) in bp_candidates.items():
+                by_group.setdefault((bc_t, res), []).append((sc, gkey, blob))
+            for (bc_t, _res), items in by_group.items():
+                items.sort(key=lambda x: x[0], reverse=True)
+                keep_n = max(1, int(math.ceil(len(items) * self.bp_top_quantile)))
+                for sc, gkey, blob in items[:keep_n]:
+                    arr = deserialize_array(blob)
+                    mask_u8 = (arr > 0.5).astype(np.uint8)
+                    vol = float(mask_u8.mean())
+                    if 0.01 <= vol <= self.bp_max_volume:
+                        self.games[gkey]["blueprint"] = mask_u8
+                        self.bp_eligible_games_count += 1
+                        self.bp_eligible_by_bc[bc_t] = self.bp_eligible_by_bc.get(bc_t, 0) + 1
+
         self._blob_buf = bytes(buf)
         self._offsets = np.asarray(offsets_list, dtype=np.int64) if offsets_list else np.zeros((0, 8), dtype=np.int64)
         self._game_indices = np.asarray(game_indices_list, dtype=np.int32)
@@ -313,6 +371,8 @@ class SelfPlayDataset(Dataset):
             total += g["bc_masks"].nbytes + g["forces"].nbytes
             if g["domain_mask"] is not None:
                 total += g["domain_mask"].nbytes
+            if g.get("blueprint") is not None:
+                total += g["blueprint"].nbytes
         for arr in (self._offsets, self._game_indices, self._phases, self._values, self._compliances):
             total += arr.nbytes
         return total / (1024.0 * 1024.0)
@@ -352,7 +412,13 @@ class SelfPlayDataset(Dataset):
         forces = ginfo["forces"].astype(np.float32)
         state = np.concatenate([density[None], bc_masks, forces], axis=0).astype(np.float32)
         policy = np.stack([policy_add, policy_remove], axis=0).astype(np.float32)
-        blueprint = np.zeros((1, *resolution), dtype=np.float32)
+        bp_arr = ginfo.get("blueprint")
+        if self.enable_selfplay_blueprint and bp_arr is not None and (not bool(self._is_probe[idx])):
+            blueprint = bp_arr.astype(np.float32)[None]
+            bp_valid = bool(blueprint.sum() > 0.0)
+        else:
+            blueprint = np.zeros((1, *resolution), dtype=np.float32)
+            bp_valid = False
 
         value = float(self._values[idx])
         phase = "GROWTH" if int(self._phases[idx]) == 0 else "REFINEMENT"
@@ -376,6 +442,8 @@ class SelfPlayDataset(Dataset):
                 if new_val != value:
                     state, policy, value = new_state, new_pol, new_val
                     pol_ok = True
+                    # Original 1x blueprint no longer describes optimal 3x design
+                    bp_valid = False
                     if comp_valid:
                         log_compliance += _LOG10_9
                     if sed_valid:
@@ -386,12 +454,18 @@ class SelfPlayDataset(Dataset):
             if np.random.random() < 0.5:
                 state, policy, domain_mask = flip_x(state, policy, domain_mask)
                 sed_target = _flip_spatial_only(sed_target, 1)
+                if bp_valid:
+                    blueprint = _flip_spatial_only(blueprint, 1)
             if np.random.random() < 0.5:
                 state, policy, domain_mask = flip_y(state, policy, domain_mask)
                 sed_target = _flip_spatial_only(sed_target, 2)
+                if bp_valid:
+                    blueprint = _flip_spatial_only(blueprint, 2)
             if np.random.random() < 0.5:
                 state, policy, domain_mask = flip_z(state, policy, domain_mask)
                 sed_target = _flip_spatial_only(sed_target, 3)
+                if bp_valid:
+                    blueprint = _flip_spatial_only(blueprint, 3)
 
         if self.compute_legal_mask and state.shape[0] >= 7:
             valid_add, valid_remove = get_legal_moves(
@@ -435,7 +509,7 @@ class SelfPlayDataset(Dataset):
             "policy_mask": torch.tensor(policy_mask, dtype=torch.float32),
             "value": torch.tensor([value], dtype=torch.float32),
             "blueprint": torch.from_numpy(np.ascontiguousarray(blueprint)).float(),
-            "blueprint_mask": torch.tensor(0.0, dtype=torch.float32),
+            "blueprint_mask": torch.tensor(1.0 if bp_valid else 0.0, dtype=torch.float32),
             "log_compliance": torch.tensor([log_compliance], dtype=torch.float32),
             "compliance_mask": torch.tensor(1.0 if comp_valid else 0.0, dtype=torch.float32),
             "conn_target": torch.tensor([conn_target], dtype=torch.float32),
@@ -814,6 +888,22 @@ class CounterfactualPairDataset(Dataset):
                             sib_list.append(is_sib)
             finally:
                 conn.close()
+
+        if self.enable_selfplay_blueprint and bp_candidates:
+            by_group: Dict[Tuple[str, Tuple[int, int, int]], List[Tuple[float, str, bytes]]] = {}
+            for gkey, (sc, blob, bc_t, res) in bp_candidates.items():
+                by_group.setdefault((bc_t, res), []).append((sc, gkey, blob))
+            for (bc_t, _res), items in by_group.items():
+                items.sort(key=lambda x: x[0], reverse=True)
+                keep_n = max(1, int(math.ceil(len(items) * self.bp_top_quantile)))
+                for sc, gkey, blob in items[:keep_n]:
+                    arr = deserialize_array(blob)
+                    mask_u8 = (arr > 0.5).astype(np.uint8)
+                    vol = float(mask_u8.mean())
+                    if 0.01 <= vol <= self.bp_max_volume:
+                        self.games[gkey]["blueprint"] = mask_u8
+                        self.bp_eligible_games_count += 1
+                        self.bp_eligible_by_bc[bc_t] = self.bp_eligible_by_bc.get(bc_t, 0) + 1
 
         self._blob_buf = bytes(buf)
         self._offsets = np.asarray(offsets_list, dtype=np.int64) if offsets_list else np.zeros((0, 4), dtype=np.int64)
