@@ -242,7 +242,13 @@ def main() -> None:
     parser.add_argument("--v50-train-only", action="store_true", default=False, help="Enable Stage 6 v5.0 Option A: training-only BESO-filtered tournament, clean posterior replacement, high-res Huber, and pairwise delta-value loss (inference remains 100% unchanged v4.5)")
     parser.add_argument("--v50-train-tournament", action="store_true", default=False, help=argparse.SUPPRESS)
     parser.add_argument("--v51-bp-p1-guide", action="store_true", default=False, help="Enable training-only Phase-1 Blueprint growth reference (never used in inference)")
-    parser.add_argument("--v51-bp-source", type=str, default="neural", choices=["neural", "beso_fast"], help="Blueprint source for --v51-bp-p1-guide (training-only)")
+    parser.add_argument(
+        "--v51-bp-source",
+        type=str,
+        default="neural",
+        choices=["neural", "beso_fast", "physics", "neural_or_physics"],
+        help="Blueprint source for --v51-bp-p1-guide (training-only)",
+    )
     parser.add_argument("--huber-beta", type=float, default=None, help="Override Huber beta in train_selfplay_step.py")
     parser.add_argument("--lambda-pair", type=float, default=None, help="Override counterfactual pairwise loss weight in train_selfplay_step.py")
     parser.add_argument("--eval-p2-steps", type=int, default=None, help="Override Phase-2 step budget for extended/OOD evaluations")

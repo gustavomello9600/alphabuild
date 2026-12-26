@@ -50,11 +50,13 @@ from ..mcts.legal_moves import (
 )
 from ..mcts.node import MCTSNode, STOP_ACTION, flatten_tree_action, is_stop_action
 from .p2_control import (
+    build_euler_bernoulli_blueprint,
     build_scaled_p2_schedule,
     compute_beso_filtered_sed,
     compute_blueprint_growth_fields,
     compute_blueprint_p1_potential,
     is_trust_region_accepted,
+    measure_blueprint_truss_quality,
     select_sed_probe_mode,
     select_v44_pure_probe_mode,
     select_v45_pure_probe_mode,
@@ -178,7 +180,7 @@ class EpisodeConfig:
     use_v45_mcts: bool = False
     v50_train_tournament: bool = False  # Training-only BESO-filtered counterfactual tournament (never used in eval)
     v51_bp_p1_guide: bool = False       # Training-only Phase-1 Blueprint growth reference (never used in eval)
-    v51_bp_source: str = "neural"       # "neural" | "beso_fast" (training-only oracle blueprint)
+    v51_bp_source: str = "neural"       # "neural" | "beso_fast" | "physics" | "neural_or_physics" (training-only)
     v51_bp_policy_beta: float = 3.00
     v51_bp_core_penalty: float = 4.00
     p2_v42_batch_schedule: Tuple[int, ...] = (48, 32, 16, 8, 4)
@@ -782,10 +784,14 @@ def _run_episode_loop(
     bp_p1_target: Optional[np.ndarray] = None
     bp_p1_core_void: Optional[np.ndarray] = None
     bp_p1_bias_base: Optional[np.ndarray] = None
+    bp_p1_source_used = "none"
     bp_p1_stats: Dict[str, Any] = {"bp_valid": False, "bp_vol": 0.0, "bp_core_voxels": 0}
     if config.v51_bp_p1_guide and state.phase == Phase.GROWTH:
         bp_prob0: Optional[np.ndarray] = None
-        if str(config.v51_bp_source) == "beso_fast":
+        src_mode = str(config.v51_bp_source)
+        bc_t_bp = (state.bc_masks[0], state.bc_masks[1], state.bc_masks[2])
+        f_t_bp = (state.forces[0], state.forces[1], state.forces[2])
+        if src_mode == "beso_fast":
             try:
                 from ..benchmarks.beso3d import run_beso3d
 
@@ -812,38 +818,82 @@ def _run_episode_loop(
                 snap = beso_bp.pareto_best if (beso_bp.pareto_best is not None and beso_bp.pareto_best.is_connected) else beso_bp.iso_v
                 if snap is not None and snap.density is not None:
                     bp_prob0 = (np.asarray(snap.density) > 0.5).astype(np.float32)
+                    bp_p1_source_used = "beso_fast"
             except Exception:
                 bp_prob0 = None
+        elif src_mode == "physics":
+            try:
+                bp_prob0 = build_euler_bernoulli_blueprint(
+                    bc_t_bp, f_t_bp, load_config, domain_mask=state.domain_mask
+                )
+                if bp_prob0 is not None:
+                    bp_p1_source_used = "physics"
+            except Exception:
+                bp_prob0 = None
+        elif src_mode == "neural_or_physics":
+            # Option 2 Path A self-fading bootstrap: use cured neural blueprint_head once it
+            # predicts a hollow wide-chord truss; otherwise ignite Phase 1 with 100% BESO-free
+            # Euler-Bernoulli outer-fiber mechanics (~100 ms, ZERO BESO, ZERO FEM).
+            used_neural = False
+            if hasattr(model, "predict_with_blueprint"):
+                st0_bp = build_state_tensor(state.density, bc_t_bp, f_t_bp)
+                try:
+                    _, _, _, bp_nn = model.predict_with_blueprint(st0_bp, domain_mask=state.domain_mask)
+                    v_nn, tgt_nn, core_nn, st_nn = compute_blueprint_growth_fields(
+                        bp_nn, bc_t_bp, f_t_bp, load_config, domain_mask=state.domain_mask, adaptive_lean=True
+                    )
+                    if v_nn and tgt_nn is not None and core_nn is not None:
+                        hol_nn, iy_nn = measure_blueprint_truss_quality(tgt_nn > 0.0)
+                        if hol_nn >= 0.22 and iy_nn >= 0.26 and int(st_nn.get("bp_core_voxels", 0)) >= 400:
+                            bp_p1_valid = True
+                            bp_p1_target = tgt_nn
+                            bp_p1_core_void = core_nn
+                            bp_p1_stats = st_nn
+                            bp_p1_source_used = "neural"
+                            used_neural = True
+                except Exception:
+                    used_neural = False
+            if not used_neural:
+                try:
+                    bp_prob0 = build_euler_bernoulli_blueprint(
+                        bc_t_bp, f_t_bp, load_config, domain_mask=state.domain_mask
+                    )
+                    if bp_prob0 is not None:
+                        bp_p1_source_used = "physics"
+                except Exception:
+                    bp_prob0 = None
         elif hasattr(model, "predict_with_blueprint"):
-            st0_bp = build_state_tensor(
-                state.density,
-                (state.bc_masks[0], state.bc_masks[1], state.bc_masks[2]),
-                (state.forces[0], state.forces[1], state.forces[2]),
-            )
+            st0_bp = build_state_tensor(state.density, bc_t_bp, f_t_bp)
             try:
                 _, _, _, bp_prob0 = model.predict_with_blueprint(st0_bp, domain_mask=state.domain_mask)
+                if bp_prob0 is not None:
+                    bp_p1_source_used = "neural"
             except Exception:
                 bp_prob0 = None
 
-        if bp_prob0 is not None:
+        if (not bp_p1_valid) and bp_prob0 is not None:
             try:
                 bp_p1_valid, bp_p1_target, bp_p1_core_void, bp_p1_stats = compute_blueprint_growth_fields(
                     bp_prob0,
-                    bc_masks=(state.bc_masks[0], state.bc_masks[1], state.bc_masks[2]),
-                    forces=(state.forces[0], state.forces[1], state.forces[2]),
+                    bc_masks=bc_t_bp,
+                    forces=f_t_bp,
                     load_config=load_config,
                     domain_mask=state.domain_mask,
+                    adaptive_lean=True,
                 )
-                if bp_p1_valid and bp_p1_target is not None and bp_p1_core_void is not None:
-                    bp_p1_bias_base = (
-                        float(config.v51_bp_policy_beta) * np.log(np.clip(bp_p1_target, 0.01, 1.0))
-                        - float(config.v51_bp_core_penalty) * bp_p1_core_void.astype(np.float32)
-                    ).astype(np.float32)
             except Exception:
                 bp_p1_valid = False
                 bp_p1_target = None
                 bp_p1_core_void = None
-                bp_p1_bias_base = None
+                bp_p1_source_used = "none"
+
+        if bp_p1_valid and bp_p1_target is not None and bp_p1_core_void is not None:
+            bp_p1_bias_base = (
+                float(config.v51_bp_policy_beta) * np.log(np.clip(bp_p1_target, 0.01, 1.0))
+                - float(config.v51_bp_core_penalty) * bp_p1_core_void.astype(np.float32)
+            ).astype(np.float32)
+        else:
+            bp_p1_source_used = "none"
 
     def _shape_value(net_val: float, density_grid: np.ndarray, masks, force_vecs) -> float:
         is_p1 = state.phase == Phase.GROWTH
@@ -2244,6 +2294,7 @@ def _run_episode_loop(
         "rollbacks_to_best": rollbacks_to_best,
         "restored_best_final": restored_best_final,
         "bp_p1_valid": bool(bp_p1_valid),
+        "bp_p1_source_used": str(bp_p1_source_used),
         "bp_p1_vol": float(bp_p1_stats.get("bp_vol", 0.0)),
         "bp_p1_core_voxels": int(bp_p1_stats.get("bp_core_voxels", 0)),
         "elapsed_sec": round(total_time, 2),
