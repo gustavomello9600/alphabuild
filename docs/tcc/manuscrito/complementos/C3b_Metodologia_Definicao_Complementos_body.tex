@@ -1,0 +1,208 @@
+% Complemento C3b: Materiais estendidos originalmente redigidos para o Capítulo 3, Seção 3.2 (Definição)
+% Preserva integralmente as derivações didáticas estendidas das Hipóteses 1 e 2, o detalhamento dos
+% solucionadores MEF, as especificações estendidas da PhysUViT3D e de sua perda multi-tarefa, os quatro
+% controles de Fase 2, o esqueleto de Euler-Bernoulli, as tabelas auxiliares e as figuras ilustrativas retiradas do corpo.
+
+\section{Formulações estendidas das Hipóteses~1 e 2: operador de Green, 3D~RoPE e paisagens de perda}
+\label{sec:comp_c3b_hipoteses}
+
+Em complemento à Seção~\ref{subsec:formalizacao_hipoteses}, detalham-se aqui as justificativas físicas e geométricas por trás das duas hipóteses centrais de pesquisa.
+
+\subsection{Acoplamento elíptico global versus localidade convolucional (Hipótese~1)}
+
+Na elasticidade linear tridimensional \cite{zienkiewicz2013finite,bendsoe2003topology}, embora a matriz de rigidez global $\mathbf{K}(\boldsymbol{\rho})$ seja estritamente esparsa e local (cada grau de liberdade acopla-se apenas aos nós adjacentes que compartilham um elemento finito), a inversa $\mathbf{G}(\boldsymbol{\rho}) = \mathbf{K}(\boldsymbol{\rho})^{-1}$ é o análogo discreto do operador de Green da equação diferencial parcial elíptica $-\nabla \cdot \boldsymbol{\sigma} = \mathbf{b}$ e apresenta suporte denso sobre toda a componente estrutural conectada. Consequentemente, uma perturbação pontual na extremidade livre de uma viga em balanço ($x = 63$) modifica instantaneamente o diagrama de momento fletor, as tensões normais nos banzos e a sensibilidade elementar $\partial C / \partial \rho_e = -p(1 - \varepsilon)E_0 \rho_e^{p-1}\mathbf{u}_e^\top \mathbf{K}_0 \mathbf{u}_e$ junto ao engaste ($x = 0$); do mesmo modo, a inserção de uma abertura proibida (\textit{keep-out}) no centro do vão redireciona globalmente o fluxo de tensões principais por toda a estrutura.
+
+Quando uma rede neural puramente convolucional possui campo receptivo efetivo $R_{\text{eff}} < \operatorname{diam}(\Omega)$, como observado na auditoria da \texttt{SimpleBackbone v3.1} ($40 < 63$~voxels), configura-se uma obstrução matemática exata: a informação de contorno na ponta carregada não alcança sequer a vizinhança do engaste. Mesmo quando se empilham dilatações rígidas para forçar $R_{\text{eff}} > \operatorname{diam}(\Omega)$ ou quando se adotam janelas deslocadas locais como no \textit{Swin Transformer} \cite{liu2021swin,hatamizadeh2022swin}, o acoplamento de longo alcance permanece indireto, exigindo múltiplos saltos sequenciais ao longo dos quais o peso efetivo dos extremos decai e a topologia fixa da grade introduz desperdício por \textit{zero-padding} em domínios anisótropos.
+
+Em contraste, a autoatenção global mascarada enriquecida por 3D~RoPE \cite{vaswani2017attention,su2024roformer} conecta todos os pares de \textit{tokens} em $\Omega_{\text{val}} \times \Omega_{\text{val}}$ em profundidade $O(1)$ e faz o núcleo de interação depender apenas do vetor deslocamento relativo $\Delta\mathbf{p}_{ij} = \mathbf{p}_j - \mathbf{p}_i = (\Delta x, \Delta y, \Delta z)$ entre apoios, barras e cargas, garantindo equivariância translacional e generalização multi-resolução \cite{wang2025cvit,zhao2026variable}. A Figura~\ref{fig:comp_c3b_first_principles} sintetiza visualmente essa derivação de primeiros princípios e o posicionamento da \texttt{PhysUViT3D} na fronteira de compromisso entre expressividade física e vazão de busca MCTS.
+
+\begin{figure}[htb]
+  \centering
+  \caption{Derivação por primeiros princípios da arquitetura \texttt{PhysUViT3D} frente à \texttt{SimpleBackbone} e à \texttt{Swin-UNETR}: acoplamento elíptico global pela função de Green, eliminação do \textit{zero-padding} em $Z$ e fronteira de Pareto na busca MCTS}
+  \label{fig:comp_c3b_first_principles}
+  \includegraphics[width=\textwidth]{figuras/arch_02_first_principles_vs_swin.png}
+  \legend{Fonte: Elaborado pelo autor (2026).}
+\end{figure}
+
+\subsection{Sobreparametrização, espectro da Hessiana e busca deliberativa (Hipótese~2)}
+
+Na otimização topológica clássica baseada em gradientes ou sensibilidades filtradas com raio $r_{\min}$ \cite{bendsoe2003topology,huang2007convergent,huang2010evolutionary}, a trajetória percorre diretamente $\mathbb{R}^{N_e}$ sob atualizações locais de primeira ordem. Uma vez formada uma bacia estável (como uma viga esbelta de alma cheia), qualquer transição topológica rumo a uma treliça vazada que exija atravessar estados intermediários menos rígidos é barrada pela descida monótona local.
+
+Ao reparametrizar política e valor em $\theta \in \mathbb{R}^P$ com razão de sobreparametrização $P/N_e = 4\,916\,718 / 16\,384 \approx 300$, o caráter de qualquer ponto crítico $\theta^*$ ($\nabla_\theta \mathcal{L}(\theta^*) = \mathbf{0}$) passa a ser governado pelo espectro de autovalores $\{\lambda_1, \ldots, \lambda_P\}$ da matriz Hessiana $\mathbf{H}(\theta^*) = \nabla_\theta^2 \mathcal{L}(\theta^*)$. Um mínimo local estrito demanda índice de Morse nulo ($\lambda_k > 0$ para todo $k$), enquanto a presença de um único autovalor negativo caracteriza um ponto de sela (\textit{saddle point}) com direção explícita de escape. \citeonline{dauphin2014identifying} evidenciaram que, em alta dimensão, a probabilidade de todos os autovalores serem positivos em pontos críticos de erro elevado decai exponencialmente com $P$; \citeonline{choromanska2015loss} mapearam a paisagem de perda via modelos de vidros de spin (\textit{spin-glass}), observando a concentração dos mínimos em bandas próximas ao ótimo global; \citeonline{kawaguchi2016deep} estabeleceu condições sob as quais redes profundas não admitem mínimos locais ruins; \citeonline{li2018visualizing} visualizaram o efeito suavizador das conexões residuais \cite{he2016deep}; e \citeonline{hoyer2019robust} comprovaram experimentalmente na otimização estrutural que otimizar pesos neurais $\theta$ atinge consistentemente menor conformidade do que atualizar diretamente densidades $\boldsymbol{\rho}$. Acoplado ao MCTS \cite{silver2017mastering,silver2018general}, que explora sequências multi-passo diretamente em $\{0,1\}^{N_e}$ e projeta as descobertas de volta em $\theta$, o sistema dispõe de mecanismos complementares para escapar de mínimos locais rasos.
+
+\section{Detalhamento complementar do MDP, dos solucionadores MEF e da fronteira de Pareto v3.3}
+\label{sec:comp_c3b_mdp_mef}
+
+Em complemento às Seções~\ref{subsec:formulacao_mdp} e \ref{subsec:fisica_mef_recompensa}, registram-se aqui o detalhamento da segurança topológica e dos dois motores de elementos finitos.
+
+\subsection{Segurança de articulação topológica e analogia estrutural do MDP}
+
+No MDP construtivo \cite{sutton2018reinforcement}, antes de efetivar qualquer lote de remoção sobre uma peça já conectada na Fase~2, o filtro \texttt{filter\_disconnect\_safe\_batch} executa uma busca em largura 6-conectada (BFS) \cite{behzadi2023taming}: testa-se primeiro o lote inteiro em passagem única; se a remoção conjunta seccionar o caminho apoio--carga, o algoritmo executa um recuo incremental seguro aplicando eventuais adições primeiro e validando cada remoção individualmente, bloqueando desconexões antes da chamada MEF. Na Fase~1, o campo geodésico $\bar{d}_{\text{prog}}(s)$ do potencial PBRS \cite{muller2025improving} é pré-computado uma única vez por episódio via BFS 6-conectada estritamente em $\Omega_{\text{val}}$, contornando automaticamente aberturas \textit{keep-out} sem dupla contagem na mudança de fase.
+
+\subsection{Comparativo técnico e paridade entre \texttt{DOLFINx} e \texttt{fast\_amg}}
+
+A infraestrutura numérica combina dois motores sob a mesma discretização Hex8 ($Q_1$/\texttt{CG1} para deslocamentos, \texttt{DG0} para densidade, $E_0=100{,}0$, $\nu=0{,}25$, $p=3{,}0$, $\varepsilon=10^{-6}$, escala de força $1{,}125$ gerando $F_y = -36{,}0$):
+\begin{itemize}[leftmargin=1.5em, itemsep=3pt]
+  \item \textbf{\texttt{FEniCSx/DOLFINx} (versões \texttt{0.10.0} e \texttt{0.11.0.post0}):} utilizado na geração da base supervisionada de \textit{warmup} e nas auditorias de referência \cite{baratta2023dolfinx,scroggs2022construction,jia2024fenitop}. Resolve o sistema linear por Gradientes Conjugados (CG) precondicionados por Multigrid Algébrico (GAMG), suprido com o espaço quase-nulo (\textit{NearNullSpace}) dos $6$~modos de corpo rígido 3D, remoção explícita do modo nulo de translação em $Z$ para apoios \texttt{RAIL\_XY} e contingência em GMRES.
+  \item \textbf{\texttt{fast\_amg} (\texttt{StructuredHex8FEM}, em \texttt{fast\_fem.py}):} pré-computa a conectividade estática em formato esparso por blocos \texttt{BSR} ($3 \times 3$), executa montagem global vetorizada em $8$~\textit{slots} (princípio \texttt{OptV2} de \citeonline{cuvelier2016efficient}) e resolve via \textit{Smoothed Aggregation AMG} da biblioteca \texttt{PyAMG} \cite{bell2022pyamg} (modos rígidos ortonormalizados nas condições de contorno, suavizadores Gauss-Seidel por blocos, solucionador direto \texttt{splu} no nível grosso e aceleração CG). O campo completo $\mathrm{SED}_e$ é obtido por contração tensorial vetorizada em menos de $2\,\text{ms}$.
+\end{itemize}
+A Tabela~\ref{tab:comp_c3b_paridade_solvers} documenta os valores exatos verificados sobre malhas idênticas, complementando a paridade multi-arquitetura ($< 0{,}0001\%$ entre \texttt{x86\_64} e \texttt{aarch64}) aferida no Piloto~\texttt{v3.3}.
+
+\begin{table}[htb]
+  \centering
+  \caption{Verificação de paridade numérica entre os solucionadores MEF \texttt{fast\_amg} (PyAMG) e \texttt{DOLFINx} (FEniCSx) sob a mesma discretização Hex8}
+  \label{tab:comp_c3b_paridade_solvers}
+  \footnotesize
+  \begin{tabular}{@{}lrrr@{}}
+    \toprule
+    \textbf{Cenário de validação} & \textbf{$C_{\text{fast\_amg}}$ (J)} & \textbf{$C_{\text{DOLFINx}}$ (J)} & \textbf{Erro relativo} \\
+    \midrule
+    \texttt{S1\_cantilever\_long\_center} ($64{\times}32{\times}8$) & $289{,}59438167$ & $289{,}59438165$ & $5{,}94 \times 10^{-11}$ \\
+    \texttt{G2\_bridge\_mbb} ($64{\times}32{\times}8$)              &  $50{,}20009755$ &  $50{,}20009657$ & $1{,}95 \times 10^{-8}$ \\
+    \bottomrule
+  \end{tabular}
+  \legend{Fonte: Elaborado pelo autor (2026), a partir de auditoria numérica em \texttt{fast\_fem.py} e \texttt{DOLFINx}.}
+\end{table}
+
+Na leitura econômica da recompensa \texttt{v3.3}, dividir $C$ por $10$ acrescenta $+0{,}350$ ao escore, enquanto eliminar $10$ pontos percentuais de fração volumétrica acrescenta $+0{,}250$ ($-0{,}025$ por $+1{,}0\,\text{p.p.}$ acima de $V_{\text{ref}} = 10\%$). A condição KKT $V^*(p_{\text{el}}) \approx 0{,}060801\,p_{\text{el}}$ e o piso de saturação $c_{\text{sat}} = 10^{12/7} \approx 51{,}79\,\text{J}$ explicam por que vigas maciças de $15\text{--}17\%$ sofrem penalização estrutural permanente na fronteira de Pareto diante de treliças de $10\text{--}12\%$.
+
+\section{Anatomia estendida da \texttt{PhysUViT3D} e detalhamento da perda multi-tarefa}
+\label{sec:comp_c3b_phys_uvit}
+
+Em complemento à Seção~\ref{subsec:arquitetura_perda}, registram-se a lista integral de invariantes físicos, a ilustração volumétrica 3D da rede, o inventário de parâmetros por geração e a tabela completa de coeficientes da perda multi-tarefa.
+
+\subsection{Invariantes físicos, cabeças de saída e inventário paramétrico}
+
+O barramento de contexto global extrai $12$~descritores escalares estritamente invariantes ao grupo $D_4 \times \mathbb{Z}_2$: densidade média na região válida, fração sólida global, sobreposição sólido--carga, sobreposição sólido--apoio, médias e diferenças simetrizadas de vínculos em $XY$, fração de vínculo em $Z$, norma máxima da carga $f_{\max}$ e $\ln(1 + f_{\max})$, além das normas $L_1$ simetrizadas em $XY$ e da componente $Z$. Uma MLP de duas camadas projeta esses invariantes em $\mathbf{e}_{\text{phys}} \in \mathbb{R}^{192}$. Paralelamente, \texttt{MultiLoadEncoder3D} processa $K$~casos de carga $(B, K, 3, D_p, H_p, W_p)$ de modo equivariante a conjuntos combinando \textit{average pooling} e \textit{signed peak pooling}. No gargalo, o gerador \texttt{AdaLN-Zero} afunilado ($192 \to 64 \to 9 \cdot 192$, portões residuais inicializados em $0{,}25$) \cite{peebles2023scalable} modula deslocamentos, escalas e portões das três subcamadas de cada bloco Transformer.
+
+No decodificador \texttt{ShallowConvDecoder3D} ($1/4\times \to 1/2\times \to 1\times$ por convoluções transpostas com fusão de \texttt{enc2}, \texttt{enc1}, difusão da média dos \textit{tokens} válidos e \texttt{raw\_phys\_proj}), operam cinco famílias de cabeças: \texttt{policy\_head} (modulada por \texttt{policy\_film}, preenchimento $-10^4$ em \textit{keep-out}), \texttt{blueprint\_head} \cite{wu2019accelerating}, \texttt{sed\_head} ($27\,844$ parâmetros), \texttt{op\_head} (introduzida na \texttt{v4.1}, \textit{zero-init} com $1\,155$ parâmetros sobre $[\bar{\mathbf{t}}_{\text{global}}, \mathbf{e}_{\text{phys}}] \in \mathbb{R}^{384}$, garantindo \textit{prior} neutro $(1/3,1/3,1/3)$) e os adaptadores residuais \texttt{sed\_enc\_adapter}/\texttt{sed\_dec\_adapter} (introduzidos na \texttt{v4.3}, $1\,440$ parâmetros cada, injetando $[\mathbb{I}_{\text{SED}}, \widetilde{\ln(1+\mathrm{SED})}]$ em \texttt{enc1} e \texttt{dec\_feat} com compatibilidade bit-a-bit quando $\mathbb{I}_{\text{SED}} = 0$). A Tabela~\ref{tab:comp_c3b_parametros_phys_uvit} e a Figura~\ref{fig:comp_c3b_phys_uvit_3d} consolidam o inventário dimensional e a visão volumétrica da rede.
+
+\begin{table}[htb]
+  \centering
+  \caption{Especificação dimensional e contagem exata de parâmetros da arquitetura \texttt{PhysUViT3D} ao longo das etapas evolutivas}
+  \label{tab:comp_c3b_parametros_phys_uvit}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}Xr@{}}
+    \toprule
+    \textbf{Configuração / Módulo} & \textbf{Especificação técnica} & \textbf{Parâmetros / Valor} \\
+    \midrule
+    Dimensões base da rede & $C = 32$, $E = 192$, $L = 5$, $H = 6$, $d_h = 32$, $\theta_{\text{RoPE}} = 100{,}0$ & Divisor $= 4$ ($0\%$ \textit{pad}) \\
+    \textit{Tokens} no gargalo ($1/4\times$) & $16{\times}8{\times}2$ em $64{\times}32{\times}8$; $12{\times}6{\times}3$ em $48{\times}24{\times}12$ & $256$ / $216$ \textit{tokens} \\
+    \midrule
+    Stage~5 (ativos sem \texttt{sed\_head}) & Encoder + Transformer + Value + Policy + Blueprint & $4\,884\,839$ \\
+    Stage~5 (total com \texttt{sed\_head})  & Acréscimo de \texttt{sed\_head} ($+27\,844$ params) & $4\,912\,683$ \\
+    Stage~6~\texttt{v4.1} (com \texttt{op\_head}) & Acréscimo de \texttt{op\_head} \textit{zero-init} ($+1\,155$ params) & $4\,913\,838$ \\
+    Stage~6~\texttt{v4.3}--\texttt{v5.4} (consolidada) & Acréscimo de \texttt{sed\_enc/dec\_adapter} ($+2 \times 1\,440$) & $4\,916\,718$ \\
+    \bottomrule
+  \end{tabularx}
+  \legend{Fonte: Elaborado pelo autor (2026), auditado diretamente em \texttt{alphabuilder/src/neural/phys\_uvit.py}.}
+\end{table}
+
+\begin{figure}[htb]
+  \centering
+  \caption{Ilustração volumétrica 3D da arquitetura \texttt{PhysUViT3D}: codificador convolucional raso, gargalo Transformer físico global, cabeça de valor fatorada e cabeças espaciais de política, física e \textit{blueprint}}
+  \label{fig:comp_c3b_phys_uvit_3d}
+  \includegraphics[width=0.96\textwidth]{figuras/arch_06_phys_uvit_3d_illustration.png}
+  \legend{Fonte: Elaborado pelo autor (2026). Nota: o cabeçalho ilustrativo da figura exibe a estimativa conceitual inicial ($\approx 5{,}3\text{M}$ parâmetros e $4\text{--}6$ blocos); a versão implementada e consolidada fixa $L = 5$ blocos Transformer e totaliza exatamente $4\,912\,683$ parâmetros no Stage~5 ($4\,913\,838$ com \texttt{op\_head} e $4\,916\,718$ com os adaptadores residuais de \texttt{SED}).}
+\end{figure}
+
+\subsection{Detalhamento operacional da perda multi-tarefa (\texttt{Stage~6~v5.4})}
+
+No treinamento distribuído DDP, quadros terminais estacionários e amostras sem massa legal são silenciados por \texttt{policy\_mask}. Na perda contrafactual \texttt{CounterfactualPairwiseLoss}, o conjunto \texttt{CounterfactualPairDataset} agrupa pares pai--sonda e irmãos--irmãos oriundos do mesmo passo \texttt{(game\_id, step)} submetidos à mesma transformação aleatória de $D_4 \times \mathbb{Z}_2$, cancelando o viés absoluto do cenário. No passo auxiliar \texttt{step=0} de \texttt{blueprint\_head}, a regra determinística de degrau $\lfloor (k+1)\cdot 50/100 \rfloor > \lfloor k\cdot 50/100 \rfloor$ garante que todas as GPUs executem exatamente a mesma sequência \textit{forward/backward} em \textit{lockstep}, eliminando riscos de dessincronização NCCL. A Tabela~\ref{tab:comp_c3b_pesos_perda_v54} consolida os coeficientes da linha \texttt{v5.4}.
+
+\begin{table}[htb]
+  \centering
+  \caption{Pesos e hiperparâmetros consolidados da função de perda multi-tarefa no protocolo \texttt{Stage~6~v5.4}}
+  \label{tab:comp_c3b_pesos_perda_v54}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabularx}{\textwidth}{@{}lll>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Termo / Hiperparâmetro} & \textbf{Símbolo} & \textbf{Valor} & \textbf{Função no treinamento} \\
+    \midrule
+    Política espacial (KL mascarada) & $\lambda_{\text{pol}}$ & $1{,}00$ & Destila visitas da raiz MCTS e sondas vantajosas \\
+    Valor escalar (Huber ponderada)  & $\lambda_{\text{val}}$, $\beta$ & $2{,}50$; $0{,}05$ & Precisão local em pequenos $\Delta R$ ($w_{\text{neg}}{=}1{,}5$) \\
+    Perda contrafactual em pares     & $\lambda_{\text{pair}}$, $\beta_\Delta$ & $2{,}00$; $0{,}005$ & Ordenação relativa entre irmãos do mesmo passo \\
+    \textit{Blueprint} (estado atual) & $\lambda_{\text{bp}}$ & $0{,}50$ & Geometria oca de elite (\texttt{--wu-bp-strategies NONE}) \\
+    \textit{Blueprint} domínio vazio & $\lambda_{\text{bp0}}$, $p_{\text{bp0}}$ & $0{,}75$; $0{,}50$ & Autonomia no passo $0$ em \textit{lockstep} DDP \\
+    Conformidade auxiliar            & $\lambda_{\log C}$ & $0{,}50$ & Desacoplamento físico na \texttt{FactoredValueHead} \\
+    Conectividade topológica         & $\lambda_{\text{conn}}$ & $0{,}25$ & Classificação exata de integridade apoio--carga \\
+    Operação global (\texttt{ADD/REM/STOP}) & $\lambda_{\text{op}}$ & $0{,}35$ & Balanço global de operação e parada voluntária \\
+    Energia de deformação densa      & $\lambda_{\text{sed}}$, $p_{\text{in}}$ & $0{,}15$; $0{,}50$ & Previsão densa $\ln(1+\mathrm{SED})$ com \textit{anti-leakage} \\
+    Mistura de \textit{replay} e otimizador & \texttt{Mix}, \texttt{AdamW} & $60\%/40\%$ & \textit{Self-play} / \textit{Warmup}, \texttt{BucketedResolution} \\
+    \bottomrule
+  \end{tabularx}
+  \legend{Fonte: Elaborado pelo autor (2026), conforme \texttt{trainer.py}, \texttt{train\_selfplay\_step.py} e \texttt{build\_v54\_gen9\_10\_kaggle\_notebook.py}.}
+\end{table}
+
+\section{Controles estendidos de Fase~2, cirurgia contrafactual por SED e ignição de Euler-Bernoulli}
+\label{sec:comp_c3b_mcts_protocolo}
+
+Em complemento às Seções~\ref{subsec:mcts_selfplay} e \ref{subsec:protocolo_experimental}, detalham-se os limiares dos controles de Fase~2, a física microscópica das sondas contrafactuais, o procedimento completo do esqueleto de Euler-Bernoulli, o currículo concêntrico em quatro \textit{Tiers} e os parâmetros do \texttt{BESO 3D}.
+
+\subsection{Limiares operacionais da Fase~2 e mecanismo das sondas SED}
+
+Os quatro controles da Fase~2 em produção (\texttt{v4.5}) operam sob os seguintes critérios exatos:
+\begin{enumerate}[leftmargin=1.6em, itemsep=3pt]
+  \item \textbf{Teto de \texttt{STOP} e portão unificado:} o \textit{prior} de \texttt{STOP} é limitado a $[0{,}04;\;0{,}12]$ (\texttt{stop\_prior\_cap = 0,12}, contra $0{,}45$ na \texttt{v4.4}). A rotina \texttt{should\_allow\_p2\_stop} exige cumulativamente ao menos $20$~passos de Fase~2, $V \ge 8{,}0\%$, $40$~passos na banda útil, $16$~passos sem melhoria de pico e, para peças com sobrepeso ($V > 15{,}5\%$), paciência estendida de $22$~passos sem melhoria.
+  \item \textbf{Reforço de remoção e candidatos por SED:} acima de $V = 13{,}5\%$, o piso probabilístico para macro-ações \texttt{REMOVE} cresce linearmente de $0{,}30$ até $0{,}55$ em $V = 16{,}5\%$ (\texttt{overweight\_rem\_boost=True}). Sem custo MEF adicional, a $\mathrm{SED}_e$ da raiz injeta candidatos puros nos voxels de mínima energia interna e nos picos periféricos (\texttt{sed\_guided\_candidates=True}).
+  \item \textbf{DAG e anti-ciclo:} o resumo $\operatorname{MD5}(\text{fase} \mid \text{contexto} \mid \boldsymbol{\rho}_{\text{bin}})$ funde nós equivalentes sem formar ciclos com ancestrais; entre passos promove-se \texttt{mcts.step(a)}, descartam-se retornos a estados já visitados (\texttt{select\_non\_cycling\_root\_action}) e projeta-se o alvo de política exclusivamente nos filhos diretos da raiz (\texttt{root\_only\_policy\_target=True}).
+  \item \textbf{Região de Confiança Ancorada:} \texttt{is\_trust\_region\_accepted} rejeita transições desconectadas, colapsadas ou com queda $R_{\text{cand}} < R_{\text{atual}} - 0{,}08$, aumento $C_{\text{cand}} > 1{,}80\,C_{\text{atual}}$ ou deriva excessiva em relação ao pico do episódio, recuando o lote na agenda $(48, 32, 24, 16, 12)$.
+\end{enumerate}
+
+Na coleta de \textit{self-play}, as sondas contrafactuais operam sobre $\mathrm{SED}_e$ filtrada por convolução gaussiana 3D normalizada pelo sólido ($\sigma = 1{,}15$), cujo contraste entre uma viga maciça e uma treliça vazada está ilustrado na Figura~\ref{fig:comp_c3b_sed_field}.
+
+\begin{figure}[htb]
+  \centering
+  \caption{Física microscópica via campo $\mathrm{SED}_e$ (\texttt{fast\_amg}): contraste entre a concentração de energia junto ao engaste de uma viga esbelta (A), a distribuição uniforme em uma treliça vazada de banzos afastados (B) e o espectro elementar que fundamenta as sondas contrafactuais de treinamento (C)}
+  \label{fig:comp_c3b_sed_field}
+  \includegraphics[width=\textwidth]{figuras/fig07_sed_field_and_counterfactual_surgery.png}
+  \legend{Fonte: Elaborado pelo autor (2026).}
+\end{figure}
+
+\subsection{Complementos do esqueleto de Euler-Bernoulli, currículo de 4 Tiers e parâmetros do BESO 3D}
+
+No gerador analítico \texttt{build\_euler\_bernoulli\_blueprint}, dois refinamentos geométricos cobrem casos extremos: (i) quando o apoio em balanço é compacto ($|p_{a,\text{sup}} - p_{a,\text{inf}}| < 0{,}35(p_{\max} - p_{\min})$), adiciona-se à envoltória $p_{\text{env}}(s)$ um arqueamento senoidal $0{,}35(p_{\max} - p_{\min})\sin(\pi s)$ para garantir separação de banzos; (ii) em pontes bi-apoiadas (\texttt{BRIDGE\_MBB}, detectadas quando a separação entre apoios ortogonal a $\hat{\mathbf{u}}_\perp$ excede $0{,}45\max(n_x, n_y)$), traçam-se arcos superiores de compressão com elevação $a_{\text{start}} + (a_{\text{end}} - a_{\text{start}})s^{0{,}65} + 0{,}5(a_{\max} - \max(a_{\text{start}}, a_{\text{end}}))\cdot 4s(1-s)$ e um tirante inferior conectando os apoios extremos. Aplicada a transformada de distância euclidiana $d_{\text{skel}}(\mathbf{x})$ ao caminho mínimo de Dijkstra 6-conectado, gera-se $b_{\text{EB}}(\mathbf{x}) = \operatorname{clip}(1 - \max(0,\,d_{\text{skel}}(\mathbf{x}) - 1{,}1)/1{,}4,\;0,\;1)$ em $\Omega_{\text{val}}$. A rotina \texttt{compute\_blueprint\_growth\_fields} varre os limiares decrescentes $[0{,}60;\,0{,}50;\,0{,}42;\,0{,}30;\,0{,}22]$ para selecionar o esqueleto conectado mais enxuto sob $V_{\max}^{\text{alvo}} = 0{,}22$, somando ao potencial $\Phi_{\text{bp}}$ o viés de \textit{prior} em adições $3{,}0\ln\operatorname{clip}(b_{\text{alvo}}, 0{,}01, 1) - 4{,}0\,M_{\text{núcleo}}$ (atenuado à metade após o passo~$35$).
+
+A cota determinística \texttt{BALANCED\_FAMILY\_SLOTS} distribui cada ciclo de $12$ episódios pelos quatro \textit{Tiers} concêntricos retratados na Figura~\ref{fig:comp_c3b_curr_selfplay}: dois \textit{slots} de \texttt{full\_clamp\_general}, dois de \texttt{rail\_xy\_general}, \texttt{full\_clamp\_asym}, \texttt{rail\_xy\_asym}, \texttt{bridge\_mbb}, \texttt{keepout\_window}, \texttt{dual\_pad\_angled}, \texttt{multires\_3d}, \texttt{partial\_center\_3d} e \texttt{corner\_or\_twoload}.
+
+\begin{figure}[htb]
+  \centering
+  \caption{Currículo progressivo em quatro \textit{Tiers} concêntricos (\texttt{T0--T3}), cronograma com portão adaptativo e ciclo fechado de \textit{self-play} com \textit{Mixed Replay} ($60\%/40\%$)}
+  \label{fig:comp_c3b_curr_selfplay}
+  \includegraphics[width=\textwidth]{figuras/fig04_four_tier_curriculum_and_selfplay_loop.png}
+  \legend{Fonte: Elaborado pelo autor (2026). Nota: na consolidação \texttt{v4.4}--\texttt{v5.4}, o escalonamento de lote da Fase~2 foi ampliado para $(48, 32, 24, 16, 12)$ e a amostragem probabilística por gerações foi complementada pela cota determinística balanceada de $12$~\textit{slots} (\texttt{BALANCED\_FAMILY\_SLOTS}), pela ignição analítica de Euler-Bernoulli com \textit{handoff} neural e pelo retreinamento com pares contrafactuais.}
+\end{figure}
+
+Por fim, o referencial clássico \texttt{BESO 3D} \textit{Soft-Kill} (\texttt{beso3d.py}) parte do domínio cheio $\Omega_{\text{val}}$ com filtro cônico espacial $w(d) = \max(0,\,r_{\min} - d)$ ($r_{\min} = 2{,}0$), rigidez residual $x_{\min} = 10^{-2}$, taxas evolucionárias $\mathrm{ER}_{\text{coarse}} = 0{,}03$ e $\mathrm{ER}_{\text{fine}} = 0{,}02$, razão máxima de admissão $\mathrm{AR}_{\max} = 0{,}02$, proteção do halo \texttt{CG1} de carga, remoção de ilhas flutuantes e estabilização de $8$~iterações em $V \approx 13{,}5\%$ (\texttt{Iso-V}) ao longo da varredura até $V_{\min} = 6{,}0\%$ (\texttt{Pareto}) \cite{huang2007convergent,huang2010evolutionary}. Complementando $I_y$, $h_{xy}$ e \texttt{Value MAE}, o protocolo monitora ainda a fração de massa além da carga ($\text{overshoot\_frac} = |\{(x,y,z)\in\mathcal{V}_1 : x > x_{\text{carga}}+2\}|/|\mathcal{V}_1|$) e a extensão vertical $y_{\text{span}}$ nos terços $[0,\,x_{\text{carga}}/3]$, $[x_{\text{carga}}/3,\,2x_{\text{carga}}/3]$ e $[2x_{\text{carga}}/3,\,x_{\text{carga}}]$ para verificar o afilamento compatível com o diagrama de momentos fletores.
+
+
+\section{Padrão ortográfico de três vistas (versão estendida)}
+
+Por fim, todas as geometrias do Capítulo~4 seguem o \textbf{padrão ortográfico permanente de três vistas} (\texttt{study\_viz\_standard.py}): (1) \textbf{Vista~1 (\texttt{XY})}, fachada lateral média em $Z$ com apoios, carga, \textit{keep-out} e linha de corte A--A' em $x_{\text{mid}} = \operatorname{round}(\tfrac{1}{2}(x_{\min}+x_{\max}))$ no sentido $-X$; (2) \textbf{Vista~2 (\texttt{YZ (-X)})}, vista frontal destrógira ($+Z$ à esquerda, $z=0$ à direita) com profundidade em $X$; e (3) \textbf{Vista~3 (\texttt{Corte A--A' (-X)})}, seção transversal no plano $x = x_{\text{mid}}$ em carvão escuro sobre o fundo esmaecido ($x < x_{\text{mid}}$), expondo diretamente o vazamento da alma.
+
+
+\section{Notas de protocolo experimental e padrão de três vistas (versões estendidas)}
+
+Por fim, todas as geometrias do Capítulo~\ref{cap:resultados} seguem o \textbf{padrão ortográfico permanente de três vistas} (\texttt{study\_viz\_standard.py}): (1) \textbf{\texttt{XY}}, fachada lateral média em $Z$, com linha de corte A--A' em $x_{\text{mid}} = \operatorname{round}(\tfrac{1}{2}(x_{\min}+x_{\max}))$; (2) \textbf{\texttt{YZ (-X)}}, vista frontal destrógira com profundidade em $X$; e (3) \textbf{\texttt{Corte A--A' (-X)}}, seção transversal em $x = x_{\text{mid}}$. A especificação geométrica completa consta no Apêndice~\ref{ap:complementos}.
+
+\begin{itemize}
+  \item \textbf{Fração oca lateral ($h_{xy}$, \texttt{hollow\_ratio\_xy}):} a partir da projeção binária $P_{XY}(x, y) = \bigvee_z \mathbb{I}[\rho(x, y, z) > 0{,}5]$ sobre colunas ocupadas $\mathcal{X}_{\text{ocup}}$, com área $A_{\text{ocup}}(x) = \sum_y P_{XY}$ e envoltório $A_{\text{env}}(x) = y_{\max}(x) - y_{\min}(x) + 1$,
+
+  \item \textbf{Erro médio absoluto de valor (\texttt{Value MAE}):} sobre os passos conectados $\mathcal{T}_2$ da Fase~2 (junto ao erro em $\widehat{\log_{10} C}$):
+
+\end{itemize}
+Os referenciais clássicos operam sob o mesmo MEF e a mesma recompensa \texttt{v3.3}: \textbf{\texttt{SIMP/FEniTop}} \cite{bendsoe2003topology,jia2024fenitop} (contínuo e binarizado em $\rho_e > 0{,}5$) e \textbf{\texttt{BESO 3D} \textit{Soft-Kill}} \cite{huang2007convergent,huang2010evolutionary} ($r_{\min}=2{,}0$, $x_{\min}=10^{-2}$; detalhes no Apêndice~\ref{ap:complementos}), reportado em \texttt{Iso-V} ($V \approx 13{,}5\%$) e \texttt{Pareto}.
+
+
+\section{Notas de métricas e padrão de vistas (versões estendidas)}
+
+Por fim, todas as geometrias do Capítulo~\ref{cap:resultados} seguem o \textbf{padrão ortográfico de três vistas} (\texttt{study\_viz\_standard.py}): \texttt{XY}, \texttt{YZ (-X)} e \texttt{Corte A--A' (-X)}; detalhes no Apêndice~\ref{ap:complementos}.
+
+Além de $R_{\text{total}}$, $C$, $V$ e conectividade, adotam-se três métricas formais (complementadas por \texttt{overshoot\_frac} e $y_{\text{span}}$):
+
+\begin{itemize}
+  \item \textbf{Inércia flexional normalizada ($I_y$):} sobre os voxels sólidos $\mathcal{V}_1 = \{e : \rho_e > 0{,}5\}$ com centroide $\bar{y}$ (ou $(n_y-1)/2$ na \texttt{blueprint\_head}),
+
+\end{itemize}

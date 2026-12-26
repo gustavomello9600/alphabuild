@@ -99,8 +99,9 @@
 \RequirePackage{tcolorbox}
 \tcbuselibrary{breakable, skins}
 
-% Listas, subfiguras, páginas e links
+% Listas, colunas, subfiguras, páginas e links
 \RequirePackage{enumitem}
+\RequirePackage{multicol}
 \RequirePackage{subcaption}
 \RequirePackage{lastpage}
 \RequirePackage{pdfpages}
@@ -309,6 +310,9 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% SUMÁRIO E REFERÊNCIAS (CONFORMIDADE TIPOGRÁFICA COM O TEXTO)
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% Limita o Sumário até o nível de subseção (Capítulo, Seção e Subseção)
+\settocdepth{subsection}
 
 % Espaçamento vertical discreto entre capítulos no Sumário tradicional
 \setlength{\cftbeforechapterskip}{0.6em}
@@ -720,6 +724,7 @@
 
 \newcommand{\mostrarSUMARIO}{%
   \pdfbookmark[0]{\contentsname}{toc}%
+  \settocdepth{subsection}%
   \tableofcontents*%
   \cleardoublepage%
 }

@@ -1,0 +1,100 @@
+[
+  {
+    "id": "C1",
+    "pdf_filename": "C1_Introducao_Complementos.pdf",
+    "body_filename": "C1_Introducao_Complementos_body.tex",
+    "title": "Complementos da Introdução: Linhagem Alpha, Projeto OTAG e Fundamentação Estendida das Hipóteses",
+    "source_chapter": "Capítulo 1 — Introdução",
+    "source_sections": [
+      "1.1.1 A irrazoável efetividade do aprendizado profundo e a linhagem Alpha",
+      "1.1.2 Da placa em balanço com algoritmos genéticos ao jogo construtivo tridimensional",
+      "1.1.3 Duas hipóteses centrais: acoplamento elástico global e geometria de alta dimensão",
+      "1.1.4 Relevância técnica, econômica e ambiental para a Engenharia Civil"
+    ],
+    "description": "Preserva integralmente o aprofundamento histórico da família Alpha com quadro comparativo, o detalhamento experimental das 11 populações do projeto PIBIC OTAG (DEC/UFS) e a fundamentação teórica estendida das Hipóteses 1 e 2 e da relevância para a Engenharia Civil.",
+    "word_count": 2155,
+    "pdf_pages": 9
+  },
+  {
+    "id": "C2",
+    "pdf_filename": "C2_Revisao_Bibliografica_Complementos.pdf",
+    "body_filename": "C2_Revisao_Bibliografica_Complementos_body.tex",
+    "title": "Complementos da Revisão Bibliográfica: Formulações Estendidas, Ponte Conceitual, Estado da Arte Artigo a Artigo e Mapeamento dos Ciclos I e II",
+    "source_chapter": "Capítulo 2 — Revisão Bibliográfica",
+    "source_sections": [
+      "2.1 Fundamentos da otimização topológica estrutural",
+      "2.2 Fundamentos de aprendizado profundo, atenção e busca deliberativa",
+      "2.3 Estado da arte em otimização topológica clássica e baseada em inteligência artificial",
+      "2.4 Referências norteadoras dos dois ciclos do projeto"
+    ],
+    "description": "Preserva integralmente as formulações estendidas de MEF 3D, homogeneização, SIMP, Level-Set, MMC, BESO 3D e OTAG, o quadro de correspondência conceitual IA/MEF com notas didáticas adicionais, a revisão artigo a artigo do estado da arte e o quadro de mapeamento completo entre os Ciclos I (2025) e II (2026).",
+    "word_count": 3676,
+    "pdf_pages": 17
+  },
+  {
+    "id": "C3a",
+    "pdf_filename": "C3a_Metodologia_Exploracao_Complementos.pdf",
+    "body_filename": "C3a_Metodologia_Exploracao_Complementos_body.tex",
+    "title": "Complementos da Metodologia (Exploração): Auditoria do Ciclo I, Especificação do Studio v4.0, Comparação Arquitetural e Relato Geração a Geração do Self-Play",
+    "source_chapter": "Capítulo 3 — Metodologia (Seção 3.1: Exploração)",
+    "source_sections": [
+      "3.1.1 Do algoritmo genético ao jogo construtivo tridimensional",
+      "3.1.2 Ciclo I (2025): protótipo inicial e diagnóstico das barreiras estruturais",
+      "3.1.3 Observabilidade científica: a construção do AlphaBuilder Studio",
+      "3.1.4 Ciclo II (2026): reforma da recompensa v3.3, coleta distribuída e transição para o Phys-UViT 3D",
+      "3.1.5 A escalada do self-play e o rompimento da barreira de inércia (v4.1 a v5.4)"
+    ],
+    "description": "Preserva integralmente o detalhamento técnico do OTAG na transição ao MDP 3D, a auditoria quantitativa da Etapa 1 (Ciclo I), a especificação dos seis módulos Rust e protocolos binários/rotas do AlphaBuilder Studio v4.0, a auditoria do piloto v3.3, a figura e anatomia da SimpleBackbone v3.3 (limites L1–L5), os benchmarks detalhados contra Swin-UNETR e Phys-UViT 3D, e o relato geração a geração da campanha de self-play v4.1–v5.4.",
+    "word_count": 3649,
+    "pdf_pages": 12
+  },
+  {
+    "id": "C3b",
+    "pdf_filename": "C3b_Metodologia_Definicao_Complementos.pdf",
+    "body_filename": "C3b_Metodologia_Definicao_Complementos_body.tex",
+    "title": "Complementos da Metodologia (Definição): Formulações Estendidas de H1/H2, Anatomia Detalhada da PhysUViT3D, Perda Multi-Tarefa, Controles de Fase 2 e Figuras Ilustrativas",
+    "source_chapter": "Capítulo 3 — Metodologia (Seção 3.2: Definição)",
+    "source_sections": [
+      "3.2.1 Formalização matemática das hipóteses de pesquisa",
+      "3.2.2 Formulação do processo de decisão de Markov construtivo (MDP)",
+      "3.2.3 Modelagem física, solucionadores MEF e função de recompensa v3.3",
+      "3.2.4 Arquitetura neural PhysUViT3D e função de perda multi-tarefa",
+      "3.2.5 Busca em árvore MCTS-DAG e protocolo de self-play 100% livre de BESO 3D",
+      "3.2.6 Protocolo experimental, baselines e métricas de avaliação"
+    ],
+    "description": "Preserva integralmente as derivações didáticas estendidas das Hipóteses 1 e 2 (operador de Green, 3D RoPE e espectro da Hessiana), o detalhamento técnico dos solucionadores DOLFINx e fast_amg com tabela de paridade, os 12 invariantes físicos e o inventário paramétrico/perdas da PhysUViT3D, os limiares dos quatro controles de Fase 2, o detalhamento geométrico do esqueleto de Euler-Bernoulli e do BESO 3D, além das quatro figuras ilustrativas transferidas do corpo principal.",
+    "word_count": 3136,
+    "pdf_pages": 12
+  },
+  {
+    "id": "C4",
+    "pdf_filename": "C4_Resultados_Discussao_Complementos.pdf",
+    "body_filename": "C4_Resultados_Discussao_Complementos_body.tex",
+    "title": "Complementos de Resultados e Discussão: Curvas Evolutivas, Métricas por Cabeça, Autópsia REM, Transição v4.4 e Análises Caso a Caso v5.x",
+    "source_chapter": "Capítulo 4 — Resultados e Discussão",
+    "source_sections": [
+      "4.1 Validação numérica do solucionador MEF e caracterização dos baselines clássicos",
+      "4.2 Avaliação do pré-treino supervisionado: SimpleBackbone versus Phys-UViT 3D",
+      "4.3 Evolução do self-play e análise mecânico-estrutural (v4.1 a v5.4 Gen 9)",
+      "4.5 Discussão crítica frente à literatura"
+    ],
+    "description": "Preserva integralmente as seis figuras suplementares retiradas na curadoria editorial do Capítulo 4 (curvas evolutivas BESO/SIMP/Gen 0, métricas por cabeça do Stage 5, inferência Stage 5C em S1--S6, autópsia do funil REM v4.2/v4.3, geometrias v4.4 Gen 2 em 3 vistas e diagnóstico MCTS_STOP v4.4 Gen 1--5), além das análises estendidas do piloto v3.3, das campanhas v4.1--v4.5, do relato caso a caso de v5.0--v5.4 Gen 9 e da contabilidade computacional discriminada.",
+    "word_count": 2853,
+    "pdf_pages": 10
+  },
+  {
+    "id": "C5",
+    "pdf_filename": "C5_Consideracoes_Finais_Complementos.pdf",
+    "body_filename": "C5_Consideracoes_Finais_Complementos_body.tex",
+    "title": "Complementos das Considerações Finais: Escalabilidade CAD e Agenda Ampliada de Trabalhos Futuros",
+    "source_chapter": "Capítulo 5 — Considerações Finais",
+    "source_sections": [
+      "5.2 Limitações do estudo e escalabilidade para malhas CAD ultradetalhadas",
+      "5.3.1 Formalização e teste decisivo da Hipótese 2",
+      "5.3.2 Criação do AlphaBuild Zero"
+    ],
+    "description": "Preserva integralmente a rota arquitetural em quatro camadas para escalar o AlphaBuilder a malhas CAD ultradetalhadas, a agenda teórico-espectral de teste da Hipótese 2 e a especificação curricular detalhada do AlphaBuild Zero.",
+    "word_count": 2075,
+    "pdf_pages": 8
+  }
+]
