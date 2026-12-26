@@ -1,0 +1,120 @@
+{
+  "method": "v5.4 Path A Gen 9 (100% BESO-Free Balanced Self-Bootstrap)",
+  "elapsed_min": 362.85,
+  "best_epoch": 1,
+  "eval_ckpt": "v54_gen9_last.pt",
+  "bp_source_used_counts": {
+    "physics": 36
+  },
+  "post_bp_handoff_ready_best": "2/10",
+  "post_bp_handoff_ready_last": "3/10",
+  "ext": {
+    "n": 6,
+    "conn": 6,
+    "stop": 2,
+    "score": 0.5288,
+    "compliance": 424.4,
+    "volume_pct": 13.23,
+    "hollow_pct": 18.88,
+    "inertia_y": 0.2482,
+    "rem_pct": 14.13,
+    "value_mae": 0.1171,
+    "per_scenario": {
+      "S1_cantilever_long_center": {
+        "score": 0.5953,
+        "C": 440.7,
+        "V_pct": 9.17,
+        "hollow_pct": 59.0,
+        "Iy": 0.419,
+        "end": "MCTS_STOP"
+      },
+      "S2_cantilever_tip_bottom": {
+        "score": 0.356,
+        "C": 749.5,
+        "V_pct": 14.69,
+        "hollow_pct": 1.2,
+        "Iy": 0.095,
+        "end": "MAX_PHASE2_STEPS"
+      },
+      "S3_cantilever_midspan_top": {
+        "score": 0.5539,
+        "C": 192.4,
+        "V_pct": 15.04,
+        "hollow_pct": 2.3,
+        "Iy": 0.171,
+        "end": "REWARD_CONVERGENCE"
+      },
+      "S4_rail_xy_center": {
+        "score": 0.4832,
+        "C": 538.1,
+        "V_pct": 12.44,
+        "hollow_pct": 44.1,
+        "Iy": 0.398,
+        "end": "MCTS_STOP"
+      },
+      "S5_rail_xy_3d_eccentric": {
+        "score": 0.465,
+        "C": 551.8,
+        "V_pct": 13.01,
+        "hollow_pct": 5.2,
+        "Iy": 0.124,
+        "end": "REWARD_CONVERGENCE"
+      },
+      "S6_short_deep_clamp": {
+        "score": 0.7191,
+        "C": 74.2,
+        "V_pct": 15.05,
+        "hollow_pct": 1.4,
+        "Iy": 0.283,
+        "end": "MAX_PHASE2_STEPS"
+      }
+    }
+  },
+  "ood": {
+    "n": 4,
+    "conn": 4,
+    "stop": 2,
+    "score": 0.4672,
+    "compliance": 1124.7,
+    "volume_pct": 11.52,
+    "hollow_pct": 33.52,
+    "inertia_y": 0.4041,
+    "rem_pct": 11.75,
+    "value_mae": 0.1769,
+    "per_scenario": {
+      "G1_dual_pad_angled": {
+        "score": 0.5202,
+        "C": 334.9,
+        "V_pct": 13.84,
+        "hollow_pct": 38.9,
+        "Iy": 0.397,
+        "end": "MAX_PHASE2_STEPS"
+      },
+      "G2_bridge_mbb": {
+        "score": 0.2729,
+        "C": 3320.0,
+        "V_pct": 7.37,
+        "hollow_pct": 1.1,
+        "Iy": 0.378,
+        "end": "REWARD_CONVERGENCE"
+      },
+      "G3_keepout_window": {
+        "score": 0.4846,
+        "C": 612.6,
+        "V_pct": 11.6,
+        "hollow_pct": 50.1,
+        "Iy": 0.45,
+        "end": "MCTS_STOP"
+      },
+      "G4_thick_3d_48x24x12": {
+        "score": 0.5911,
+        "C": 231.2,
+        "V_pct": 13.26,
+        "hollow_pct": 43.9,
+        "Iy": 0.391,
+        "end": "MCTS_STOP"
+      }
+    }
+  },
+  "combo": 0.498
+}
