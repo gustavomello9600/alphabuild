@@ -1,0 +1,237 @@
+{
+  "method": "Option 2 (100% BESO-Free Cured Neural Blueprint Self-Bootstrap)",
+  "total_wall_min": 305.11,
+  "gate3_eval_min": 104.77,
+  "best_epoch": 2,
+  "baseline_v50_poc": {
+    "ext_score": 0.5093,
+    "ext_C": 306.1,
+    "ext_V_pct": 16.27,
+    "ext_hollow_pct": 2.6,
+    "ext_Iy": 0.1954,
+    "ood_score": 0.4442,
+    "combo": 0.4768
+  },
+  "v52_boot_best": {
+    "ext": {
+      "n": 6,
+      "conn": 6,
+      "stop": 2,
+      "score": 0.5154,
+      "compliance": 354.7,
+      "volume_pct": 14.98,
+      "hollow_pct": 1.77,
+      "inertia_y": 0.1828,
+      "rem_pct": 7.46,
+      "value_mae": 0.0345,
+      "per_scenario": {
+        "S1_cantilever_long_center": {
+          "score": 0.4056,
+          "C": 424.1,
+          "V_pct": 16.99,
+          "hollow_pct": 0.0,
+          "Iy": 0.145,
+          "end": "REWARD_CONVERGENCE"
+        },
+        "S2_cantilever_tip_bottom": {
+          "score": 0.4483,
+          "C": 476.6,
+          "V_pct": 14.58,
+          "hollow_pct": 1.0,
+          "Iy": 0.15,
+          "end": "MCTS_STOP"
+        },
+        "S3_cantilever_midspan_top": {
+          "score": 0.6532,
+          "C": 152.5,
+          "V_pct": 13.31,
+          "hollow_pct": 8.5,
+          "Iy": 0.282,
+          "end": "MCTS_STOP"
+        },
+        "S4_rail_xy_center": {
+          "score": 0.3856,
+          "C": 537.9,
+          "V_pct": 16.35,
+          "hollow_pct": 0.0,
+          "Iy": 0.138,
+          "end": "REWARD_CONVERGENCE"
+        },
+        "S5_rail_xy_3d_eccentric": {
+          "score": 0.4539,
+          "C": 464.9,
+          "V_pct": 14.5,
+          "hollow_pct": 0.0,
+          "Iy": 0.112,
+          "end": "REWARD_CONVERGENCE"
+        },
+        "S6_short_deep_clamp": {
+          "score": 0.7459,
+          "C": 72.0,
+          "V_pct": 14.16,
+          "hollow_pct": 1.0,
+          "Iy": 0.27,
+          "end": "REWARD_CONVERGENCE"
+        }
+      }
+    },
+    "ood": {
+      "n": 4,
+      "conn": 4,
+      "stop": 3,
+      "score": 0.4578,
+      "compliance": 745.0,
+      "volume_pct": 13.18,
+      "hollow_pct": 7.08,
+      "inertia_y": 0.2478,
+      "rem_pct": 7.68,
+      "value_mae": 0.0911,
+      "per_scenario": {
+        "G1_dual_pad_angled": {
+          "score": 0.5578,
+          "C": 268.9,
+          "V_pct": 13.67,
+          "hollow_pct": 28.1,
+          "Iy": 0.411,
+          "end": "MCTS_STOP"
+        },
+        "G2_bridge_mbb": {
+          "score": 0.5711,
+          "C": 428.9,
+          "V_pct": 10.3,
+          "hollow_pct": 0.0,
+          "Iy": 0.291,
+          "end": "MCTS_STOP"
+        },
+        "G3_keepout_window": {
+          "score": 0.2332,
+          "C": 1796.3,
+          "V_pct": 15.11,
+          "hollow_pct": 0.1,
+          "Iy": 0.129,
+          "end": "MAX_PHASE2_STEPS"
+        },
+        "G4_thick_3d_48x24x12": {
+          "score": 0.4691,
+          "C": 486.1,
+          "V_pct": 13.62,
+          "hollow_pct": 0.2,
+          "Iy": 0.16,
+          "end": "MCTS_STOP"
+        }
+      }
+    },
+    "combo": 0.4866
+  },
+  "v52_boot_last": {
+    "ext": {
+      "n": 6,
+      "conn": 6,
+      "stop": 1,
+      "score": 0.5165,
+      "compliance": 338.0,
+      "volume_pct": 15.21,
+      "hollow_pct": 3.04,
+      "inertia_y": 0.1898,
+      "rem_pct": 9.85,
+      "value_mae": 0.0337,
+      "per_scenario": {
+        "S1_cantilever_long_center": {
+          "score": 0.419,
+          "C": 431.0,
+          "V_pct": 16.36,
+          "hollow_pct": 0.8,
+          "Iy": 0.143,
+          "end": "REWARD_CONVERGENCE"
+        },
+        "S2_cantilever_tip_bottom": {
+          "score": 0.4399,
+          "C": 497.5,
+          "V_pct": 14.65,
+          "hollow_pct": 2.7,
+          "Iy": 0.141,
+          "end": "REWARD_CONVERGENCE"
+        },
+        "S3_cantilever_midspan_top": {
+          "score": 0.634,
+          "C": 158.4,
+          "V_pct": 13.84,
+          "hollow_pct": 8.5,
+          "Iy": 0.284,
+          "end": "MCTS_STOP"
+        },
+        "S4_rail_xy_center": {
+          "score": 0.3675,
+          "C": 544.7,
+          "V_pct": 16.99,
+          "hollow_pct": 0.0,
+          "Iy": 0.129,
+          "end": "REWARD_CONVERGENCE"
+        },
+        "S5_rail_xy_3d_eccentric": {
+          "score": 0.4805,
+          "C": 325.7,
+          "V_pct": 15.6,
+          "hollow_pct": 1.5,
+          "Iy": 0.159,
+          "end": "REWARD_CONVERGENCE"
+        },
+        "S6_short_deep_clamp": {
+          "score": 0.758,
+          "C": 70.4,
+          "V_pct": 13.82,
+          "hollow_pct": 4.7,
+          "Iy": 0.281,
+          "end": "REWARD_CONVERGENCE"
+        }
+      }
+    },
+    "ood": {
+      "n": 4,
+      "conn": 4,
+      "stop": 2,
+      "score": 0.4511,
+      "compliance": 857.7,
+      "volume_pct": 11.39,
+      "hollow_pct": 8.46,
+      "inertia_y": 0.2368,
+      "rem_pct": 13.32,
+      "value_mae": 0.0444,
+      "per_scenario": {
+        "G1_dual_pad_angled": {
+          "score": 0.5611,
+          "C": 477.0,
+          "V_pct": 10.06,
+          "hollow_pct": 30.8,
+          "Iy": 0.333,
+          "end": "MCTS_STOP"
+        },
+        "G2_bridge_mbb": {
+          "score": 0.5509,
+          "C": 531.2,
+          "V_pct": 8.2,
+          "hollow_pct": 2.9,
+          "Iy": 0.359,
+          "end": "REWARD_CONVERGENCE"
+        },
+        "G3_keepout_window": {
+          "score": 0.2585,
+          "C": 1750.4,
+          "V_pct": 14.26,
+          "hollow_pct": 0.0,
+          "Iy": 0.105,
+          "end": "MAX_PHASE2_STEPS"
+        },
+        "G4_thick_3d_48x24x12": {
+          "score": 0.4339,
+          "C": 672.2,
+          "V_pct": 13.06,
+          "hollow_pct": 0.2,
+          "Iy": 0.151,
+          "end": "MCTS_STOP"
+        }
+      }
+    },
+    "combo": 0.4838
+  }
+}
