@@ -140,6 +140,8 @@ def _sample_tier0_scenario(
     rng: random.Random,
     tier_override: int = 0,
     family_prefix: str = "cantilever",
+    bc_type_override: Optional[str] = None,
+    asymmetric_y: bool = False,
 ) -> SelfPlayScenario:
     nx, ny, nz = resolution
     x_lo = min(nx - 1, max(nx // 2, 24))
@@ -149,9 +151,15 @@ def _sample_tier0_scenario(
 
     for _ in range(128):
         lx = int(rng.randint(x_lo, x_hi))
-        ly = int(rng.randint(y_lo, y_hi))
-        zs, ze = _sample_z_band(nz, rng, eccentric_prob=0.45)
-        bc_type = "RAIL_XY" if rng.random() < 0.45 else "FULL_CLAMP"
+        if asymmetric_y and ny >= 20:
+            if rng.random() < 0.5:
+                ly = int(rng.randint(y_lo, max(y_lo, ny // 3)))
+            else:
+                ly = int(rng.randint(min(y_hi, (2 * ny) // 3), y_hi))
+        else:
+            ly = int(rng.randint(y_lo, y_hi))
+        zs, ze = _sample_z_band(nz, rng, eccentric_prob=0.50 if bc_type_override == "RAIL_XY" else 0.45)
+        bc_type = str(bc_type_override).upper() if bc_type_override else ("RAIL_XY" if rng.random() < 0.45 else "FULL_CLAMP")
         cfg = {"x": lx, "y": ly, "z_start": zs, "z_end": ze, "bc_type": bc_type}
         if resolution != (64, 32, 8) or not is_near_canonical_scenario(cfg, bc_type, tol_xy=1):
             mx, my, mz = generate_bc_masks(resolution, bc_type)
@@ -170,17 +178,18 @@ def _sample_tier0_scenario(
                 load_config=cfg,
             )
 
-    cfg = {"x": min(nx - 1, 48), "y": ny // 2, "z_start": nz // 2 - 1, "z_end": nz // 2 + 1, "bc_type": "FULL_CLAMP"}
-    mx, my, mz = generate_bc_masks(resolution, "FULL_CLAMP")
+    fb_bc = str(bc_type_override).upper() if bc_type_override else "FULL_CLAMP"
+    cfg = {"x": min(nx - 1, 48), "y": ny // 2, "z_start": nz // 2 - 1, "z_end": nz // 2 + 1, "bc_type": fb_bc}
+    mx, my, mz = generate_bc_masks(resolution, fb_bc)
     bc_masks = np.stack([mx, my, mz], axis=0).astype(np.float32)
     forces = np.zeros((3, *resolution), dtype=np.float32)
     _paint_load_patch(forces, resolution, cfg, (0.0, -1.0, 0.0))
     return SelfPlayScenario(
         scenario_id=f"T{tier_override}_{family_prefix}_fallback_{nx}x{ny}x{nz}",
         tier=tier_override,
-        family=f"{family_prefix}_full_clamp",
+        family=f"{family_prefix}_{fb_bc.lower()}",
         resolution=resolution,
-        bc_type="FULL_CLAMP",
+        bc_type=fb_bc,
         bc_masks=bc_masks,
         forces=forces,
         domain_mask=None,
@@ -192,9 +201,10 @@ def _sample_tier1_scenario(
     resolution: Tuple[int, int, int],
     rng: random.Random,
     tier_override: int = 1,
+    variant_override: Optional[str] = None,
 ) -> SelfPlayScenario:
     nx, ny, nz = resolution
-    variant = rng.choice(["dual_pad_angled", "partial_center_3d", "two_point_load"])
+    variant = variant_override if variant_override else rng.choice(["dual_pad_angled", "partial_center_3d", "two_point_load"])
 
     bc_masks = np.zeros((3, *resolution), dtype=np.float32)
     forces = np.zeros((3, *resolution), dtype=np.float32)
@@ -277,9 +287,10 @@ def _sample_tier2_scenario(
     resolution: Tuple[int, int, int],
     rng: random.Random,
     tier_override: int = 2,
+    variant_override: Optional[str] = None,
 ) -> SelfPlayScenario:
     nx, ny, nz = resolution
-    variant = rng.choice(["bridge_mbb", "corner_l_support", "keepout_window"])
+    variant = variant_override if variant_override else rng.choice(["bridge_mbb", "corner_l_support", "keepout_window"])
 
     bc_masks = np.zeros((3, *resolution), dtype=np.float32)
     forces = np.zeros((3, *resolution), dtype=np.float32)
@@ -388,6 +399,64 @@ def sample_curriculum_scenario(
     if sub_roll < 0.75:
         return _sample_tier1_scenario(res_choice, r, tier_override=3)
     return _sample_tier2_scenario(res_choice, r, tier_override=3)
+
+
+BALANCED_FAMILY_SLOTS: Tuple[str, ...] = (
+    "full_clamp_general",
+    "rail_xy_general",
+    "full_clamp_asym",
+    "rail_xy_asym",
+    "bridge_mbb",
+    "keepout_window",
+    "dual_pad_angled",
+    "multires_3d",
+    "full_clamp_general",
+    "rail_xy_general",
+    "partial_center_3d",
+    "corner_or_twoload",
+)
+
+
+def sample_balanced_family_scenario(
+    slot_index: int,
+    rng: Optional[random.Random] = None,
+) -> SelfPlayScenario:
+    """
+    Deterministic 12-slot balanced family sampler for Stage 6 v5.4+ self-play so every
+    generation guarantees coverage across FULL_CLAMP (centered & asymmetric), RAIL_XY
+    (centered, asymmetric & 3D eccentric), BRIDGE_MBB, KEEPOUT_WINDOW, DUAL_PAD_CLAMP,
+    PARTIAL_CLAMP, multires 3D (`48x24x12` / `48x32x8` / `64x24x8`), and CORNER_L/two-point
+    loads, while strictly excluding held-out canonical `S1-S6` coordinates.
+    """
+    r = rng if rng is not None else random.Random()
+    slot = BALANCED_FAMILY_SLOTS[int(slot_index) % len(BALANCED_FAMILY_SLOTS)]
+    if slot == "full_clamp_general":
+        return _sample_tier0_scenario((64, 32, 8), r, tier_override=0, bc_type_override="FULL_CLAMP", asymmetric_y=False)
+    if slot == "full_clamp_asym":
+        return _sample_tier0_scenario((64, 32, 8), r, tier_override=0, bc_type_override="FULL_CLAMP", asymmetric_y=True)
+    if slot == "rail_xy_general":
+        return _sample_tier0_scenario((64, 32, 8), r, tier_override=0, bc_type_override="RAIL_XY", asymmetric_y=False)
+    if slot == "rail_xy_asym":
+        return _sample_tier0_scenario((64, 32, 8), r, tier_override=0, bc_type_override="RAIL_XY", asymmetric_y=True)
+    if slot == "bridge_mbb":
+        return _sample_tier2_scenario((64, 32, 8), r, tier_override=2, variant_override="bridge_mbb")
+    if slot == "keepout_window":
+        return _sample_tier2_scenario((64, 32, 8), r, tier_override=2, variant_override="keepout_window")
+    if slot == "dual_pad_angled":
+        return _sample_tier1_scenario((64, 32, 8), r, tier_override=1, variant_override="dual_pad_angled")
+    if slot == "partial_center_3d":
+        return _sample_tier1_scenario((64, 32, 8), r, tier_override=1, variant_override="partial_center_3d")
+    if slot == "multires_3d":
+        res_cycle = ((48, 24, 12), (48, 32, 8), (64, 24, 8))
+        res_choice = res_cycle[(int(slot_index) // len(BALANCED_FAMILY_SLOTS)) % len(res_cycle)]
+        bc_ov = "FULL_CLAMP" if (int(slot_index) // len(BALANCED_FAMILY_SLOTS)) % 2 == 0 else "RAIL_XY"
+        return _sample_tier0_scenario(
+            res_choice, r, tier_override=3, family_prefix="multires_cant", bc_type_override=bc_ov
+        )
+    # corner_or_twoload
+    if (int(slot_index) // len(BALANCED_FAMILY_SLOTS)) % 2 == 0:
+        return _sample_tier2_scenario((64, 32, 8), r, tier_override=2, variant_override="corner_l_support")
+    return _sample_tier1_scenario((64, 32, 8), r, tier_override=1, variant_override="two_point_load")
 
 
 def build_ood_benchmark_scenarios() -> List[Dict[str, Any]]:

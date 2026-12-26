@@ -99,3 +99,51 @@ def test_v53_path_a_remains_strictly_opt_in_training_only():
     cfg = EpisodeConfig()
     assert cfg.v51_bp_p1_guide is False
     assert cfg.v51_bp_source == "neural"
+
+
+def test_balanced_family_quota_covers_all_families_without_canonical_leakage():
+    pytest.importorskip("scipy")
+    from alphabuilder.src.logic.selfplay.scenarios_stage6 import (
+        is_near_canonical_scenario,
+        sample_balanced_family_scenario,
+    )
+
+    rng = random.Random(5400)
+    scens = [sample_balanced_family_scenario(i, rng=rng) for i in range(24)]
+    bc_counts = {}
+    for sc in scens:
+        bc_counts[sc.bc_type] = bc_counts.get(sc.bc_type, 0) + 1
+        if sc.resolution == (64, 32, 8) and sc.bc_type in ("FULL_CLAMP", "RAIL_XY"):
+            assert not is_near_canonical_scenario(sc.load_config, sc.bc_type, tol_xy=1)
+        st = create_empty_state(
+            sc.resolution, sc.load_config, bc_type=sc.bc_type,
+            bc_masks=sc.bc_masks, forces=sc.forces, domain_mask=sc.domain_mask,
+        )
+        bc_t = (st.bc_masks[0], st.bc_masks[1], st.bc_masks[2])
+        f_t = (st.forces[0], st.forces[1], st.forces[2])
+        bp = build_euler_bernoulli_blueprint(bc_t, f_t, sc.load_config, domain_mask=st.domain_mask)
+        assert bp is not None
+        valid, _, _, _ = compute_blueprint_growth_fields(
+            bp, bc_t, f_t, sc.load_config, domain_mask=st.domain_mask, adaptive_lean=True
+        )
+        assert valid is True, f"Failed Euler-Bernoulli on balanced slot {sc.scenario_id}"
+
+    assert bc_counts["FULL_CLAMP"] >= 6
+    assert bc_counts["RAIL_XY"] >= 6
+    assert bc_counts["BRIDGE_MBB"] == 2
+    assert bc_counts["KEEPOUT_WINDOW"] == 2
+    assert bc_counts["DUAL_PAD_CLAMP"] == 2
+    assert bc_counts["PARTIAL_CLAMP"] == 2
+
+
+def test_warmup_dataset_none_mutes_all_warmup_blueprints(tmp_path):
+    pytest.importorskip("torch")
+    from alphabuilder.src.neural.dataset import TopologyDatasetV31
+    from tests.unit.test_stage6_v52_neural_bp_bootstrap import _make_tiny_warmup_db
+
+    db = tmp_path / "wu_none.db"
+    _make_tiny_warmup_db(db)
+    ds = TopologyDatasetV31(db, augment=False, compute_legal_mask=False, bp_allowed_strategies=["NONE"])
+    assert len(ds) == 2
+    assert all(float(ds[i]["blueprint_mask"].item()) == 0.0 for i in range(len(ds)))
+

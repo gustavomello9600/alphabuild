@@ -37,6 +37,7 @@ from alphabuilder.src.logic.selfplay.runner import EpisodeConfig, run_episode_wi
 from alphabuilder.src.logic.selfplay.scenarios_stage6 import (
     adjust_tier_weights,
     get_base_tier_weights,
+    sample_balanced_family_scenario,
 )
 from alphabuilder.src.neural.inference import AlphaBuilderInference
 
@@ -53,6 +54,7 @@ def _run_worker_shard(args: argparse.Namespace) -> None:
 
     stats_list: List[Dict[str, Any]] = []
     for i in range(args.episodes):
+        ep_seed = args.seed * 1000 + i
         ep_cfg = EpisodeConfig(
             max_steps=600,
             max_phase1_steps=args.max_phase1_steps,
@@ -78,10 +80,18 @@ def _run_worker_shard(args: argparse.Namespace) -> None:
             v51_bp_source=str(args.v51_bp_source),
             use_best_of_episode_targets=not args.legacy_mcts,
             tier_weights=tier_weights,  # type: ignore[arg-type]
-            seed=args.seed * 1000 + i,
+            seed=ep_seed,
             verbose=False,
         )
-        _, _, _, st = run_episode_with_stats(model, args.shard_db, ep_cfg)
+        ep_scen = (
+            sample_balanced_family_scenario(
+                slot_index=int(args.shard_offset) + i,
+                rng=random.Random(ep_seed),
+            )
+            if args.balanced_family_quota
+            else None
+        )
+        _, _, _, st = run_episode_with_stats(model, args.shard_db, ep_cfg, scenario=ep_scen)
         stats_list.append(st)
         print(
             f"  [Worker seed={args.seed}] ep {i+1}/{args.episodes} | "
@@ -249,6 +259,13 @@ def main() -> None:
         choices=["neural", "beso_fast", "physics", "neural_or_physics"],
         help="Blueprint source for --v51-bp-p1-guide (training-only)",
     )
+    parser.add_argument(
+        "--balanced-family-quota",
+        action="store_true",
+        default=False,
+        help="Use deterministic 12-slot balanced family quota across FULL_CLAMP, RAIL_XY, BRIDGE_MBB, KEEPOUT, DUAL_PAD, 3D, etc. (zero canonical leakage)",
+    )
+    parser.add_argument("--shard-offset", type=int, default=0, help="Global episode offset for --balanced-family-quota across parallel shards")
     parser.add_argument("--huber-beta", type=float, default=None, help="Override Huber beta in train_selfplay_step.py")
     parser.add_argument("--lambda-pair", type=float, default=None, help="Override counterfactual pairwise loss weight in train_selfplay_step.py")
     parser.add_argument("--eval-p2-steps", type=int, default=None, help="Override Phase-2 step budget for extended/OOD evaluations")

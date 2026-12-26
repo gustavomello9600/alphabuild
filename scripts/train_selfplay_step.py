@@ -584,6 +584,7 @@ def main() -> None:
         val_games = []
 
     wu_bp_strats = [s.strip() for s in args.wu_bp_strategies.split(",") if s.strip()] or None
+    wu_bp_muted = bool(wu_bp_strats and any(s.upper() == "NONE" for s in wu_bp_strats))
 
     sp_train = SelfPlayDataset(
         sp_paths,
@@ -874,10 +875,10 @@ def main() -> None:
             val_wu_m = (
                 _run_epoch(
                     model, val_wu_loader, None, None, device, is_distributed, is_main, use_amp,
-                    args.lambda_policy, args.lambda_value, args.lambda_bp, args.lambda_log_c, args.lambda_conn, 0.0, 0.0,
+                    args.lambda_policy, args.lambda_value, 0.0 if wu_bp_muted else args.lambda_bp, args.lambda_log_c, args.lambda_conn, 0.0, 0.0,
                     0.0, "Val-WU",
                     huber_beta=args.huber_beta,
-                    eval_bp_empty=bool(args.eval_bp_empty),
+                    eval_bp_empty=bool(args.eval_bp_empty and not wu_bp_muted),
                 )
                 if val_wu_loader is not None
                 else None

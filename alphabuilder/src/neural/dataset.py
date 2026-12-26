@@ -133,11 +133,11 @@ class TopologyDatasetV31(Dataset):
         self.phase_filter = phase_filter
         self.preload_to_ram = preload_to_ram
         self.compute_legal_mask = compute_legal_mask
-        self.bp_allowed_strategies: Optional[set] = (
-            {str(s).strip().upper() for s in bp_allowed_strategies if str(s).strip()}
-            if bp_allowed_strategies is not None
-            else None
-        )
+        if bp_allowed_strategies is None:
+            self.bp_allowed_strategies: Optional[set] = None
+        else:
+            norm_strats = {str(s).strip().upper() for s in bp_allowed_strategies if str(s).strip()}
+            self.bp_allowed_strategies = set() if ("NONE" in norm_strats) else norm_strats
 
         self.allowed_episode_ids: Optional[set] = None
         if episode_ids is not None:
