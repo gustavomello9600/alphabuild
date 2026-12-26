@@ -1,0 +1,254 @@
+{
+  "method": "Path A (100% BESO-Free Euler-Bernoulli Physics-Ignited Option 2 Bootstrap)",
+  "total_wall_min": 292.17,
+  "gate3_eval_min": 115.49,
+  "best_epoch": 4,
+  "baseline_v52_opt2": {
+    "ext_score": 0.5165,
+    "ext_C": 338.0,
+    "ext_V_pct": 15.21,
+    "ext_hollow_pct": 3.04,
+    "ext_Iy": 0.1898,
+    "ood_score": 0.4511,
+    "combo": 0.4838
+  },
+  "reference_v51_beso_teacher": {
+    "ext_score": 0.5826,
+    "ext_C": 278.4,
+    "ext_V_pct": 12.99,
+    "ext_hollow_pct": 35.04,
+    "ext_Iy": 0.3015,
+    "ood_score": 0.5256,
+    "combo": 0.5541
+  },
+  "target_beso3d_pareto": {
+    "ext_score": 0.6235,
+    "ext_C": 299.0,
+    "ext_V_pct": 11.03,
+    "ext_hollow_pct": 60.8,
+    "ood_score": 0.6128,
+    "combo": 0.6182
+  },
+  "v53_path_a_last": {
+    "ext": {
+      "n": 6,
+      "conn": 6,
+      "stop": 2,
+      "score": 0.5196,
+      "compliance": 318.7,
+      "volume_pct": 14.56,
+      "hollow_pct": 14.71,
+      "inertia_y": 0.2296,
+      "rem_pct": 13.31,
+      "value_mae": 0.1061,
+      "per_scenario": {
+        "S1_cantilever_long_center": {
+          "score": 0.5569,
+          "C": 368.3,
+          "V_pct": 10.99,
+          "hollow_pct": 56.6,
+          "Iy": 0.386,
+          "end": "MCTS_STOP"
+        },
+        "S2_cantilever_tip_bottom": {
+          "score": 0.3869,
+          "C": 430.4,
+          "V_pct": 16.82,
+          "hollow_pct": 0.7,
+          "Iy": 0.144,
+          "end": "MAX_PHASE2_STEPS"
+        },
+        "S3_cantilever_midspan_top": {
+          "score": 0.54,
+          "C": 221.3,
+          "V_pct": 14.76,
+          "hollow_pct": 0.7,
+          "Iy": 0.14,
+          "end": "MAX_PHASE2_STEPS"
+        },
+        "S4_rail_xy_center": {
+          "score": 0.4155,
+          "C": 410.4,
+          "V_pct": 16.8,
+          "hollow_pct": 17.9,
+          "Iy": 0.238,
+          "end": "MCTS_STOP"
+        },
+        "S5_rail_xy_3d_eccentric": {
+          "score": 0.4618,
+          "C": 399.2,
+          "V_pct": 15.11,
+          "hollow_pct": 0.0,
+          "Iy": 0.13,
+          "end": "REWARD_CONVERGENCE"
+        },
+        "S6_short_deep_clamp": {
+          "score": 0.7565,
+          "C": 82.8,
+          "V_pct": 12.89,
+          "hollow_pct": 12.4,
+          "Iy": 0.339,
+          "end": "MAX_PHASE2_STEPS"
+        }
+      }
+    },
+    "ood": {
+      "n": 4,
+      "conn": 4,
+      "stop": 3,
+      "score": 0.4715,
+      "compliance": 1041.0,
+      "volume_pct": 9.86,
+      "hollow_pct": 36.43,
+      "inertia_y": 0.3877,
+      "rem_pct": 8.75,
+      "value_mae": 0.2118,
+      "per_scenario": {
+        "G1_dual_pad_angled": {
+          "score": 0.2518,
+          "C": 2195.6,
+          "V_pct": 11.39,
+          "hollow_pct": 36.7,
+          "Iy": 0.383,
+          "end": "MCTS_STOP"
+        },
+        "G2_bridge_mbb": {
+          "score": 0.5485,
+          "C": 572.2,
+          "V_pct": 7.85,
+          "hollow_pct": 5.7,
+          "Iy": 0.35,
+          "end": "MCTS_STOP"
+        },
+        "G3_keepout_window": {
+          "score": 0.4974,
+          "C": 1148.1,
+          "V_pct": 7.26,
+          "hollow_pct": 61.9,
+          "Iy": 0.414,
+          "end": "REWARD_CONVERGENCE"
+        },
+        "G4_thick_3d_48x24x12": {
+          "score": 0.5884,
+          "C": 248.0,
+          "V_pct": 12.94,
+          "hollow_pct": 41.4,
+          "Iy": 0.403,
+          "end": "MCTS_STOP"
+        }
+      }
+    },
+    "combo": 0.4955
+  },
+  "v53_path_a_best": {
+    "ext": {
+      "n": 6,
+      "conn": 6,
+      "stop": 3,
+      "score": 0.5271,
+      "compliance": 427.9,
+      "volume_pct": 12.71,
+      "hollow_pct": 16.31,
+      "inertia_y": 0.2059,
+      "rem_pct": 14.7,
+      "value_mae": 0.1088,
+      "per_scenario": {
+        "S1_cantilever_long_center": {
+          "score": 0.574,
+          "C": 408.8,
+          "V_pct": 9.64,
+          "hollow_pct": 58.7,
+          "Iy": 0.397,
+          "end": "MCTS_STOP"
+        },
+        "S2_cantilever_tip_bottom": {
+          "score": 0.3983,
+          "C": 652.7,
+          "V_pct": 13.82,
+          "hollow_pct": 1.8,
+          "Iy": 0.12,
+          "end": "MAX_PHASE2_STEPS"
+        },
+        "S3_cantilever_midspan_top": {
+          "score": 0.551,
+          "C": 224.5,
+          "V_pct": 14.21,
+          "hollow_pct": 2.4,
+          "Iy": 0.155,
+          "end": "MAX_PHASE2_STEPS"
+        },
+        "S4_rail_xy_center": {
+          "score": 0.4492,
+          "C": 499.1,
+          "V_pct": 14.26,
+          "hollow_pct": 20.2,
+          "Iy": 0.235,
+          "end": "MCTS_STOP"
+        },
+        "S5_rail_xy_3d_eccentric": {
+          "score": 0.4329,
+          "C": 674.5,
+          "V_pct": 13.08,
+          "hollow_pct": 4.1,
+          "Iy": 0.113,
+          "end": "REWARD_CONVERGENCE"
+        },
+        "S6_short_deep_clamp": {
+          "score": 0.7573,
+          "C": 108.2,
+          "V_pct": 11.23,
+          "hollow_pct": 10.5,
+          "Iy": 0.216,
+          "end": "MCTS_STOP"
+        }
+      }
+    },
+    "ood": {
+      "n": 4,
+      "conn": 4,
+      "stop": 3,
+      "score": 0.5338,
+      "compliance": 561.0,
+      "volume_pct": 9.94,
+      "hollow_pct": 39.38,
+      "inertia_y": 0.3833,
+      "rem_pct": 4.17,
+      "value_mae": 0.2812,
+      "per_scenario": {
+        "G1_dual_pad_angled": {
+          "score": 0.5388,
+          "C": 728.7,
+          "V_pct": 8.37,
+          "hollow_pct": 52.5,
+          "Iy": 0.426,
+          "end": "MCTS_STOP"
+        },
+        "G2_bridge_mbb": {
+          "score": 0.5,
+          "C": 463.6,
+          "V_pct": 10.27,
+          "hollow_pct": 0.0,
+          "Iy": 0.29,
+          "end": "REWARD_CONVERGENCE"
+        },
+        "G3_keepout_window": {
+          "score": 0.5106,
+          "C": 743.8,
+          "V_pct": 9.38,
+          "hollow_pct": 56.3,
+          "Iy": 0.426,
+          "end": "MCTS_STOP"
+        },
+        "G4_thick_3d_48x24x12": {
+          "score": 0.5859,
+          "C": 307.9,
+          "V_pct": 11.73,
+          "hollow_pct": 48.8,
+          "Iy": 0.392,
+          "end": "MCTS_STOP"
+        }
+      }
+    },
+    "combo": 0.5305
+  }
+}
