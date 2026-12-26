@@ -1,0 +1,12 @@
+\chapter{Metodologia}
+\label{cap:metodologia}
+
+Apresentar apenas a formulação consolidada de um algoritmo, com equações limpas, arquitetura definida e hiperparâmetros calibrados, pode fazer escolhas motivadas pela mecânica dos sólidos parecerem arbitrárias ou heurísticas.
+Neste trabalho, porém, cada componente da estratégia final resultou de um obstáculo físico, numérico ou estatístico medido na iteração anterior.
+
+Por essa razão, o capítulo divide-se em duas seções.
+A Seção~\ref{sec:metodologia_exploracao} (\textit{Exploração}) reconstrói o percurso que definiu a abordagem: parte do projeto anterior com algoritmos genéticos até a formulação em jogo construtivo tridimensional, passa pela auditoria do primeiro protótipo, pela construção de um ambiente de visualização científica e pela concepção da rede \texttt{Phys-UViT 3D}, e acompanha a escalada do auto-jogo (\textit{self-play}) até o rompimento da barreira de inércia flexional sem oráculos evolucionários externos.
+A Seção~\ref{sec:metodologia_definicao} (\textit{Definição}) apresenta a formalização matemática e a especificação reprodutível da estratégia consolidada, abrangendo as duas hipóteses introduzidas no Capítulo~\ref{cap:introducao}, o processo de decisão, a recompensa física, a arquitetura neural, o motor de busca e o protocolo experimental que fundamentam os resultados do Capítulo~\ref{cap:resultados}.
+
+\input{capitulos/03a_metodologia_exploracao}
+\input{capitulos/03b_metodologia_definicao}

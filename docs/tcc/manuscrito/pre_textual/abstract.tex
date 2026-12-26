@@ -1,0 +1,20 @@
+% Abstract in English (ABNT NBR 6028 + DEC/CCET/UFS standard header)
+
+\setlength{\absparsep}{12pt}
+\begin{resumo}[Abstract]
+  \begin{otherlanguage*}{english}
+    \cabecalhoabstract
+      {Structures -- Computational Mechanics and Structural Topology Optimization}
+      {A Building Game: Modeling Structural Topology Optimization as a Game to Explore Deeper Minima in Design Space Through Tree Search Guided by Deep Neural Networks}
+      {Gustavo Alexandre Souza Mello}
+      {Prof. Dr. Jorge Carvalho Costa}
+      {Prof. Dr. Jorge Carvalho Costa (DEC/CCET/UFS -- Chair); [1st Examiner -- Institution]; [2nd Examiner -- Institution]}
+
+    \noindent
+    Structural topology optimization determines the distribution of material and voids that maximizes mechanical performance under given supports, loads, and design constraints. The continuous solid isotropic material with penalization method uses intermediate densities that frequently disconnect upon binarization, whereas bi-directional evolutionary structural optimization starts from a solid block without memory across problems and stalls in local minima imposed by its spatial filter. This thesis develops, formulates, and evaluates the \textit{AlphaBuilder} platform, which models discrete three-dimensional structural topology optimization as a sequential building game solved through Monte Carlo tree search and deep neural networks. Two hypotheses steer the study: the nonlocal elastic coupling of the inverse stiffness operator demands global self-attention beyond local convolutions, and overparameterized neural parameterization coupled with tree search can escape shallow local minima. The problem is cast as a deterministic two-phase Markov decision process, combining connected growth from empty space with binary refinement verified by the three-dimensional finite element method and breadth-first search, under a reward calibrated across logarithmic compliance, volume fraction, displacement, and connectivity. The hybrid neural architecture, with nearly five million parameters, joins shallow convolutions, transformer blocks with global self-attention, three-dimensional rotary positional encoding, physical conditioning, and auxiliary heads, coupled to search over a directed acyclic graph and a scientific interface in Rust and Python. Training pairs supervised pretraining on four thousand episodes with progressive self-play ignited by an analytical Euler and Bernoulli beam scaffold, free of evolutionary teachers. Results consolidated through the ninth generation confirm the numerical parity of the fast solver and corroborate the first hypothesis: the global self-attention network outperformed the convolutional baseline fourteen epochs earlier, eliminated overshoot beyond the load in all six canonical scenarios, and reached one hundred percent connectivity accuracy outside the training distribution. A physical audit further proved that stiffer binary topologies exist than the evolutionary reference across all ten scenarios. In self-play without evolutionary supervision, diagnosing a signal-to-noise barrier during internal carving and introducing analytical ignition moved the agent from solid beams to hollow trusses: in binary form, the system surpassed the continuous reference, beat the evolutionary reference in three of the ten scenarios, matched its stiffness on an unseen thick domain, and triggered autonomous handoff in three scenarios. Final results from the ongoing tenth generation remain reserved for post-training update. Combining exact computational mechanics, global self-attention, and deliberative tree search thus offers a viable, generalizable route for automated three-dimensional binary structural design, especially under discrete non-differentiable constraints.
+
+    \vspace{\onelineskip}
+    \noindent
+    \textbf{Keywords:} structural topology optimization; deep reinforcement learning; Monte Carlo tree search; deep neural networks; finite element method.
+  \end{otherlanguage*}
+\end{resumo}

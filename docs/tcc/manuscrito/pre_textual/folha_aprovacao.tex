@@ -1,0 +1,60 @@
+% Folha de aprovação -- Padrão DEC/CCET/UFS
+% Na versão definitiva pós-defesa, substituir pela página assinada pela banca
+% (ou inserir via \includepdf{figuras/folha_aprovacao_assinada.pdf}).
+
+\begin{folhadeaprovacao}
+  \begin{center}
+    {\bfseries\normalsize\MakeTextUppercase{\imprimirautor}}
+
+    \vspace*{1.6cm}
+
+    {\bfseries\large\MakeTextUppercase{\imprimirtitulo}}%
+    \sehouversubtitulo{%
+      {\bfseries\large:}\\[0.35em]%
+      {\normalfont\normalsize\imprimirsubtitulo}%
+    }
+  \end{center}
+
+  \vspace*{1.0cm}
+
+  \noindent\hspace*{0.42\textwidth}%
+  \begin{minipage}{0.56\textwidth}
+    \SingleSpacing\normalsize
+    \imprimirpreambulo
+  \end{minipage}
+
+  \vspace*{1.0cm}
+
+  \noindent
+  Aprovado em: \underline{\hspace{1.2cm}} de \underline{\hspace{3.8cm}} de 2026.
+  \hfill
+  Nota final: \underline{\hspace{2.2cm}}
+
+  \vspace*{1.0cm}
+
+  \begin{center}
+    {\bfseries\normalsize BANCA EXAMINADORA}
+  \end{center}
+
+  \assinaturanota{%
+    \textbf{Prof. Dr. Jorge Carvalho Costa -- UFS}\\
+    Presidente (Orientador)%
+  }{Nota}
+
+  \assinaturanota{%
+    \textbf{Prof. [Titulação e Nome do 1º Examinador] -- [Instituição]}\\
+    1º Examinador%
+  }{Nota}
+
+  \assinaturanota{%
+    \textbf{Prof. [Titulação e Nome do 2º Examinador] -- [Instituição]}\\
+    2º Examinador%
+  }{Nota}
+
+  \vspace*{\fill}
+
+  \begin{center}
+    {\normalsize\imprimirlocal\par}
+    {\normalsize\imprimirdata}
+  \end{center}
+\end{folhadeaprovacao}

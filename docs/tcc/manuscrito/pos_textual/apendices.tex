@@ -1,0 +1,296 @@
+\begin{apendicesenv}
+
+\chapter{Hiperparâmetros consolidados e especificação geométrica dos cenários de avaliação}
+\label{ap:hiperparametros}
+
+Este apêndice consolida todos os hiperparâmetros arquiteturais, de otimização, de busca em árvore e da função de recompensa utilizados nas campanhas experimentais auditadas nesta monografia, bem como a especificação geométrica exata em coordenadas de voxel dos dez cenários de avaliação (\texttt{S1--S6} e \texttt{OOD G1--G4}) e da cota balanceada da geração \texttt{v5.4}, para reprodutibilidade integral dos experimentos \cite{alphabuilder2025repo}.
+
+\section{Hiperparâmetros das arquiteturas neurais, pré-treino e ciclo de auto-jogo}
+
+A Tabela~\ref{tab:ap_hiper_redes} reúne as especificações comparativas das três arquiteturas volumétricas avaliadas ao longo da pesquisa (\texttt{SimpleBackbone v3.3}, \texttt{Swin-UNETR} e \texttt{Phys-UViT 3D}), e o Quadro~\ref{qua:ap_hiper_mcts_treino} consolida os hiperparâmetros finais de busca MCTS e treinamento da campanha de produção (\texttt{v4.5} e \texttt{v5.4 Path A}).
+
+\begin{table}[htb]
+  \centering
+  \caption{Especificação consolidada das arquiteturas neurais 3D avaliadas no projeto \textit{AlphaBuilder}}
+  \label{tab:ap_hiper_redes}
+  \scriptsize
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    Parâmetro / Propriedade & \texttt{SimpleBackbone v3.3} & \texttt{Swin-UNETR} & \texttt{Phys-UViT 3D} \\
+    \midrule
+    Arquivo-fonte & \texttt{neural/model.py} & \texttt{neural/model.py} & \texttt{neural/phys\_uvit.py} \\
+    Parâmetros exatos (base / \textit{Stage 6}) & $4\,433\,132$ & $6\,831\,758$ & $4\,912\,683$ / $4\,916\,718$ \\
+    Canais de entrada espaciais & $11$ ($7$ fís. $+ 3$ Coord $+ 1$ \textit{mask}) & $7$ físicos & $9$ ($7$ fís. $+$ \texttt{valid} $+$ \texttt{keepout}) \\
+    Divisor espacial obrigatório & $8$ & $32$ & $4$ \\
+    \textit{Zero-padding} em $64\times 32\times 8$ & $0{,}0\%$ & $75{,}0\%$ ($64\times 32\times 32$) & $0{,}0\%$ \\
+    Largura base (\texttt{feature\_size}) & $24$ & $24$ & $32$ \\
+    Gargalo em $64\times 32\times 8$ & $8\times 4\times 1$ ($192$ ch) & Janelas $7\times 7\times 7$ & $16\times 8\times 2$ ($256$ \textit{tokens}, $E=192$) \\
+    Mecanismo global & Dilatações $[2,2,1]$ e $[4,2,1]$ & Janelas deslocadas (4 níveis) & $5$ blocos MHSA global ($6$ cabeças, $d_h=32$) \\
+    Codificação posicional & \textit{CoordConv} $[-1,1]$ & Viés relativo de janela & \texttt{3D Axial RoPE} ($\theta = 100{,}0$) \\
+    Normalização e ativação & \texttt{GroupNorm}(8) + \texttt{SiLU} & \texttt{InstanceNorm}/\texttt{LN} & \texttt{GroupNorm}(8) + \texttt{AdaLN-Zero} + \texttt{SwiGLU} \\
+    Vetor de invariantes físicos & $9$ descritores & --- & $12$ descritores invariantes $D_4 \times \mathbb{Z}_2$ \\
+    Cabeças de saída & \texttt{Policy}, \texttt{Value}, \texttt{Blueprint} & \texttt{Policy}, \texttt{Value} & \texttt{Policy}, \texttt{FactoredValue}, \texttt{BP}, \texttt{SED}, \texttt{Op} \\
+    \bottomrule
+  \end{tabularx}
+  \legend{Fonte: Elaborado pelo autor (2026), com base nos arquivos-fonte de \citeonline{alphabuilder2025repo}. Nota: Na \texttt{Phys-UViT 3D}, os $4\,916\,718$ parâmetros do \textit{Stage 6 v4.3+} correspondem a $4\,884\,839$ ativos do \textit{Stage 5} somados a \texttt{sed\_head} ($27\,844$), \texttt{op\_head} ($1\,155$) e dois adaptadores \texttt{SED} \textit{zero-init} ($2 \times 1\,440$).}
+\end{table}
+
+\begin{quadro}[htb]
+  \centering
+  \caption{Hiperparâmetros consolidados do motor MCTS de produção (\texttt{v4.5}) e do treinamento \textit{Stage 6 v5.4 Path A}}
+  \label{qua:ap_hiper_mcts_treino}
+  \scriptsize
+  \begin{tabularx}{\textwidth}{|p{4.3cm}|p{3.9cm}|X|}
+    \hline
+    \textbf{Módulo / Componente} & \textbf{Parâmetro} & \textbf{Valor consolidado e função operacional} \\
+    \hline
+    \multirow{6}{*}{Busca MCTS-DAG (\texttt{v4.5})}
+      & Simulações / lote VL & $160$ simulações/passo; \texttt{batch\_size = 8} (perda virtual) \\
+      & Constante $c_{\text{puct}}$ e \textit{MixMax} & $c_{\text{puct}} = 1{,}2$ (P1) / $1{,}0$ (P2); $\beta = 0{,}75$ (P1) / $1{,}0$ (P2) \\
+      & FPU relativo ($\delta_{\text{fpu}}$) & $0{,}20$ (Fase~1) / $0{,}25$ (Fase~2); $\text{FPU} = \max(-1, Q_{\text{pai}} - \delta_{\text{fpu}})$ \\
+      & Regras de produção fixas & \texttt{bidirectional\_p1=False}, \texttt{surface\_only\_remove=False}, \texttt{allow\_swap\_macro=False} \\
+      & Controle de parada e sobrepeso & \texttt{stop\_prior\_cap=0,12}; \texttt{overweight\_rem\_boost=True} ($0{,}30 \to 0{,}55$ se $V > 13{,}5\%$) \\
+      & Candidatos macro e \texttt{SED} & \texttt{macro\_num\_candidates=20}; \texttt{sed\_guided\_candidates=True}; agenda $(48, 32, 24, 16, 12)$ \\
+    \hline
+    \multirow{3}{*}{Controle da Fase~2 (\texttt{p2\_control})}
+      & Portão unificado de parada & \texttt{min\_stop\_steps\_after\_vol=40}; \texttt{min\_stop\_no\_improve=16}; veto em $V > 15{,}5\%$ até \texttt{streak=22} \\
+      & Região de confiança ancorada & \texttt{drop\_tol = 0,08}; \texttt{comp\_mult = 1,80} (frente ao estado atual e ao pico do episódio) \\
+      & Retropropagação de valor & $z_t = \max_{\tau \ge t}[R_{\text{total}}(\tau)\,\gamma^{\tau - t}]$ com fator de desconto $\gamma = 0{,}99$ \\
+    \hline
+    \multirow{5}{*}{Treino \textit{Stage 6 v5.4} (DDP $2\times\text{T4}$)}
+      & Otimizador e taxa de aprendizado & \texttt{AdamW} \cite{loshchilov2019decoupled}; \texttt{batch\_size = 24}; $\eta = 2{,}5\times 10^{-5}$ (\texttt{Gen 9}) e $2{,}0\times 10^{-5}$ (\texttt{Gen 10}) \\
+      & Mistura de \textit{replay} (\textit{self-play}) & Fração de auto-jogo $72\%$ (\texttt{Gen 9}) e $75\%$ (\texttt{Gen 10}); $6$ épocas por geração \\
+      & Pesos da perda multi-cabeça & $\lambda_{\text{pol}}=1{,}0$; $\lambda_{\text{val}}=2{,}5$; $\lambda_{\text{bp}}=0{,}50$; $\lambda_{\log C}=0{,}50$; $\lambda_{\text{op}}=0{,}35$; $\lambda_{\text{pair}}=2{,}0$ \\
+      & Supervisão da \texttt{blueprint\_head} & \texttt{--wu-bp-strategies NONE}; $\lambda_{\text{bp,empty}}=0{,}75$; multiplicador de LR $5\times$ (\texttt{G9}) / $3\times$ (\texttt{G10}) \\
+      & \textit{Buffer} oco e cota de coleta & $20$ (\texttt{v5.3}) $+$ $36$ (\texttt{Gen 9}) $+$ $24$ (\texttt{Gen 10}) $= 80$ jogos; cota determinística de $12$ \textit{slots} \\
+    \hline
+  \end{tabularx}
+  \legend{Fonte: Elaborado pelo autor (2026), compilado de \texttt{engine.py}, \texttt{p2\_control.py} e \texttt{build\_v54\_gen9\_10\_kaggle\_notebook.py} \cite{alphabuilder2025repo}.}
+\end{quadro}
+
+\section{Constantes físicas, recompensa \texttt{v3.3} e vetores normativos de paridade}
+
+No modelo elástico tridimensional adotado em todos os ensaios de \texttt{DOLFINx} e \texttt{fast\_amg}, os elementos hexaédricos unitários ($h = 1{,}0$) possuem módulo de Young $E_0 = 100{,}0$, coeficiente de Poisson $\nu = 0{,}25$, expoente de penalização \textit{SIMP} $p = 3{,}0$ e rigidez residual do vazio $\varepsilon = 10^{-6}$. A escala nodal de força vale $1{,}125$, correspondendo a uma carga vertical integrada de $-36{,}0$ sobre a região de aplicação. As constantes exatas da recompensa \texttt{v3.3} são: \texttt{COMPLIANCE\_BASE} $= 1{,}15$, \texttt{COMPLIANCE\_SLOPE} $= 0{,}35$, \texttt{COMPLIANCE\_MIN} $= -0{,}60$, \texttt{COMPLIANCE\_MAX} $= +0{,}90$, \texttt{VOLUME\_REFERENCE} $= 0{,}10$, \texttt{VOLUME\_SENSITIVITY} $= 2{,}5$, \texttt{VOLUME\_BONUS\_MAX} $= +0{,}30$, \texttt{VOLUME\_PENALTY\_MAX} $= 0{,}60$, $u_{\lim} = 128\,000{,}0$ (fator de escala real $500\,000{,}0$), início de penalidade de deslocamento em $70\%$ de $u_{\lim}$ (teto $0{,}50$) e penalidade de ilhas de $0{,}02$ por ilha excedente mais $0{,}10$ vezes a fração de voxels soltos (teto $0{,}30$).
+
+A Tabela~\ref{tab:ap_vetores_normativos} reproduz integralmente os oito vetores normativos utilizados nos testes automatizados (\texttt{cargo test -p ab-core} e \texttt{pytest}) para garantir paridade numérica bit a bit entre a biblioteca Rust \texttt{crates/ab-core/src/reward.rs} e o módulo Python \texttt{alphabuilder/src/logic/selfplay/reward.py}.
+
+\begin{table}[htb]
+  \centering
+  \caption{Oito vetores normativos de verificação de paridade exata da recompensa \texttt{v3.3} entre Rust (\texttt{ab-core}) e Python}
+  \label{tab:ap_vetores_normativos}
+  \scriptsize
+  \begin{tabular}{cccc|rrrrr}
+    \toprule
+    $C$ (\si{\joule}) & $V$ & Válido & $u_{\max}$ & $S_C(C)$ & $B_V(V)$ & $R_{\text{FEM}}$ & $P_{\text{disp}}$ & $R_{\text{jogo}}$ \\
+    \midrule
+    $100{,}0$           & $0{,}10$ & Sim & $50{,}0$      & $+0{,}800$ & $0{,}000$  & $+0{,}800$ & $0{,}000000$ & $+0{,}800000$ \\
+    $1\,000{,}0$        & $0{,}10$ & Sim & $500{,}0$     & $+0{,}450$ & $0{,}000$  & $+0{,}450$ & $0{,}000000$ & $+0{,}450000$ \\
+    $1\,000{,}0$        & $0{,}15$ & Sim & $500{,}0$     & $+0{,}450$ & $-0{,}125$ & $+0{,}325$ & $0{,}000000$ & $+0{,}325000$ \\
+    $1\,000{,}0$        & $0{,}08$ & Sim & $100\,000{,}0$& $+0{,}450$ & $+0{,}050$ & $+0{,}500$ & $0{,}135417$ & $+0{,}364583$ \\
+    $1\,000{,}0$        & $0{,}10$ & Sim & $130\,000{,}0$& $+0{,}450$ & $0{,}000$  & $+0{,}450$ & $0{,}500000$ & $-1{,}000000$ \\
+    $1\,000{,}0$        & $0{,}10$ & Não & $50{,}0$      & $+0{,}450$ & $0{,}000$  & $+0{,}450$ & $0{,}000000$ & $-1{,}000000$ \\
+    $1\,000\,000{,}0$   & $0{,}10$ & Sim & $100{,}0$     & $-0{,}600$ & $0{,}000$  & $-0{,}600$ & $0{,}000000$ & $-0{,}600000$ \\
+    $10{,}0$            & $0{,}05$ & Sim & $10{,}0$      & $+0{,}900$ & $+0{,}125$ & $+1{,}000$ & $0{,}000000$ & $+1{,}000000$ \\
+    \bottomrule
+  \end{tabular}
+  \legend{Fonte: Elaborado pelo autor (2026), conforme especificação normativa em \texttt{crates/ab-core/src/reward.rs} \cite{alphabuilder2025repo}.}
+\end{table}
+
+\section{Especificação geométrica dos dez cenários de avaliação (\texttt{S1--S6} e \texttt{G1--G4})}
+
+A Tabela~\ref{tab:ap_cenarios_geom} especifica exatamente as resoluções, condições de contorno, coordenadas de carga e regiões proibidas dos seis cenários canônicos retidos (\texttt{S1--S6}, estritamente excluídos da amostragem de treino via guarda \texttt{is\_near\_canonical\_scenario(tol\_xy=1)}) e dos quatro cenários fora da distribuição (\texttt{G1--G4}). Na campanha \texttt{v5.4}, cada bloco de 12 episódios de coleta percorre a cota determinística balanceada \texttt{BALANCED\_FAMILY\_SLOTS}: dois \textit{slots} de \texttt{full\_clamp\_general}, dois de \texttt{rail\_xy\_general}, um de \texttt{full\_clamp\_asym}, um de \texttt{rail\_xy\_asym}, um de \texttt{bridge\_mbb}, um de \texttt{keepout\_window}, um de \texttt{dual\_pad\_angled}, um de \texttt{multires\_3d} (alternando $(48,24,12)$, $(48,32,8)$ e $(64,24,8)$), um de \texttt{partial\_center\_3d} e um alternando \texttt{corner\_l\_support} e \texttt{two\_point\_load}.
+
+\begin{table}[htb]
+  \centering
+  \caption{Especificação geométrica exata em índices de voxel dos cenários canônicos (\texttt{S1--S6}) e fora da distribuição (\texttt{G1--G4})}
+  \label{tab:ap_cenarios_geom}
+  \scriptsize
+  \setlength{\tabcolsep}{2.8pt}
+  \begin{tabularx}{\textwidth}{@{}llcll>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    ID & Resolução & Apoio (\texttt{bc\_type}) & Região de apoio fixa & Carga $(x, y, [z_0, z_1))$ & Vetor / Observação \\
+    \midrule
+    \texttt{S1} & $64\times 32\times 8$ & \texttt{FULL\_CLAMP} & $x=0$ ($u_x=u_y=u_z=0$) & $(63, 16, [3,5))$ & $(0, -1, 0)$ \\
+    \texttt{S2} & $64\times 32\times 8$ & \texttt{FULL\_CLAMP} & $x=0$ ($u_x=u_y=u_z=0$) & $(63, 6, [3,5))$  & $(0, -1, 0)$ (assim. inf.) \\
+    \texttt{S3} & $64\times 32\times 8$ & \texttt{FULL\_CLAMP} & $x=0$ ($u_x=u_y=u_z=0$) & $(44, 24, [3,5))$ & $(0, -1, 0)$ (vão médio sup.) \\
+    \texttt{S4} & $64\times 32\times 8$ & \texttt{RAIL\_XY}    & $x=0$ ($u_x=u_y=0$, $u_z$ livre) & $(58, 16, [3,5))$ & $(0, -1, 0)$ \\
+    \texttt{S5} & $64\times 32\times 8$ & \texttt{RAIL\_XY}    & $x=0$ ($u_x=u_y=0$, $u_z$ livre) & $(52, 11, [1,3))$ & $(0, -1, 0)$ (excêntrica 3D) \\
+    \texttt{S6} & $64\times 32\times 8$ & \texttt{FULL\_CLAMP} & $x=0$ ($u_x=u_y=u_z=0$) & $(36, 16, [3,5))$ & $(0, -1, 0)$ (curta profunda) \\
+    \midrule
+    \texttt{G1} & $64\times 32\times 8$ & \texttt{DUAL\_PAD}   & $x=0$, $y\in[0,8)\cup[24,32)$ & $(58, 16, [3,5))$ & $(\sin 30^\circ, -\cos 30^\circ, 0)$ \\
+    \texttt{G2} & $64\times 32\times 8$ & \texttt{BRIDGE\_MBB} & Pino $x=0$, rolete $u_y$ $x=63$ ($y\in[0,6)$) & $(32, 30, [3,5))$ & $(0, -1, 0)$ (ponte MBB) \\
+    \texttt{G3} & $64\times 32\times 8$ & \texttt{KEEPOUT}     & $x=0$ ($u_x=u_y=u_z=0$) & $(60, 16, [3,5))$ & Janela $x\in[18,38), y\in[10,22)$ \\
+    \texttt{G4} & $48\times 24\times 12$& \texttt{FULL\_CLAMP} & $x=0$ ($u_x=u_y=u_z=0$) & $(47, 14, [1,3))$ & $(0, -1, 0)$ ($13\,824$ voxels) \\
+    \bottomrule
+  \end{tabularx}
+  \legend{Fonte: Elaborado pelo autor (2026), extraído de \texttt{scripts/evaluate\_inference\_scenarios.py} e \texttt{scenarios\_stage6.py} \cite{alphabuilder2025repo}. Nota: Em todos os cenários, a mancha de aplicação da carga é expandida com semilargura de $1$ voxel em $Y$ e $Z$ via \texttt{get\_load\_region\_bounds}.}
+\end{table}
+
+\chapter{Trechos simplificados e comentados do código-fonte}
+\label{ap:codigo}
+
+Para documentar a tradução entre as equações do Capítulo~\ref{cap:metodologia} e a implementação em Python/\texttt{PyTorch} \cite{paszke2019pytorch}, apresentam-se três trechos simplificados e comentados correspondentes aos núcleos do sistema: a função de recompensa física \texttt{v3.3} (Código~\ref{cod:recompensa_v33}), a regra de seleção PUCT-MCTS com \textit{MixMax}, FPU relativo e guarda anti-ciclo DAG (Código~\ref{cod:puct_mcts}), e o fluxo \textit{forward} completo da rede \texttt{Phys-UViT 3D} (Código~\ref{cod:phys_uvit_forward}). O código integral e a suíte completa de testes unitários encontram-se publicados no repositório do projeto \cite{alphabuilder2025repo}.
+
+\begin{codigo}[htb]
+  \caption{Implementação simplificada e comentada da função de recompensa física \texttt{v3.3} (\texttt{reward.py})}
+  \label{cod:recompensa_v33}
+  \begin{lstlisting}[language=Python]
+import numpy as np
+
+# Constantes calibradas no Piloto v3.3 (paridade exata com Rust ab-core)
+COMPLIANCE_BASE = 1.15
+COMPLIANCE_SLOPE = 0.35
+COMPLIANCE_MIN, COMPLIANCE_MAX = -0.60, 0.90
+VOLUME_REFERENCE = 0.10
+VOLUME_SENSITIVITY = 2.5
+VOLUME_BONUS_MAX, VOLUME_PENALTY_MAX = 0.30, 0.60
+DISPLACEMENT_LIMIT_RAW = 128000.0
+
+def calculate_compliance_score(compliance: float) -> float:
+    """Mapeamento logaritmico S_C(C) com piso de saturacao c_sat = 51.79 J."""
+    if compliance <= 0.0:
+        return COMPLIANCE_MAX
+    log_c = np.log10(max(compliance, 1.0))
+    score = COMPLIANCE_BASE - COMPLIANCE_SLOPE * (log_c - 1.0)
+    return float(np.clip(score, COMPLIANCE_MIN, COMPLIANCE_MAX))
+
+def calculate_volume_bonus(vol_frac: float) -> float:
+    """Parcela volumetrica linear B_V(V), inversamente proporcional a massa."""
+    adj = (VOLUME_REFERENCE - vol_frac) * VOLUME_SENSITIVITY
+    return float(np.clip(adj, -VOLUME_PENALTY_MAX, VOLUME_BONUS_MAX))
+
+def calculate_displacement_penalty(max_disp: float, u_lim: float = DISPLACEMENT_LIMIT_RAW) -> float:
+    """Penalidade suave pre-colapso iniciando em 70% de u_lim (teto 0.50)."""
+    ratio = float(max_disp) / float(u_lim)
+    if ratio <= 0.70:
+        return 0.0
+    return float(0.50 * np.clip((ratio - 0.70) / 0.30, 0.0, 1.0))
+
+def calculate_reward(compliance: float, vol_frac: float, is_valid: bool,
+                     max_disp: float, n_islands: int, loose_frac: float) -> float:
+    """Recompensa total v3.3 integrando equilibrio, deslocamento e ilhas."""
+    if not is_valid or max_disp > DISPLACEMENT_LIMIT_RAW:
+        return -1.0
+    r_fem = float(np.clip(calculate_compliance_score(compliance)
+                          + calculate_volume_bonus(vol_frac), -1.0, 1.0))
+    p_disp = calculate_displacement_penalty(max_disp)
+    r_game = float(np.clip(r_fem - p_disp, -0.95, 1.0)) if p_disp > 0.0 else r_fem
+    p_isl = 0.0 if n_islands <= 1 else min(0.02 * (n_islands - 1) + 0.10 * loose_frac, 0.30)
+    return float(np.clip(r_game - p_isl, -1.0, 1.0))
+  \end{lstlisting}
+  \legend{Fonte: Adaptado de \citeonline{alphabuilder2025repo}, módulo \texttt{alphabuilder/src/logic/selfplay/reward.py}.}
+\end{codigo}
+
+\begin{codigo}[htb]
+  \caption{Seleção PUCT com \textit{MixMax}, FPU relativo, perda virtual e prevenção de ciclos em DAG (\texttt{node.py})}
+  \label{cod:puct_mcts}
+  \begin{lstlisting}[language=Python]
+import math
+from typing import Optional, Set, Tuple
+
+def puct_score(node, c_puct: float, parent_visits: int,
+               mixmax_beta: float = 1.0, fpu_value: float = 0.0) -> float:
+    """Calcula escore PUCT com MixMax (beta=0.75 P1; 1.0 P2) e perda virtual."""
+    eff_n = node.visit_count + node.virtual_loss
+    if eff_n == 0:
+        # No nao visitado recebe First Play Urgency relativo ao no pai
+        q_value = float(fpu_value)
+    elif mixmax_beta < 1.0 and node.visit_count > 0 and math.isfinite(node.max_value):
+        # Backup hibrido MixMax impede ramos -1.0 de afogar subarvores promissoras
+        mean_q = node.value_sum / node.visit_count
+        q_base = mixmax_beta * mean_q + (1.0 - mixmax_beta) * node.max_value
+        q_value = (q_base * node.visit_count - node.virtual_loss) / eff_n
+    else:
+        q_value = (node.value_sum - node.virtual_loss) / eff_n
+
+    exploration = c_puct * node.prior * math.sqrt(max(0, parent_visits)) / (1 + eff_n)
+    return q_value + exploration
+
+def select_child(parent, c_puct: float, mixmax_beta: float = 1.0,
+                 fpu_reduction: Optional[float] = None,
+                 exclude_ids: Optional[Set[int]] = None) -> Tuple[object, object]:
+    """Seleciona filho de maior PUCT preservando aciclicidade na tabela DAG."""
+    total_visits = sum(c.visit_count + c.virtual_loss for c in parent.children.values())
+    has_vl = any(c.virtual_loss > 0 for c in parent.children.values())
+    parent_eff = max(1, total_visits) if (fpu_reduction is not None or has_vl) else total_visits
+
+    fpu_val = 0.0
+    if fpu_reduction is not None and parent.visit_count > 0:
+        fpu_val = max(-1.0, parent.mean_value - float(fpu_reduction))
+
+    best_action, best_child, best_score = None, None, float("-inf")
+    for action, child in parent.children.items():
+        if exclude_ids and id(child) in exclude_ids:
+            continue  # Guarda anti-ciclo para transposicoes A+B == B+A no DAG
+        score = puct_score(child, c_puct, parent_eff, mixmax_beta, fpu_val)
+        if score > best_score:
+            best_score, best_action, best_child = score, action, child
+    return best_action, best_child
+  \end{lstlisting}
+  \legend{Fonte: Adaptado de \citeonline{alphabuilder2025repo}, módulo \texttt{alphabuilder/src/logic/mcts/node.py}.}
+\end{codigo}
+
+\begin{codigo}[p]
+  \caption{Fluxo \textit{forward} simplificado da arquitetura \texttt{Phys-UViT 3D} (\texttt{phys\_uvit.py})}
+  \label{cod:phys_uvit_forward}
+  \begin{lstlisting}[language=Python, basicstyle=\ttfamily\scriptsize\linespread{1.0}\selectfont]
+import torch
+import torch.nn.functional as F
+
+def phys_uvit_forward(self, x: torch.Tensor, domain_mask=None, loads=None,
+                      sed_input=None, return_aux: bool = False):
+    """Forward da Phys-UViT 3D (divisor=4 -> 0% padding em 64x32x8 e 48x24x12)."""
+    loads_in = x[:, 4:7].unsqueeze(1) if loads is None else loads
+
+    # 1. Barramento de 12 invariantes fisicos globais (D4 x Z2) -> AdaLN/FiLM
+    phys_emb = self.phys_mlp(self._extract_physics_stats(x, domain_mask))
+
+    # 2. Padding simetrico multiplo de 4 + injecao opcional de SED zero-init
+    x_in, valid_pad, keep_out, loads_pad, crop_box = self._pad_centered_div4(
+        x, domain_mask, loads_in)
+    enc1_res = None if sed_input is None else sed_input[:, :1] * self.sed_enc_adapter(sed_input)
+
+    # 3. Codificador convolucional 3D raso (1x -> 1/2x -> 1/4x ConvNeXt)
+    skip_feats, bottleneck = self.encoder(x_in, enc1_residual=enc1_res)
+    B, E, Dt, Ht, Wt = bottleneck.shape
+    N = Dt * Ht * Wt  # 16*8*2 = 256 tokens em 64x32x8
+
+    # 4. Coordenadas 3D RoPE + tokens de carga (Multi-Load Cross-Attention)
+    grid_cos, grid_sin = build_3d_rope_cos_sin(make_grid_coords(Dt, Ht, Wt, x.device), self.head_dim)
+    load_tokens, load_coords = self.load_encoder(loads_pad)
+    load_cos, load_sin = build_3d_rope_cos_sin(load_coords, self.head_dim)
+
+    # 5. Gargalo Global Physics Transformer (5 blocos: AdaLN + MHSA + Cross + SwiGLU)
+    tokens = bottleneck.flatten(2).transpose(1, 2)  # (B, N, E)
+    for blk in self.blocks:
+        tokens = blk(tokens, phys_emb, grid_cos, grid_sin, load_tokens, load_cos, load_sin)
+    tokens = self.final_norm(tokens)
+
+    # 6. Cabeca de valor fatorada: [Avg, Max (veto), Attn] -> V(s), log10(C), P(conn)
+    value, log_c, conn_logit = self.factored_value_head(tokens, phys_emb)
+
+    # 7. Decodificador U-Net 3D + broadcast global + raw_phys_proj + policy FiLM
+    g_mean = tokens.mean(dim=1)
+    dec = self._crop_centered(
+        self.decoder(tokens.transpose(1, 2).reshape(B, E, Dt, Ht, Wt), skip_feats, g_mean), crop_box)
+    dec = dec + self.raw_phys_proj(x)
+    if sed_input is not None:
+        dec = dec + sed_input[:, :1] * self.sed_dec_adapter(sed_input)
+
+    gamma_p, beta_p = self.policy_film(phys_emb).chunk(2, dim=1)
+    pol_feat = dec * (1.0 + gamma_p.view(B, -1, 1, 1, 1)) + beta_p.view(B, -1, 1, 1, 1)
+    policy = self.policy_head(pol_feat)
+    if domain_mask is not None:
+        policy = policy.masked_fill(keep_out > 0.5, -1e4)  # Mascara rigida de keep-out
+
+    if return_aux:
+        return policy, value, {"blueprint": self.blueprint_head(dec),
+                               "log_compliance": log_c, "conn_logit": conn_logit,
+                               "op_logits": self.op_head(torch.cat([g_mean, phys_emb], dim=1))}
+    return policy, value
+  \end{lstlisting}
+  \legend{Fonte: Adaptado de \citeonline{alphabuilder2025repo}, módulo \texttt{alphabuilder/src/neural/phys\_uvit.py}.}
+\end{codigo}
+
+\end{apendicesenv}

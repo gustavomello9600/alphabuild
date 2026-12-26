@@ -1,0 +1,53 @@
+% Lista de símbolos
+
+\begin{simbolos}
+  \item[$\Omega, \Omega_{\text{val}}$] Domínio espacial de projeto e subdomínio admissível fora de zonas proibidas
+  \item[$\Gamma_N$] Contorno de Neumann do domínio onde atuam forças de superfície
+  \item[$n_x, n_y, n_z$] Dimensões da grade estruturada de voxels ao longo dos eixos $X$, $Y$ e $Z$
+  \item[$N_e$] Número total de elementos finitos (voxels) da malha discretizada
+  \item[$\boldsymbol{\rho}, \rho_e$] Campo discreto de densidades e densidade material do elemento $e$
+  \item[$E_0, E_e(\rho_e)$] Módulo de elasticidade nominal (módulo de Young) e módulo efetivo penalizado do elemento $e$
+  \item[$\nu$] Coeficiente de Poisson do material elástico isotrópico
+  \item[$p$] Expoente de penalização de rigidez na interpolação elástica SIMP
+  \item[$\varepsilon$] Rigidez residual de vazios na lei elástica (e penalidade de área desconectada no OTAG)
+  \item[$\mathbb{C}(\boldsymbol{\rho})$] Tensor constitutivo elástico de quarta ordem
+  \item[$\boldsymbol{\varepsilon}(\mathbf{u})$] Tensor de pequenas deformações de Cauchy
+  \item[$\mathbf{u}, \mathbf{u}_e$] Vetor global de deslocamentos nodais e vetor de deslocamentos do elemento $e$
+  \item[$\mathbf{v}$] Campo vetorial de deslocamentos virtuais (função teste variacional)
+  \item[$\mathbf{f}$] Vetor global de forças nodais externas aplicadas
+  \item[$\mathbf{b}, \mathbf{t}$] Vetores de forças de volume e de forças de superfície (tração)
+  \item[$\mathbf{K}(\boldsymbol{\rho}), \mathbf{K}_0$] Matriz de rigidez global do sistema de elementos finitos e matriz de rigidez elementar unitária
+  \item[$\mathbf{G}(\boldsymbol{\rho})$] Operador inverso $\mathbf{K}(\boldsymbol{\rho})^{-1}$ (função de Green discreta da elasticidade)
+  \item[$\mathbf{B}(\boldsymbol{\xi}_q), \mathbf{N}(\boldsymbol{\xi}_q)$] Matrizes deformação-deslocamento e de funções de forma avaliadas nos pontos de Gauss--Legendre $\boldsymbol{\xi}_q$
+  \item[$\mathbf{C}_1(\nu)$] Matriz constitutiva elástica unitária (para módulo de Young unitário)
+  \item[$\mathbf{M}_0$] Matriz de massa consistente unitária do elemento hexaédrico
+  \item[$C(\boldsymbol{\rho})$] Conformidade elástica (\textit{compliance}) global da estrutura ($C = \mathbf{f}^\top \mathbf{u}$)
+  \item[$\mathrm{SED}_e$] Densidade elementar de energia de deformação do elemento $e$
+  \item[$u_{\max}, u_{\lim}$] Deslocamento nodal máximo da estrutura e deslocamento limite admissível
+  \item[$V(\boldsymbol{\rho}), V_f, V^*$] Fração volumétrica de material sólido no domínio e fração volumétrica ótima estacionária
+  \item[$R_{\text{FEM}}, R_{\text{jogo}}, R_{\text{graça}}$] Recompensa física de elementos finitos, recompensa consolidada do jogo e recompensa de saída de graça
+  \item[$S_C(C), B_V(V)$] Escore logarítmico de conformidade e bônus volumétrico linear da recompensa \texttt{v3.3}
+  \item[$P_{\text{disp}}, P_{\text{ilha}}$] Penalidade contínua de deslocamento pré-colapso e penalidade topológica de ilhas desconexas
+  \item[$k_C, c_{\text{sat}}, p_{\text{el}}$] Constante de sensibilidade logarítmica, piso de saturação de rigidez e elasticidade estrutural da conformidade
+  \item[$F, A_{\text{con}}, A_{\text{des}}$] Função de adaptação (\textit{fitness}) e áreas conectada e desconectada no projeto OTAG
+  \item[$D_{\max}, D_{\lim}$] Deslocamento máximo calculado e deslocamento admissível da placa em balanço no projeto OTAG
+  \item[$\mathbf{s}_t, a_t$] Estado construtivo tridimensional e ação discreta no passo $t$ do processo de decisão de Markov
+  \item[$\mathcal{A}_{\text{legal}}(s), \mathcal{P}_{\text{prot}}$] Conjunto de ações legais a partir do estado $s$ e conjunto de voxels protegidos de apoio e carga
+  \item[$\Phi_{\text{geo}}(s), \Phi_{\text{bp}}(s)$] Funções potenciais geométrica e de esboço estrutural na moldagem de recompensa baseada em potencial
+  \item[$\gamma$] Fator de desconto temporal aplicado aos retornos do episódio
+  \item[$z_t$] Alvo escalar de retorno acumulado (\textit{best-of-episode}) no passo $t$
+  \item[$\theta$] Vetor de parâmetros treináveis da rede neural ($\theta \in \mathbb{R}^P$)
+  \item[$\pi_\theta(a \mid s), V_\theta(s)$] Política probabilística e função de valor escalar estimadas pela rede neural
+  \item[$\mathbf{Q}, \mathbf{K}, \mathbf{V}$] Matrizes de consultas (\textit{queries}), chaves (\textit{keys}) e valores (\textit{values}) na autoatenção escalada
+  \item[$\mathbf{R}(\mathbf{p}_i)$] Matriz ortogonal de rotação da codificação posicional rotativa 3D na coordenada $\mathbf{p}_i$
+  \item[$R_{\text{eff}}$] Campo receptivo efetivo de uma pilha de camadas convolucionais
+  \item[$\mathcal{L}_{\text{main}}, \mathcal{L}_{\text{pol}}, \mathcal{L}_{\text{val}}$] Perda total multi-tarefa e parcelas supervisionadas de política e de valor escalar
+  \item[$\mathcal{L}_{\text{pair}}, \mathcal{L}_{\text{bp}}, \mathcal{L}_{\log C}, \mathcal{L}_{\text{conn}}$] Perdas auxiliares de comparação contrafactual por pares, esboço estrutural, $\log_{10} C$ e conectividade
+  \item[$\lambda_i, \eta, \beta$] Pesos de balanceamento da perda multi-tarefa, taxa de aprendizado e limiar da perda de Huber
+  \item[$Q(s,a), Q_{\text{eff}}(s,a)$] Valor médio estimado e valor efetivo ajustado por perda virtual na busca em árvore
+  \item[$P(s,a), N(s,a)$] Probabilidade \textit{a priori} e contagem de visitas do par estado--ação na busca em árvore
+  \item[$c_{\text{puct}}, \delta_{\text{fpu}}, \mathrm{VL}(s,a)$] Constante de exploração PUCT, redução de urgência de primeira jogada e perda virtual acumulada
+  \item[$h_{xy}, \mathrm{hol}_{xy}$] Fração oca lateral projetada no plano $XY$ (proporção de vazios internos à envoltória)
+  \item[$I_y$] Momento de inércia flexional normalizado em torno da linha neutra na direção $Y$
+  \item[$\mathrm{Combo}$] Índice composto equilibrado entre a recompensa média canônica (\texttt{S1--S6}) e fora da distribuição (\texttt{G1--G4})
+\end{simbolos}

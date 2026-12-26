@@ -1,0 +1,85 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Trabalho de Conclusão de Curso -- DEC/CCET/UFS
+%% Título: Um jogo de construir
+%% Autor:  Gustavo Alexandre Souza Mello
+%% Orientador: Prof. Dr. Jorge Carvalho Costa
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentclass{ufs-dec-abntex2}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% METADADOS DA MONOGRAFIA
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\titulo{Um jogo de construir}
+\subtitulo{Modelando a otimização topológica estrutural como um jogo para explorar mínimos mais profundos no espaço de projeto por meio de busca em árvore guiada por redes neurais profundas}
+\autor{Gustavo Alexandre Souza Mello}
+\orientador{Prof. Dr. Jorge Carvalho Costa}
+\curso{Engenharia Civil}
+\local{São Cristóvão -- SE}
+\data{2026}
+
+\linhadepesquisa{Estruturas -- Mecânica Computacional e Otimização Topológica Estrutural}
+\bancaexaminadora{Prof. Dr. Jorge Carvalho Costa (DEC/CCET/UFS -- Presidente); [1º Examinador -- Instituição]; [2º Examinador -- Instituição]}
+\palavraschavepdf{Otimização topológica, Aprendizado por reforço profundo, Busca em árvore de Monte Carlo, Redes neurais profundas, Método dos elementos finitos}
+
+\inserirInformacoesPDF
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% INÍCIO DO DOCUMENTO
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{document}
+
+\selectlanguage{brazil}
+\frenchspacing
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% ELEMENTOS PRÉ-TEXTUAIS
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\pretextual
+
+\imprimircapa
+\imprimirfolhaderosto*
+
+\input{pre_textual/ficha_catalografica}
+\input{pre_textual/folha_aprovacao}
+\input{pre_textual/dedicatoria}
+\input{pre_textual/agradecimentos}
+\input{pre_textual/epigrafe}
+\input{pre_textual/resumo}
+\input{pre_textual/abstract}
+
+\mostrarlistadeILUSTRACOES
+\mostrarlistadeQUADROS
+\mostrarlistadeTABELAS
+
+\input{pre_textual/abreviaturas}
+\input{pre_textual/simbolos}
+
+\mostrarSUMARIO
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% ELEMENTOS TEXTUAIS
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\textual
+
+\include{capitulos/01_introducao}
+\include{capitulos/02_revisao_bibliografica}
+\include{capitulos/03_metodologia}
+\include{capitulos/04_resultados_discussao}
+\include{capitulos/05_conclusao}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% ELEMENTOS PÓS-TEXTUAIS
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\postextual
+
+\bibliography{referencias}
+
+\include{pos_textual/apendices}
+
+\end{document}
