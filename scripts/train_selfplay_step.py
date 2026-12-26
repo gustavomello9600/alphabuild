@@ -19,6 +19,7 @@ from pathlib import Path
 import random
 import sys
 import time
+import zipfile
 from typing import Dict, List, Optional, Tuple
 
 import numpy as np
@@ -552,6 +553,7 @@ def main() -> None:
     parser.add_argument("--lambda-bp-empty", type=float, default=0.50)
     parser.add_argument("--bp-head-lr-mult", type=float, default=1.0)
     parser.add_argument("--eval-bp-empty", action="store_true", default=False)
+    parser.add_argument("--resume", action="store_true", default=False, help="Resume training from out-dir/last_model.pt + train_metrics.json if present")
     parser.add_argument("--num-workers", type=int, default=-1)
     parser.add_argument("--device", type=str, default="auto")
     parser.add_argument("--seed", type=int, default=42)
@@ -675,7 +677,34 @@ def main() -> None:
             )
         print("=" * 64)
 
-    ckpt = torch.load(args.init_checkpoint, map_location="cpu", weights_only=False)
+    resume_history: List[dict] = []
+    start_epoch = 0
+    resume_ckpt_path: Optional[Path] = None
+    if args.resume:
+        cand_metrics = args.out_dir / "train_metrics.json"
+        cand_last = args.out_dir / "last_model.pt"
+        if cand_metrics.exists() and cand_last.exists() and zipfile.is_zipfile(cand_last):
+            try:
+                loaded_hist = json.loads(cand_metrics.read_text(encoding="utf-8"))
+                if isinstance(loaded_hist, list) and len(loaded_hist) > 0:
+                    resume_history = loaded_hist
+                    start_epoch = len(resume_history)
+                    resume_ckpt_path = cand_last
+            except Exception:
+                resume_history = []
+                start_epoch = 0
+                resume_ckpt_path = None
+    if start_epoch >= args.epochs:
+        if is_main:
+            print(f"[RESUME] Training already complete ({start_epoch}/{args.epochs} epochs in {args.out_dir}) -> skipping.", flush=True)
+        if is_distributed and dist.is_initialized():
+            dist.destroy_process_group()
+        return
+
+    load_ckpt_path = resume_ckpt_path if resume_ckpt_path is not None else args.init_checkpoint
+    if is_main and resume_ckpt_path is not None:
+        print(f"[RESUME] Continuing from epoch {start_epoch}/{args.epochs} using {resume_ckpt_path}", flush=True)
+    ckpt = torch.load(load_ckpt_path, map_location="cpu", weights_only=False)
     cfg = ckpt.get("config", {}) if isinstance(ckpt, dict) else {}
     arch = str(cfg.get("architecture", "phys_uvit"))
     model = build_model(
@@ -788,9 +817,15 @@ def main() -> None:
     )
 
     best_score = float("inf")
-    history: List[dict] = []
+    history: List[dict] = list(resume_history)
+    if history:
+        cand_best = args.out_dir / "best_model.pt"
+        if cand_best.exists() and zipfile.is_zipfile(cand_best):
+            best_score = min(float(r.get("combined_val_loss", float("inf"))) for r in history)
+        for _ in range(start_epoch):
+            scheduler.step()
     baseline_val_pair = None
-    if val_pair_loader is not None:
+    if val_pair_loader is not None and start_epoch == 0:
         baseline_val_pair = _run_pair_eval(model, val_pair_loader, device, is_distributed, use_amp)
         if is_main:
             print(
@@ -825,10 +860,12 @@ def main() -> None:
                 "lambda_bp_empty": args.lambda_bp_empty,
             },
         }
-        torch.save(payload, path)
+        tmp_path = path.with_suffix(path.suffix + ".tmp")
+        torch.save(payload, tmp_path)
+        os.replace(tmp_path, path)
 
     try:
-        for epoch in range(args.epochs):
+        for epoch in range(start_epoch, args.epochs):
             t0 = time.time()
             train_ds.set_epoch(epoch)
             train_sampler.set_epoch(epoch)
@@ -944,7 +981,9 @@ def main() -> None:
                     "baseline_val_pair": baseline_val_pair if epoch == 0 else None,
                 }
                 history.append(rec)
-                (args.out_dir / "train_metrics.json").write_text(json.dumps(history, indent=2), encoding="utf-8")
+                tmp_m = args.out_dir / "train_metrics.json.tmp"
+                tmp_m.write_text(json.dumps(history, indent=2), encoding="utf-8")
+                os.replace(tmp_m, args.out_dir / "train_metrics.json")
                 _save(args.out_dir / "last_model.pt", epoch, rec)
                 if comb_loss < best_score:
                     best_score = comb_loss

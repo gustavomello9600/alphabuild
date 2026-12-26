@@ -19,6 +19,7 @@ import os
 from pathlib import Path
 import random
 import shutil
+import sqlite3
 import subprocess
 import sys
 import time
@@ -50,10 +51,47 @@ def _run_worker_shard(args: argparse.Namespace) -> None:
 
     tier_weights = tuple(float(x) for x in args.tier_weights.split(",")) if args.tier_weights else None
     initialize_selfplay_db(args.shard_db)
+
+    already_done = 0
+    stats_list: List[Dict[str, Any]] = []
+    if getattr(args, "resume_shard", False) and args.shard_db.exists():
+        try:
+            conn_chk = sqlite3.connect(f"file:{args.shard_db}?mode=ro", uri=True)
+            ok = conn_chk.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+            conn_chk.close()
+        except sqlite3.Error:
+            ok = False
+        if ok:
+            n_g, _, _ = inspect_selfplay_db_counts(args.shard_db)
+            already_done = min(int(n_g), int(args.episodes))
+            if args.shard_stats.exists():
+                try:
+                    loaded = json.loads(args.shard_stats.read_text(encoding="utf-8"))
+                    if isinstance(loaded, list):
+                        stats_list = loaded[:already_done]
+                except Exception:
+                    stats_list = []
+            if already_done > 0:
+                print(
+                    f"  [Worker seed={args.seed}] RESUMING shard from episode {already_done}/{args.episodes} "
+                    f"(loaded {len(stats_list)} prior stats)",
+                    flush=True,
+                )
+        else:
+            print(f"  [Worker seed={args.seed}] Existing shard DB failed integrity check -> resetting cleanly.", flush=True)
+            args.shard_db.unlink(missing_ok=True)
+            initialize_selfplay_db(args.shard_db)
+
+    if already_done >= args.episodes:
+        print(f"  [Worker seed={args.seed}] Shard already complete ({already_done}/{args.episodes}) -> skipping.", flush=True)
+        tmp_st = args.shard_stats.with_suffix(".json.tmp")
+        tmp_st.write_text(json.dumps(stats_list, indent=2), encoding="utf-8")
+        tmp_st.replace(args.shard_stats)
+        return
+
     model = AlphaBuilderInference(args.checkpoint, device=args.device)
 
-    stats_list: List[Dict[str, Any]] = []
-    for i in range(args.episodes):
+    for i in range(already_done, args.episodes):
         ep_seed = args.seed * 1000 + i
         ep_cfg = EpisodeConfig(
             max_steps=600,
@@ -93,6 +131,16 @@ def _run_worker_shard(args: argparse.Namespace) -> None:
         )
         _, _, _, st = run_episode_with_stats(model, args.shard_db, ep_cfg, scenario=ep_scen)
         stats_list.append(st)
+        # Flush stats atomically & checkpoint SQLite WAL after EVERY episode so no progress is ever lost
+        tmp_st = args.shard_stats.with_suffix(".json.tmp")
+        tmp_st.write_text(json.dumps(stats_list, indent=2), encoding="utf-8")
+        tmp_st.replace(args.shard_stats)
+        try:
+            conn_wc = sqlite3.connect(str(args.shard_db))
+            conn_wc.execute("PRAGMA wal_checkpoint(TRUNCATE);")
+            conn_wc.close()
+        except sqlite3.Error:
+            pass
         print(
             f"  [Worker seed={args.seed}] ep {i+1}/{args.episodes} | "
             f"T{st['tier']} ({st['family']}) {st['end_reason']} | "
@@ -106,7 +154,9 @@ def _run_worker_shard(args: argparse.Namespace) -> None:
         )
         gc.collect()
 
-    args.shard_stats.write_text(json.dumps(stats_list, indent=2), encoding="utf-8")
+    tmp_st = args.shard_stats.with_suffix(".json.tmp")
+    tmp_st.write_text(json.dumps(stats_list, indent=2), encoding="utf-8")
+    tmp_st.replace(args.shard_stats)
 
 
 def _inspect_existing_gen_db(gen_db: Path) -> Tuple[int, int, int]:
@@ -266,6 +316,7 @@ def main() -> None:
         help="Use deterministic 12-slot balanced family quota across FULL_CLAMP, RAIL_XY, BRIDGE_MBB, KEEPOUT, DUAL_PAD, 3D, etc. (zero canonical leakage)",
     )
     parser.add_argument("--shard-offset", type=int, default=0, help="Global episode offset for --balanced-family-quota across parallel shards")
+    parser.add_argument("--resume-shard", action="store_true", default=False, help="Resume worker shard from completed episodes already committed in --shard-db")
     parser.add_argument("--huber-beta", type=float, default=None, help="Override Huber beta in train_selfplay_step.py")
     parser.add_argument("--lambda-pair", type=float, default=None, help="Override counterfactual pairwise loss weight in train_selfplay_step.py")
     parser.add_argument("--eval-p2-steps", type=int, default=None, help="Override Phase-2 step budget for extended/OOD evaluations")
