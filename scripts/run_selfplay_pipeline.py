@@ -118,6 +118,7 @@ def _run_worker_shard(args: argparse.Namespace) -> None:
             v51_bp_source=str(args.v51_bp_source),
             v55_sync_p1_chords=bool(getattr(args, "v55_sync_p1_chords", False) and not args.legacy_mcts),
             v55_close_truss_tournament=bool(getattr(args, "v55_close_truss_tournament", False) and not args.legacy_mcts),
+            v56_arrival_sync=bool(getattr(args, "v56_arrival_sync", False) and not args.legacy_mcts),
             use_best_of_episode_targets=not args.legacy_mcts,
             tier_weights=tier_weights,  # type: ignore[arg-type]
             seed=ep_seed,
@@ -127,6 +128,7 @@ def _run_worker_shard(args: argparse.Namespace) -> None:
             sample_balanced_family_scenario(
                 slot_index=int(args.shard_offset) + i,
                 rng=random.Random(ep_seed),
+                mode=str(getattr(args, "balanced_family_mode", "v54")),
             )
             if args.balanced_family_quota
             else None
@@ -318,6 +320,13 @@ def main() -> None:
         help="Use deterministic 12-slot balanced family quota across FULL_CLAMP, RAIL_XY, BRIDGE_MBB, KEEPOUT, DUAL_PAD, 3D, etc. (zero canonical leakage)",
     )
     parser.add_argument(
+        "--balanced-family-mode",
+        type=str,
+        default="v54",
+        choices=["v54", "v56"],
+        help="Slot schedule for --balanced-family-quota (`v56` doubles quota on asym FULL_CLAMP, asym 3D RAIL_XY, and 2-support BRIDGE_MBB)",
+    )
+    parser.add_argument(
         "--v55-sync-p1-chords",
         action="store_true",
         default=False,
@@ -328,6 +337,12 @@ def main() -> None:
         action="store_true",
         default=False,
         help="Training-only Stage 6 v5.5 Phase-2 dangling-chord closure candidate + anti-amputation shield + post-closure trim (never used in eval)",
+    )
+    parser.add_argument(
+        "--v56-arrival-sync",
+        action="store_true",
+        default=False,
+        help="Training-only Stage 6 v5.6 distance-based arrival gate in P1 + 1-step shortest-path bridge closure in P2 (never used in eval)",
     )
     parser.add_argument("--shard-offset", type=int, default=0, help="Global episode offset for --balanced-family-quota across parallel shards")
     parser.add_argument("--resume-shard", action="store_true", default=False, help="Resume worker shard from completed episodes already committed in --shard-db")
@@ -499,6 +514,10 @@ def main() -> None:
                     cmd.append("--v55-sync-p1-chords")
                 if args.v55_close_truss_tournament and not args.legacy_mcts:
                     cmd.append("--v55-close-truss-tournament")
+                if args.v56_arrival_sync and not args.legacy_mcts:
+                    cmd.append("--v56-arrival-sync")
+                if args.balanced_family_quota:
+                    cmd.extend(["--balanced-family-quota", "--balanced-family-mode", str(args.balanced_family_mode)])
                 elif args.v44_mcts:
                     cmd.append("--v44-mcts")
                 elif args.v43_mcts:

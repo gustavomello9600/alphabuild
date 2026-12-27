@@ -484,27 +484,95 @@ def split_blueprint_branches(
     return (bp * mask_a.astype(np.float32)).astype(np.float32), (bp * mask_b.astype(np.float32)).astype(np.float32)
 
 
+def _branch_load_frontier_distances(
+    density_bool: Any,
+    br_a: Any,
+    br_b: Any,
+    load_dist_field: Any,
+) -> Tuple[float, float, float]:
+    """Return `(dist_a, dist_b, max_branch_dist)` from each branch's grown frontier to load."""
+    import numpy as np
+
+    ldf = np.asarray(load_dist_field, dtype=np.float32)
+    ba_m = np.asarray(br_a) > 0.0
+    bb_m = np.asarray(br_b) > 0.0
+    fin_a = ldf[ba_m & np.isfinite(ldf)]
+    fin_b = ldf[bb_m & np.isfinite(ldf)]
+    max_a = float(fin_a.max()) if fin_a.size > 0 else 64.0
+    max_b = float(fin_b.max()) if fin_b.size > 0 else 64.0
+    d_scale = max(max_a, max_b, 8.0)
+
+    occ_a = density_bool & ba_m & np.isfinite(ldf)
+    occ_b = density_bool & bb_m & np.isfinite(ldf)
+    da = float(ldf[occ_a].min()) if np.any(occ_a) else max_a
+    db = float(ldf[occ_b].min()) if np.any(occ_b) else max_b
+    return da, db, d_scale
+
+
 def compute_dynamic_branch_policy_bias(
     density: Any,
     bp_branches: Optional[Tuple[Optional[Any], Optional[Any]]],
     lag_gain: float = 1.60,
     lead_damp: float = 1.00,
     min_gap: float = 0.06,
+    load_dist_field: Optional[Any] = None,
+    arrival_sync: bool = False,
+    load_gate_radius: float = 6.5,
+    load_gate_damp: float = 5.0,
 ) -> Optional[Any]:
     """
-    Training-only Stage 6 v5.5 Phase-1 policy nudge: whenever one chord/support branch runs
-    ahead of the other by more than `min_gap`, boost `policy_add` logits on the lagging
-    branch and damp the leading branch so both reach the load simultaneously.
+    Training-only Stage 6 v5.5/v5.6 Phase-1 policy nudge: whenever one chord/support branch runs
+    ahead of the other, boost `policy_add` logits on the lagging branch and damp the leading
+    branch so both reach the load simultaneously.
+
+    When `arrival_sync=True` (v5.6) and `load_dist_field` is supplied, synchronizes actual
+    frontier distance-to-load (curing asymmetric cantilevers like S2/S3 where the shorter chord
+    otherwise touches the load 8-15 voxels before the longer diagonal chord) and applies a
+    strong load-halo brake to prevent premature single-chord arrival.
     """
     import numpy as np
 
     if bp_branches is None or bp_branches[0] is None or bp_branches[1] is None:
         return None
     br_a, br_b = bp_branches
-    d = (np.asarray(density) > 0.5).astype(np.float32)
+    d_bool = np.asarray(density) > 0.5
+    d = d_bool.astype(np.float32)
     fa = float(np.sum(d * br_a)) / max(float(np.sum(br_a)), 1e-6)
     fb = float(np.sum(d * br_b)) / max(float(np.sum(br_b)), 1e-6)
     gap = fa - fb
+
+    bias = np.zeros_like(d, dtype=np.float32)
+    has_signal = False
+
+    if arrival_sync and load_dist_field is not None:
+        ldf = np.asarray(load_dist_field, dtype=np.float32)
+        da, db, d_scale = _branch_load_frontier_distances(d_bool, br_a, br_b, ldf)
+        # Positive d_gap means branch A is closer to load than branch B (B is lagging in distance!)
+        d_gap = (db - da) / max(d_scale, 1.0)
+        eff_gap = d_gap if abs(d_gap) >= abs(gap) else gap
+        if abs(eff_gap) > float(min_gap):
+            scale = min(1.0, abs(eff_gap) / 0.16)
+            if eff_gap > 0.0:
+                bias += (scale * float(lag_gain) * 1.25) * (br_b > 0.0).astype(np.float32) - (scale * float(lead_damp)) * (br_a > 0.0).astype(np.float32)
+            else:
+                bias += (scale * float(lag_gain) * 1.25) * (br_a > 0.0).astype(np.float32) - (scale * float(lead_damp)) * (br_b > 0.0).astype(np.float32)
+            has_signal = True
+
+        # Load-halo arrival brake: hold the near-load chord outside the final halo until the lagging
+        # chord catches up within `load_gate_radius + 2.5` voxels of the load!
+        near_load = np.isfinite(ldf) & (ldf <= float(load_gate_radius))
+        if da <= float(load_gate_radius) + 1.5 and (db - da) > 4.0 and db > float(load_gate_radius) + 1.5:
+            gate_mask = near_load & (~(br_b > 0.0))
+            bias[gate_mask] -= float(load_gate_damp)
+            bias[br_b > 0.0] += 1.50
+            has_signal = True
+        elif db <= float(load_gate_radius) + 1.5 and (da - db) > 4.0 and da > float(load_gate_radius) + 1.5:
+            gate_mask = near_load & (~(br_a > 0.0))
+            bias[gate_mask] -= float(load_gate_damp)
+            bias[br_a > 0.0] += 1.50
+            has_signal = True
+        return bias.astype(np.float32) if has_signal else None
+
     if abs(gap) <= float(min_gap):
         return None
     scale = min(1.0, abs(gap) / 0.20)
@@ -552,15 +620,18 @@ def compute_blueprint_p1_potential(
     phi_geo: float,
     island_pen: float = 0.0,
     bp_branches: Optional[Tuple[Optional[Any], Optional[Any]]] = None,
+    load_dist_field: Optional[Any] = None,
+    arrival_sync: bool = False,
 ) -> float:
     """
     Training-only Phase-1 potential combining Blueprint Soft-F1 fidelity, geodesic
-    support->load connectivity progress, neutral-core anti-fill penalty, and (in v5.5 when
-    `bp_branches` is provided) dual-chord / multi-support lockstep synchronization.
+    support->load connectivity progress, neutral-core anti-fill penalty, and (in v5.5/v5.6
+    when `bp_branches` is provided) dual-chord / multi-support arrival synchronization.
     """
     import numpy as np
 
-    d = (np.asarray(density) > 0.5).astype(np.float32)
+    d_bool = np.asarray(density) > 0.5
+    d = d_bool.astype(np.float32)
     d_sum = float(d.sum())
     bp_sum = float(np.asarray(bp_target, dtype=np.float32).sum())
     inter = float(np.sum(d * bp_target))
@@ -570,6 +641,13 @@ def compute_blueprint_p1_potential(
         br_a, br_b = bp_branches
         fa = float(np.sum(d * br_a)) / max(float(np.sum(br_a)), 1e-6)
         fb = float(np.sum(d * br_b)) / max(float(np.sum(br_b)), 1e-6)
+        if arrival_sync and load_dist_field is not None:
+            da, db, d_scale = _branch_load_frontier_distances(d_bool, br_a, br_b, load_dist_field)
+            pa = max(0.0, 1.0 - da / max(d_scale, 1.0))
+            pb = max(0.0, 1.0 - db / max(d_scale, 1.0))
+            sync_prog = 0.5 * min(fa, fb) + 0.5 * min(pa, pb)
+            asym = 0.5 * abs(fa - fb) + 0.5 * abs(pa - pb)
+            return float(0.40 * soft_f1 + 0.35 * sync_prog + 0.25 * float(phi_geo) - 0.45 * asym - 0.50 * core_leak - float(island_pen))
         sync_prog = min(fa, fb)
         asym = abs(fa - fb)
         return float(0.45 * soft_f1 + 0.30 * sync_prog + 0.25 * float(phi_geo) - 0.35 * asym - 0.50 * core_leak - float(island_pen))

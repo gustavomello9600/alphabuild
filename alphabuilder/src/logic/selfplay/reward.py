@@ -261,6 +261,32 @@ def get_phase1_reward(
     return living_penalty, "CONTINUE"
 
 
+def _check_all_support_groups_connected(
+    labeled: np.ndarray,
+    support_mask: np.ndarray,
+    valid_islands: set,
+) -> Tuple[bool, float]:
+    """
+    Verify that EVERY disconnected support component in `support_mask` (26-connected,
+    e.g., left pin + right roller in `BRIDGE_MBB`, or bottom + top pads in `DUAL_PAD_CLAMP`)
+    shares at least one structural island with `valid_islands`.
+
+    For single-support domains (`n_sup_groups <= 1`, e.g., FULL_CLAMP, RAIL_XY, CORNER_L),
+    returns `(True, 1.0)` identically to legacy single-support behavior.
+    """
+    sup_groups, n_sup_groups = ndimage.label(support_mask, structure=np.ones((3, 3, 3), dtype=int))
+    if n_sup_groups <= 1:
+        return True, 1.0
+    if not valid_islands:
+        return False, 0.0
+    connected_groups = 0
+    for g in range(1, n_sup_groups + 1):
+        g_labels = set(np.unique(labeled[sup_groups == g])) - {0}
+        if g_labels & valid_islands:
+            connected_groups += 1
+    return bool(connected_groups == n_sup_groups), float(connected_groups) / float(n_sup_groups)
+
+
 def check_structure_connectivity(
     density: np.ndarray,
     load_config: Dict[str, Any],
@@ -269,7 +295,7 @@ def check_structure_connectivity(
     forces: Optional[Tuple[np.ndarray, np.ndarray, np.ndarray]] = None,
 ) -> Tuple[bool, bool]:
     """
-    Check if structure connects support (`bc_masks` or X=0) to the load region/patches.
+    Check if structure connects ALL active support groups (`bc_masks` or X=0) to the load region/patches.
     Supports both legacy single-load cantilevers and arbitrary 3D multi-support/multi-load domains.
     """
     binary = density > threshold
@@ -277,11 +303,14 @@ def check_structure_connectivity(
     if n_components == 0:
         return False, False
 
+    support_mask: Optional[np.ndarray] = None
     if bc_masks is not None:
-        support_mask = (bc_masks[0] > 0.5) | (bc_masks[1] > 0.5) | (bc_masks[2] > 0.5)
-        support_labels = (
-            np.unique(labeled[support_mask]) if np.any(support_mask) else np.unique(labeled[0, :, :])
-        )
+        raw_sup = (bc_masks[0] > 0.5) | (bc_masks[1] > 0.5) | (bc_masks[2] > 0.5)
+        if np.any(raw_sup):
+            support_mask = raw_sup
+            support_labels = np.unique(labeled[support_mask])
+        else:
+            support_labels = np.unique(labeled[0, :, :])
     else:
         support_labels = np.unique(labeled[0, :, :])
     support_labels = support_labels[support_labels > 0]
@@ -303,6 +332,10 @@ def check_structure_connectivity(
         if len(present_labels) == 0:
             return connected_to_support, False
         reached_load = bool(np.all(np.isin(present_labels, support_labels)))
+        if reached_load and support_mask is not None:
+            valid_islands = set(int(v) for v in present_labels) & set(int(v) for v in support_labels)
+            all_sup_ok, _ = _check_all_support_groups_connected(labeled, support_mask, valid_islands)
+            reached_load = reached_load and all_sup_ok
         return connected_to_support, reached_load
 
     x_idx, y_min, y_max, z_min, z_max = get_load_region_bounds(density.shape, load_config)
@@ -321,11 +354,14 @@ def check_structure_connectivity(
         return connected_to_support, False
 
     label = present_labels[0]
-    reached_load = label in support_labels
+    reached_load = bool(label in support_labels)
     expected_vol = (y_max - y_min) * (z_max - z_min)
     filled_vol = np.sum(load_slice_labels > 0)
     if filled_vol < expected_vol:
         return connected_to_support, False
+    if reached_load and support_mask is not None:
+        all_sup_ok, _ = _check_all_support_groups_connected(labeled, support_mask, {int(label)})
+        reached_load = reached_load and all_sup_ok
 
     return connected_to_support, reached_load
 
@@ -414,10 +450,13 @@ def calculate_connectivity_reward(
 
     
     # If connected to load:
-    fraction_connected = connected_load_voxels / total_load_voxels if total_load_voxels > 0 else 0
+    load_frac = connected_load_voxels / total_load_voxels if total_load_voxels > 0 else 0.0
+    valid_load_labels = set(np.unique(labeled[load_material_mask])) & set(support_labels) if np.any(load_material_mask) else set()
+    _, sup_group_frac = _check_all_support_groups_connected(labeled, support_mask, valid_load_labels)
+    fraction_connected = float(load_frac * sup_group_frac)
     
     # Bonus Formula:
-    # 0.5 * fraction + 0.5 (if 100% connected)
+    # 0.5 * fraction + 0.5 (if 100% connected to load AND all support groups)
     bonus = 0.5 * fraction_connected
     if fraction_connected >= 0.999: # Float tolerance
         bonus += 0.5
@@ -535,9 +574,14 @@ def analyze_structure_islands(
 
     total_voxels = int(binary.sum())
 
+    support_mask: Optional[np.ndarray] = None
     if bc_masks is not None:
-        support_mask = (bc_masks[0] > 0.5) | (bc_masks[1] > 0.5) | (bc_masks[2] > 0.5)
-        support_labels = set(np.unique(labeled[support_mask])) - {0} if np.any(support_mask) else (set(np.unique(labeled[0, :, :])) - {0})
+        raw_sup = (bc_masks[0] > 0.5) | (bc_masks[1] > 0.5) | (bc_masks[2] > 0.5)
+        if np.any(raw_sup):
+            support_mask = raw_sup
+            support_labels = set(np.unique(labeled[support_mask])) - {0}
+        else:
+            support_labels = set(np.unique(labeled[0, :, :])) - {0}
     else:
         support_labels = set(np.unique(labeled[0, :, :])) - {0}
 
@@ -602,8 +646,13 @@ def analyze_structure_islands(
         main_mask = np.isin(labeled, list(valid_islands))
         main_voxels = int(main_mask.sum())
         loose_voxels = total_voxels - main_voxels
-        is_conn = bool(filled_all_load and labels_at_load.issubset(support_labels))
-        if not is_conn and bidirectional:
+        all_sup_ok = True
+        if support_mask is not None:
+            all_sup_ok, _ = _check_all_support_groups_connected(labeled, support_mask, valid_islands)
+        is_conn = bool(filled_all_load and labels_at_load.issubset(support_labels) and all_sup_ok)
+        if not is_conn:
+            # Before full multi-support/load connection, material anchored to any support
+            # (or load front in bidirectional mode) is a valid construction front, not loose debris.
             loose_voxels = unanchored_voxels
         return {
             'n_islands': n_islands,
@@ -648,13 +697,17 @@ def analyze_structure_islands(
     main_voxels = int(main_mask.sum())
     loose_voxels = total_voxels - main_voxels
 
-    if len(labels_at_load) > 1 or filled_vol < expected_vol:
+    all_sup_ok = True
+    if support_mask is not None:
+        all_sup_ok, _ = _check_all_support_groups_connected(labeled, support_mask, {main_label})
+
+    if len(labels_at_load) > 1 or filled_vol < expected_vol or not all_sup_ok:
         return {
             'n_islands': n_islands,
             'main_island_label': main_label,
             'main_island_mask': main_mask,
             'main_island_voxels': main_voxels,
-            'loose_voxels': loose_voxels,
+            'loose_voxels': unanchored_voxels,
             'is_connected': False,
         }
 
@@ -896,7 +949,36 @@ def calculate_pbrs_potential(
 
                 if eff_fields is not None and not bidirectional:
                     diag = float(np.sqrt(sum(s * s for s in density.shape)))
-                    if len(eff_fields) == 1:
+                    sup_groups, n_sup_groups = ndimage.label(
+                        support_mask, structure=np.ones((3, 3, 3), dtype=int)
+                    )
+                    if n_sup_groups >= 2:
+                        # Average geodesic progress across every support group so after Support #1
+                        # touches the load, Support #2 retains full smooth gradient to close!
+                        g_progs: List[float] = []
+                        for g_idx in range(1, n_sup_groups + 1):
+                            g_lbls = set(np.unique(labeled[sup_groups == g_idx])) - {0}
+                            if not g_lbls:
+                                g_progs.append(0.0)
+                                continue
+                            g_anc = np.isin(labeled, list(g_lbls))
+                            sub_progs: List[float] = []
+                            for df_k in eff_fields:
+                                p_mask = df_k < 0.5
+                                if np.any(p_mask) and bool(np.all(g_anc[p_mask])):
+                                    sub_progs.append(1.0)
+                                else:
+                                    min_d = float(df_k[g_anc].min())
+                                    if np.isfinite(min_d):
+                                        f_mask = np.isfinite(df_k)
+                                        f_max = float(np.max(df_k[f_mask])) if np.any(f_mask) else 0.0
+                                        sub_progs.append(float(max(0.0, 1.0 - min_d / max(diag, f_max, 1.0))))
+                                    else:
+                                        sub_progs.append(0.0)
+                            g_progs.append(sum(sub_progs) / float(max(1, len(sub_progs))))
+                        if g_progs:
+                            dist_bonus = float(w_dist * (sum(g_progs) / float(len(g_progs))))
+                    elif len(eff_fields) == 1:
                         df0 = eff_fields[0]
                         min_dist = float(df0[anchored_sup].min())
                         if np.isfinite(min_dist):

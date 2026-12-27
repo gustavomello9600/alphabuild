@@ -188,6 +188,7 @@ class EpisodeConfig:
     v51_bp_core_penalty: float = 4.00
     v55_sync_p1_chords: bool = False          # Training-only dual-chord / multi-support lockstep sync in Phase 1 (never used in eval)
     v55_close_truss_tournament: bool = False  # Training-only Phase-2 truss closure + anti-amputation shield + post-closure trim (never used in eval)
+    v56_arrival_sync: bool = False            # Training-only Stage 6 v5.6 distance-based arrival gate in P1 + 1-step bridge closure in P2 (never used in eval)
     p2_v42_batch_schedule: Tuple[int, ...] = (48, 32, 16, 8, 4)
     p2_v44_batch_schedule: Tuple[int, ...] = (48, 32, 24, 16, 12)
     p2_sed_guided_candidates: bool = False
@@ -643,21 +644,117 @@ def _build_v55_close_truss_add_batch(
     k_target: int,
     domain_mask: Optional[np.ndarray] = None,
     bp_branches: Optional[Tuple[Optional[np.ndarray], Optional[np.ndarray]]] = None,
+    load_mask: Optional[np.ndarray] = None,
+    bridge_mode: bool = False,
 ) -> List[Tuple[int, int, int, int]]:
     """
-    Training-only Stage 6 v5.5 pure ADD batch targeting legal boundary voxels inside
+    Training-only Stage 6 v5.5/v5.6 pure ADD batch targeting legal voxels inside
     `bp_target` (outside `bp_core_void`) that close a lagging / zero-SED 2nd chord or
     2nd bridge support in Phase 2, curing the "dangling 2nd chord" syndrome via direct
     FEM counterfactual supervision.
+
+    When `bridge_mode=True` (v5.6), traces a shortest 6-connected bridge path from the
+    dangling chord frontier straight to the load/connected high-SED body so small gaps
+    (3-10 voxels) close in ONE single FEM-verified candidate step instead of stalling under
+    1-step trust-region rejection.
     """
     if k_target <= 0:
         return []
+    solid = density > 0.5
     valid_add = get_legal_add_moves(
         density, threshold=0.5, bc_masks=bc_tuple, domain_mask=domain_mask
     )
-    cand_mask = (valid_add > 0) & (np.asarray(bp_target) > 0.15)
+    corridor = np.asarray(bp_target) > 0.15
     if bp_core_void is not None:
-        cand_mask = cand_mask & (~(np.asarray(bp_core_void) > 0.5))
+        corridor = corridor & (~(np.asarray(bp_core_void) > 0.5))
+    if domain_mask is not None:
+        corridor = corridor & (np.asarray(domain_mask) > 0.5)
+
+    # v5.6 1-step shortest-path bridge closure from lagging/dangling frontier to load
+    if bridge_mode and load_mask is not None and np.any(load_mask):
+        from collections import deque
+
+        nx, ny, nz = density.shape
+        nbrs = ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))
+        # Choose source frontier: prefer solid voxels in the lagging branch (or low-SED dangling tip)
+        src_mask = np.zeros_like(solid, dtype=bool)
+        if bp_branches is not None and bp_branches[0] is not None and bp_branches[1] is not None:
+            br_a, br_b = bp_branches
+            d_f = solid.astype(np.float32)
+            fa = float(np.sum(d_f * br_a)) / max(float(np.sum(br_a)), 1e-6)
+            fb = float(np.sum(d_f * br_b)) / max(float(np.sum(br_b)), 1e-6)
+            lag_br = br_b if fa >= fb else br_a
+            src_mask = solid & (lag_br > 0.0)
+        if not np.any(src_mask) and sed_map is not None:
+            pos_s = sed_map[solid & (sed_map > 0.0)]
+            low_thr = float(np.percentile(pos_s, 20)) if pos_s.size > 0 else 0.0
+            src_mask = solid & corridor & (sed_map <= low_thr)
+        if not np.any(src_mask):
+            src_mask = solid & corridor
+
+        goal_mask = np.asarray(load_mask, dtype=bool)
+        # Also allow connecting directly into solid voxels adjacent to the load (high-SED target)
+        goal_dil = ndimage.binary_dilation(goal_mask, structure=ndimage.generate_binary_structure(3, 1))
+        goal_targets = goal_mask | (solid & goal_dil & (~src_mask))
+
+        # BFS through empty corridor voxels starting from legal 6-neighbors of src_mask
+        empty_pass = corridor & (~solid)
+        src_dil = ndimage.binary_dilation(src_mask, structure=ndimage.generate_binary_structure(3, 1))
+        starts = np.argwhere(empty_pass & src_dil)
+        if starts.size > 0:
+            visited = np.zeros_like(solid, dtype=bool)
+            parent: Dict[Tuple[int, int, int], Optional[Tuple[int, int, int]]] = {}
+            q: deque[Tuple[int, int, int]] = deque()
+            for sx, sy, sz in starts:
+                pt = (int(sx), int(sy), int(sz))
+                visited[pt] = True
+                parent[pt] = None
+                q.append(pt)
+            hit: Optional[Tuple[int, int, int]] = None
+            while q and hit is None:
+                cx, cy, cz = q.popleft()
+                for dx, dy, dz in nbrs:
+                    xx, yy, zz = cx + dx, cy + dy, cz + dz
+                    if 0 <= xx < nx and 0 <= yy < ny and 0 <= zz < nz:
+                        if goal_targets[xx, yy, zz]:
+                            hit = (cx, cy, cz)
+                            break
+                        if empty_pass[xx, yy, zz] and not visited[xx, yy, zz]:
+                            visited[xx, yy, zz] = True
+                            parent[(xx, yy, zz)] = (cx, cy, cz)
+                            q.append((xx, yy, zz))
+            if hit is not None:
+                path_vox: List[Tuple[int, int, int]] = []
+                cur_p: Optional[Tuple[int, int, int]] = hit
+                while cur_p is not None:
+                    path_vox.append(cur_p)
+                    cur_p = parent.get(cur_p)
+                path_vox.reverse()  # Starts at legal boundary of src_mask and marches straight to goal
+                k_budget = min(24, max(int(k_target), len(path_vox)))
+                chosen: List[Tuple[int, int, int]] = list(path_vox[:k_budget])
+                chosen_set = set(chosen)
+                # Thicken the bridge cleanly by 1 voxel inside corridor up to k_budget so C drops sharply!
+                if len(chosen) < k_budget:
+                    thick_cands: List[Tuple[float, Tuple[int, int, int]]] = []
+                    bp_f = np.asarray(bp_target, dtype=np.float64)
+                    for px, py, pz in list(chosen):
+                        for dx, dy, dz in nbrs:
+                            xx, yy, zz = px + dx, py + dy, pz + dz
+                            if (
+                                0 <= xx < nx
+                                and 0 <= yy < ny
+                                and 0 <= zz < nz
+                                and empty_pass[xx, yy, zz]
+                                and (xx, yy, zz) not in chosen_set
+                            ):
+                                chosen_set.add((xx, yy, zz))
+                                thick_cands.append((float(bp_f[xx, yy, zz]), (xx, yy, zz)))
+                    thick_cands.sort(key=lambda t: t[0], reverse=True)
+                    for _, pt in thick_cands[: max(0, k_budget - len(chosen))]:
+                        chosen.append(pt)
+                return [(0, x, y, z) for x, y, z in chosen]
+
+    cand_mask = (valid_add > 0) & corridor
     coords = np.argwhere(cand_mask)
     if coords.size == 0:
         return []
@@ -675,7 +772,7 @@ def _build_v55_close_truss_add_batch(
 
     if bp_branches is not None and bp_branches[0] is not None and bp_branches[1] is not None:
         br_a, br_b = bp_branches
-        d_f = (density > 0.5).astype(np.float32)
+        d_f = solid.astype(np.float32)
         fa = float(np.sum(d_f * br_a)) / max(float(np.sum(br_a)), 1e-6)
         fb = float(np.sum(d_f * br_b)) / max(float(np.sum(br_b)), 1e-6)
         if abs(fa - fb) > 0.04:
@@ -961,7 +1058,7 @@ def _run_episode_loop(
                 float(config.v51_bp_policy_beta) * np.log(np.clip(bp_p1_target, 0.01, 1.0))
                 - float(config.v51_bp_core_penalty) * bp_p1_core_void.astype(np.float32)
             ).astype(np.float32)
-            if config.v55_sync_p1_chords or config.v55_close_truss_tournament:
+            if config.v55_sync_p1_chords or config.v55_close_truss_tournament or config.v56_arrival_sync:
                 bp_p1_branches = split_blueprint_branches(
                     bp_p1_target, bc_t_bp, f_t_bp, domain_mask=state.domain_mask
                 )
@@ -1007,7 +1104,9 @@ def _run_episode_loop(
                 bp_p1_core_void,
                 phi_geo=phi_geo_leaf,
                 island_pen=island_pen,
-                bp_branches=bp_p1_branches if config.v55_sync_p1_chords else None,
+                bp_branches=bp_p1_branches if (config.v55_sync_p1_chords or config.v56_arrival_sync) else None,
+                load_dist_field=geodesic_dist if config.v56_arrival_sync else None,
+                arrival_sync=bool(config.v56_arrival_sync),
             )
             shaping = 0.85 * (phi_leaf - current_phi_root[0])
             return max(-1.0, min(1.0, float(net_val) + shaping))
@@ -1034,8 +1133,13 @@ def _run_episode_loop(
         if state.phase == Phase.GROWTH and bp_p1_valid and bp_p1_bias_base is not None:
             bp_sc = 0.5 if state.current_step >= 35 else 1.0
             p_add = (p_add + bp_sc * bp_p1_bias_base).astype(np.float32)
-            if config.v55_sync_p1_chords and bp_p1_branches is not None:
-                dyn_b = compute_dynamic_branch_policy_bias(state_tensor[0], bp_p1_branches)
+            if (config.v55_sync_p1_chords or config.v56_arrival_sync) and bp_p1_branches is not None:
+                dyn_b = compute_dynamic_branch_policy_bias(
+                    state_tensor[0],
+                    bp_p1_branches,
+                    load_dist_field=geodesic_dist if config.v56_arrival_sync else None,
+                    arrival_sync=bool(config.v56_arrival_sync),
+                )
                 if dyn_b is not None:
                     p_add = (p_add + bp_sc * dyn_b).astype(np.float32)
         masks = (state_tensor[1], state_tensor[2], state_tensor[3])
@@ -1052,11 +1156,16 @@ def _run_episode_loop(
         if state.phase == Phase.GROWTH and bp_p1_valid and bp_p1_bias_base is not None:
             bp_sc = 0.5 if state.current_step >= 35 else 1.0
             bias_scaled = (bp_sc * bp_p1_bias_base).astype(np.float32)
-            if config.v55_sync_p1_chords and bp_p1_branches is not None:
+            if (config.v55_sync_p1_chords or config.v56_arrival_sync) and bp_p1_branches is not None:
                 new_ps_add: List[np.ndarray] = []
                 for st, pa in zip(state_tensors, ps_add):
                     pa_adj = pa + bias_scaled
-                    dyn_b = compute_dynamic_branch_policy_bias(st[0], bp_p1_branches)
+                    dyn_b = compute_dynamic_branch_policy_bias(
+                        st[0],
+                        bp_p1_branches,
+                        load_dist_field=geodesic_dist if config.v56_arrival_sync else None,
+                        arrival_sync=bool(config.v56_arrival_sync),
+                    )
                     if dyn_b is not None:
                         pa_adj = pa_adj + bp_sc * dyn_b
                     new_ps_add.append(pa_adj.astype(np.float32))
@@ -1379,7 +1488,9 @@ def _run_episode_loop(
                 bp_p1_core_void,
                 phi_geo=phi_geo_root,
                 island_pen=island_penalty,
-                bp_branches=bp_p1_branches if config.v55_sync_p1_chords else None,
+                bp_branches=bp_p1_branches if (config.v55_sync_p1_chords or config.v56_arrival_sync) else None,
+                load_dist_field=geodesic_dist if config.v56_arrival_sync else None,
+                arrival_sync=bool(config.v56_arrival_sync),
             )
         else:
             current_phi_root[0] = phi_geo_root
@@ -1396,7 +1507,17 @@ def _run_episode_loop(
             root_st_p1 = build_state_tensor(state.density, bc_tuple, force_tuple)
             _, p1_pa, p1_pr, _ = _raw_predict_with_optional_op(model, root_st_p1, state.domain_mask)
             bp_step_scale = 0.5 if state.current_step >= 35 else 1.0
-            root_pol_ov = ((p1_pa + bp_step_scale * bp_p1_bias_base).astype(np.float32), p1_pr)
+            root_pa = p1_pa + bp_step_scale * bp_p1_bias_base
+            if config.v56_arrival_sync and bp_p1_branches is not None:
+                root_dyn_b = compute_dynamic_branch_policy_bias(
+                    state.density,
+                    bp_p1_branches,
+                    load_dist_field=geodesic_dist,
+                    arrival_sync=True,
+                )
+                if root_dyn_b is not None:
+                    root_pa = root_pa + bp_step_scale * root_dyn_b
+            root_pol_ov = (root_pa.astype(np.float32), p1_pr)
         elif use_v43_or_v44 and cur_phase == Phase.REFINEMENT and not fem_collapsed:
             root_st_t = build_state_tensor(state.density, bc_tuple, force_tuple)
             val_nosed, _, _, _ = _raw_predict_with_optional_op(model, root_st_t, state.domain_mask)
@@ -1603,6 +1724,7 @@ def _run_episode_loop(
                 )
                 if v55_needs_closure:
                     v55_protect_mask = bp_p1_target > 0.35
+                    fmag_c = np.abs(force_tuple[0]) + np.abs(force_tuple[1]) + np.abs(force_tuple[2])
                     close_acts = _build_v55_close_truss_add_batch(
                         state.density,
                         bc_tuple,
@@ -1612,6 +1734,8 @@ def _run_episode_loop(
                         k_target=int(current_config.action_batch_size),
                         domain_mask=state.domain_mask,
                         bp_branches=bp_p1_branches,
+                        load_mask=(fmag_c > 1e-6) if config.v56_arrival_sync else None,
+                        bridge_mode=bool(config.v56_arrival_sync),
                     )
                     if close_acts:
                         v55_closure_tried += 1

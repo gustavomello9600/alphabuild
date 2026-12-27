@@ -439,20 +439,41 @@ BALANCED_FAMILY_SLOTS: Tuple[str, ...] = (
     "corner_or_twoload",
 )
 
+# Stage 6 v5.6 bottleneck-focused 12-slot balanced quota:
+# 2x asymmetric FULL_CLAMP (S2/S3-like), 2x asymmetric 3D RAIL_XY (S5-like), 2x true 2-support BRIDGE_MBB (G2-like),
+# while preserving full coverage across general cantilevers, keepout, dual-pad, multires 3D, corner-L, and multi-load.
+# Strictly excludes canonical S1-S6 AND frozen blind test suite T1-T6.
+BALANCED_FAMILY_SLOTS_V56: Tuple[str, ...] = (
+    "full_clamp_asym",
+    "bridge_mbb",
+    "rail_xy_asym",
+    "full_clamp_general",
+    "dual_pad_angled",
+    "multires_3d",
+    "full_clamp_asym",
+    "bridge_mbb",
+    "rail_xy_asym",
+    "rail_xy_general",
+    "keepout_window",
+    "corner_or_twoload",
+)
+
 
 def sample_balanced_family_scenario(
     slot_index: int,
     rng: Optional[random.Random] = None,
+    mode: str = "v54",
 ) -> SelfPlayScenario:
     """
-    Deterministic 12-slot balanced family sampler for Stage 6 v5.4+ self-play so every
+    Deterministic 12-slot balanced family sampler for Stage 6 v5.4+/v5.6 self-play so every
     generation guarantees coverage across FULL_CLAMP (centered & asymmetric), RAIL_XY
     (centered, asymmetric & 3D eccentric), BRIDGE_MBB, KEEPOUT_WINDOW, DUAL_PAD_CLAMP,
     PARTIAL_CLAMP, multires 3D (`48x24x12` / `48x32x8` / `64x24x8`), and CORNER_L/two-point
-    loads, while strictly excluding held-out canonical `S1-S6` coordinates.
+    loads, while strictly excluding held-out canonical `S1-S6` and frozen blind `T1-T6`.
     """
     r = rng if rng is not None else random.Random()
-    slot = BALANCED_FAMILY_SLOTS[int(slot_index) % len(BALANCED_FAMILY_SLOTS)]
+    slots = BALANCED_FAMILY_SLOTS_V56 if str(mode).lower() == "v56" else BALANCED_FAMILY_SLOTS
+    slot = slots[int(slot_index) % len(slots)]
     if slot == "full_clamp_general":
         return _sample_tier0_scenario((64, 32, 8), r, tier_override=0, bc_type_override="FULL_CLAMP", asymmetric_y=False)
     if slot == "full_clamp_asym":

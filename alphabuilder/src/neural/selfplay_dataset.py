@@ -85,6 +85,8 @@ class SelfPlayDataset(Dataset):
         bp_max_volume: float = 0.22,
         bp_min_hollow: float = 0.0,
         policy_min_hollow: float = 0.0,
+        p1_policy_min_hollow: float = 0.0,
+        require_multisup_connected: bool = False,
     ):
         self.db_paths = [Path(p) for p in db_paths]
         self.allowed_game_ids = {str(g) for g in allowed_game_ids} if allowed_game_ids is not None else None
@@ -101,9 +103,13 @@ class SelfPlayDataset(Dataset):
         self.bp_max_volume = float(bp_max_volume)
         self.bp_min_hollow = float(max(0.0, bp_min_hollow))
         self.policy_min_hollow = float(max(0.0, policy_min_hollow))
+        self.p1_policy_min_hollow = float(max(0.0, p1_policy_min_hollow))
+        self.require_multisup_connected = bool(require_multisup_connected)
         self.bp_eligible_games_count: int = 0
         self.bp_eligible_by_bc: Dict[str, int] = {}
         self.p2_policy_masked_games_count: int = 0
+        self.p1_policy_masked_games_count: int = 0
+        self.multisup_rejected_games_count: int = 0
 
         self.games: Dict[str, dict] = {}
         self._game_idx_to_id: List[str] = []
@@ -237,8 +243,15 @@ class SelfPlayDataset(Dataset):
                                 )
 
                     game_p2_hollow_ok = True
-                    if self.policy_min_hollow > 0.0 and reached_phase2:
+                    game_p1_hollow_ok = True
+                    game_multisup_ok = True
+                    if reached_phase2 and (
+                        self.policy_min_hollow > 0.0
+                        or self.p1_policy_min_hollow > 0.0
+                        or self.require_multisup_connected
+                    ):
                         from ..logic.selfplay.p2_control import measure_blueprint_truss_quality
+                        from ..logic.selfplay.reward import check_structure_connectivity
 
                         last_conn_blob = None
                         for r_chk in reversed(rows):
@@ -246,10 +259,29 @@ class SelfPlayDataset(Dataset):
                                 last_conn_blob = r_chk[3]
                                 break
                         if last_conn_blob is not None:
-                            hol_fin, _ = measure_blueprint_truss_quality(deserialize_array(last_conn_blob) > 0.5)
-                            if hol_fin < self.policy_min_hollow:
-                                game_p2_hollow_ok = False
-                                self.p2_policy_masked_games_count += 1
+                            last_arr = deserialize_array(last_conn_blob)
+                            if self.policy_min_hollow > 0.0 or self.p1_policy_min_hollow > 0.0:
+                                hol_fin, _ = measure_blueprint_truss_quality(last_arr > 0.5)
+                                if self.policy_min_hollow > 0.0 and hol_fin < self.policy_min_hollow:
+                                    game_p2_hollow_ok = False
+                                    self.p2_policy_masked_games_count += 1
+                                if self.p1_policy_min_hollow > 0.0 and hol_fin < self.p1_policy_min_hollow:
+                                    game_p1_hollow_ok = False
+                                    self.p1_policy_masked_games_count += 1
+                            if self.require_multisup_connected:
+                                g_bc = self.games[gkey]["bc_masks"]
+                                g_f = self.games[gkey]["forces"]
+                                _, ok_ms = check_structure_connectivity(
+                                    last_arr,
+                                    {},
+                                    threshold=0.5,
+                                    bc_masks=(g_bc[0], g_bc[1], g_bc[2]),
+                                    forces=(g_f[0], g_f[1], g_f[2]),
+                                )
+                                if not ok_ms:
+                                    game_multisup_ok = False
+                                    self.multisup_rejected_games_count += 1
+                                    bp_candidates.pop(gkey, None)
 
                     for i, row in enumerate(rows):
                         _, _step, phase_str, d_blob, va_blob, vr_blob, is_conn, comp_fem, val_tgt, fem_r, fin_r, sed_blob = row
@@ -272,7 +304,12 @@ class SelfPlayDataset(Dataset):
                         pol_ok = False
                         if has_visits:
                             if phase_str == "GROWTH":
-                                pol_ok = bool(reached_phase2 and (fin_score is None or fin_score > -0.80))
+                                pol_ok = bool(
+                                    reached_phase2
+                                    and (fin_score is None or fin_score > -0.80)
+                                    and game_p1_hollow_ok
+                                    and game_multisup_ok
+                                )
                             else:
                                 next_fem = None
                                 if i + 1 < n_rows and rows[i + 1][2] == "REFINEMENT":
@@ -281,7 +318,7 @@ class SelfPlayDataset(Dataset):
                                         next_fem = float(nxt)
                                 cur_ok = bool(is_conn and fem_r is not None and np.isfinite(fem_r) and float(fem_r) > -0.99)
                                 delta_ok = (next_fem is None) or (fem_r is not None and next_fem >= float(fem_r) - self.policy_delta_tol)
-                                pol_ok = cur_ok and delta_ok and game_p2_hollow_ok
+                                pol_ok = cur_ok and delta_ok and game_p2_hollow_ok and game_multisup_ok
 
                         d0 = len(buf)
                         buf.extend(d_blob)
