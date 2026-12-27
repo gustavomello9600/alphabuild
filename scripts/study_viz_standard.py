@@ -73,6 +73,8 @@ def draw_structure_3view(
     keepout: Optional[Tuple[int, int, int, int]] = None,
     show_axis_labels: bool = False,
     show_section_headers: bool = True,
+    cmap_name: str = "Blues",
+    title_color: str = "#0F172A",
 ) -> Tuple[plt.Axes, plt.Axes, plt.Axes]:
     """Render the standardized 3-panel (`XY`, `YZ (-X)`, `Corte A-A' (-X)`) view into `subplot_spec`."""
     dens = np.asarray(density, dtype=np.float32)
@@ -93,7 +95,7 @@ def draw_structure_3view(
     ax_yz = fig.add_subplot(inner[1])
     ax_cut = fig.add_subplot(inner[2])
 
-    cmap_blue = plt.get_cmap("Blues").copy()
+    cmap_blue = plt.get_cmap(cmap_name).copy()
     cmap_blue.set_bad(color="#F8FAFC")
 
     # 1) Lateral XY facade (depth-averaged Z thickness)
@@ -131,9 +133,11 @@ def draw_structure_3view(
     halo = [pe.Stroke(linewidth=2.2, foreground="white", alpha=0.88), pe.Normal()]
     ax_xy.axvline(x_mid, color="#0F172A", ls="--", lw=1.05, alpha=0.85, zorder=5, path_effects=halo)
     # Place A / A' carefully to avoid colliding with midspan vertical load arrow if x_mid ~= lx
-    label_dx = -1.6 if abs(x_mid - lx) < 4 else 1.2
+    top_load_clash = abs(x_mid - lx) < 5 and ly > ny - 6
+    label_dx = -4.2 if top_load_clash else (-1.6 if abs(x_mid - lx) < 4 else 1.2)
     ha_lbl = "right" if label_dx < 0 else "left"
-    for y_arr, lbl in ((ny - 2.3, "A"), (1.8, "A'")):
+    y_top_a = ny - 6.8 if top_load_clash else ny - 2.3
+    for y_arr, lbl in ((y_top_a, "A"), (1.8, "A'")):
         arr = ax_xy.annotate(
             "",
             xy=(max(0.5, x_mid - 3.8), y_arr),
@@ -155,12 +159,12 @@ def draw_structure_3view(
             zorder=7,
         )
 
-    # Load arrow on XY
-    arrow_scale = 5.4
+    # Load arrow on XY (keep inside top border when load sits right at the upper edge, e.g. G2 MBB)
+    arrow_scale = 2.6 if (ly > ny - 4 and fy < -0.5) else 5.4
     ax_xy.annotate(
         "",
         xy=(lx, ly),
-        xytext=(lx - fx * arrow_scale, ly - fy * arrow_scale),
+        xytext=(lx - fx * arrow_scale, min(ny - 0.6, ly - fy * arrow_scale) if fy < -0.5 and ly > ny - 4 else ly - fy * arrow_scale),
         arrowprops=dict(arrowstyle="-|>,head_width=0.30,head_length=0.45", color="#DC2626", lw=1.65),
         zorder=7,
     )
@@ -252,7 +256,7 @@ def draw_structure_3view(
 
     y_sub = 1.11 if show_section_headers else 1.015
     y_title = 1.21 if show_section_headers else 1.115
-    ax_xy.text(0.0, y_title, title_txt, transform=ax_xy.transAxes, ha="left", va="bottom", fontsize=7.6, fontweight="bold", color="#0F172A")
+    ax_xy.text(0.0, y_title, title_txt, transform=ax_xy.transAxes, ha="left", va="bottom", fontsize=7.6, fontweight="bold", color=title_color)
     ax_xy.text(0.0, y_sub, sub_txt, transform=ax_xy.transAxes, ha="left", va="bottom", fontsize=5.9, color="#334155")
     return ax_xy, ax_yz, ax_cut
 

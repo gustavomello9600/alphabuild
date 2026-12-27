@@ -5,7 +5,7 @@
 
 Para preservar a concisão e a fluidez de leitura do corpo principal desta monografia, sem sacrificar o rigor histórico, didático ou analítico, as formulações estendidas, as derivações suplementares, as discussões caso a caso e as figuras complementares que excederiam a extensão editorial adotada foram preservadas integralmente em seis documentos de complemento, organizados segundo o capítulo e a seção de origem. Esses textos constituem leitura de aprofundamento sugerida e não alteram nem substituem as equações, os resultados, as tabelas e os argumentos consolidados no corpo do trabalho.
 
-Cada documento foi compilado como PDF autônomo, com a mesma tipografia acadêmica (A4, 12~pt, margens ABNT/DEC) e a mesma lista de referências da monografia, e está disponibilizado de forma pública na pasta do Google Drive do autor (\texttt{gustavomelloenciv@gmail.com}), acessível integralmente em \url{https://drive.google.com/drive/folders/1mZtpw0sjzm6m9inV114TYqdd742qdGiA}, bem como pelos links individuais indicados a seguir. O Quadro~\ref{qua:ap_complementos} sintetiza o conjunto e as seções seguintes descrevem o conteúdo preservado em cada arquivo.
+Cada documento foi compilado como PDF autônomo, com a mesma tipografia acadêmica (A4, 12~pt, margens ABNT/DEC) e a mesma lista de referências da monografia, e está disponibilizado de forma pública na pasta de complementos do autor no Google Drive, acessível integralmente em \url{https://drive.google.com/drive/folders/1mZtpw0sjzm6m9inV114TYqdd742qdGiA}, bem como pelos links individuais indicados a seguir. O Quadro~\ref{qua:ap_complementos} sintetiza o conjunto e as seções seguintes descrevem o conteúdo preservado em cada arquivo.
 
 \begin{quadro}[htb]
   \centering
@@ -77,7 +77,7 @@ Cada documento foi compilado como PDF autônomo, com a mesma tipografia acadêmi
 \subsection*{C4 --- Complementos de Resultados e Discussão: Curvas Evolutivas, Métricas por Cabeça, Autópsia REM, Transição v4.4 e Análises Caso a Caso v5.x}
 \textbf{Origem:} Capítulo 4 — Resultados e Discussão: 4.1 Validação numérica do solucionador MEF e caracterização dos baselines clássicos; 4.2 Avaliação do pré-treino supervisionado: SimpleBackbone versus Phys-UViT 3D; 4.3 Evolução do self-play e análise mecânico-estrutural (v4.1 a v5.4 Gen 9); 4.5 Discussão crítica frente à literatura.
 
-\textbf{Conteúdo preservado:} Preserva integralmente as seis figuras suplementares retiradas na curadoria editorial do Capítulo 4 (curvas evolutivas BESO/SIMP/Gen 0, métricas por cabeça do Stage 5, inferência Stage 5C em S1--S6, autópsia do funil REM v4.2/v4.3, geometrias v4.4 Gen 2 em 3 vistas e diagnóstico MCTS\_STOP v4.4 Gen 1--5), além das análises estendidas do piloto v3.3, das campanhas v4.1--v4.5, do relato caso a caso de v5.0--v5.4 Gen 9 e da contabilidade computacional discriminada.
+\textbf{Conteúdo preservado:} Preserva integralmente as seis figuras suplementares retiradas na curadoria editorial do Capítulo 4 (curvas evolutivas BESO/SIMP/Gen 0, métricas por cabeça do pré-treino da Phys-UViT 3D, inferência Gen 0 em S1--S6, autópsia do funil REM v4.2/v4.3, geometrias v4.4 Gen 2 em 3 vistas e diagnóstico de paradas precoces v4.4 Gen 1--5), além das análises estendidas do piloto v3.3, das campanhas v4.1--v4.5, do relato caso a caso de v5.0--v5.4 Gen 9 e da contabilidade computacional discriminada.
 
 \textbf{Extensão:} 2853 palavras no texto-fonte; PDF autônomo com 10 páginas. \textbf{Arquivo:} \path{complementos/C4_Resultados_Discussao_Complementos.pdf}.
 
@@ -99,15 +99,15 @@ Cada documento foi compilado como PDF autônomo, com a mesma tipografia acadêmi
 \chapter{Hiperparâmetros consolidados e especificação geométrica dos cenários de avaliação}
 \label{ap:hiperparametros}
 
-Este apêndice consolida todos os hiperparâmetros arquiteturais, de otimização, de busca em árvore e da função de recompensa utilizados nas campanhas experimentais auditadas nesta monografia, bem como a especificação geométrica exata em coordenadas de voxel dos dez cenários de avaliação (\texttt{S1--S6} e \texttt{OOD G1--G4}) e da cota balanceada da geração \texttt{v5.4}, para reprodutibilidade integral dos experimentos \cite{alphabuilder2025repo}.
+Este apêndice consolida todos os hiperparâmetros arquiteturais, de otimização, de busca em árvore e da função de recompensa utilizados nas campanhas experimentais auditadas nesta monografia, bem como o procedimento da auditoria \textit{Super-BESO} e a especificação geométrica exata em coordenadas de voxel dos dez cenários de avaliação (\texttt{S1--S6} e \texttt{G1--G4}) e da cota balanceada da geração \texttt{v5.4}, para reprodutibilidade integral dos experimentos \cite{mello2026alphabuild}.
 
-\section{Hiperparâmetros das arquiteturas neurais, pré-treino e ciclo de auto-jogo}
+\section{Hiperparâmetros das arquiteturas neurais, pré-treino e ciclo de autojogo}
 
-A Tabela~\ref{tab:ap_hiper_redes} reúne as especificações comparativas das três arquiteturas volumétricas avaliadas ao longo da pesquisa (\texttt{SimpleBackbone v3.3}, \texttt{Swin-UNETR} e \texttt{Phys-UViT 3D}), e o Quadro~\ref{qua:ap_hiper_mcts_treino} consolida os hiperparâmetros finais de busca MCTS e treinamento da campanha de produção (\texttt{v4.5} e \texttt{v5.4 Path A}).
+A Tabela~\ref{tab:ap_hiper_redes} reúne as especificações comparativas das três arquiteturas volumétricas avaliadas ao longo da pesquisa (\texttt{SimpleBackbone v3.3}, \texttt{Swin-UNETR} e \texttt{Phys-UViT 3D}), e o Quadro~\ref{qua:ap_hiper_mcts_treino} consolida os hiperparâmetros finais de busca MCTS e treinamento do algoritmo \textit{AlphaBuild} (\texttt{v4.5} e \texttt{v5.4}).
 
 \begin{table}[htb]
   \centering
-  \caption{Especificação consolidada das arquiteturas neurais 3D avaliadas no projeto \textit{AlphaBuilder}}
+  \caption{Especificação consolidada das arquiteturas neurais 3D avaliadas no algoritmo \textit{AlphaBuild}}
   \label{tab:ap_hiper_redes}
   \scriptsize
   \setlength{\tabcolsep}{3.5pt}
@@ -116,7 +116,7 @@ A Tabela~\ref{tab:ap_hiper_redes} reúne as especificações comparativas das tr
     Parâmetro / Propriedade & \texttt{SimpleBackbone v3.3} & \texttt{Swin-UNETR} & \texttt{Phys-UViT 3D} \\
     \midrule
     Arquivo-fonte & \texttt{neural/model.py} & \texttt{neural/model.py} & \texttt{neural/phys\_uvit.py} \\
-    Parâmetros exatos (base / \textit{Stage 6}) & $4\,433\,132$ & $6\,831\,758$ & $4\,912\,683$ / $4\,916\,718$ \\
+    Parâmetros exatos (base / autojogo) & $4\,433\,132$ & $6\,831\,758$ & $4\,912\,683$ / $4\,916\,718$ \\
     Canais de entrada espaciais & $11$ ($7$ fís. $+ 3$ Coord $+ 1$ \textit{mask}) & $7$ físicos & $9$ ($7$ fís. $+$ \texttt{valid} $+$ \texttt{keepout}) \\
     Divisor espacial obrigatório & $8$ & $32$ & $4$ \\
     \textit{Zero-padding} em $64\times 32\times 8$ & $0{,}0\%$ & $75{,}0\%$ ($64\times 32\times 32$) & $0{,}0\%$ \\
@@ -129,12 +129,12 @@ A Tabela~\ref{tab:ap_hiper_redes} reúne as especificações comparativas das tr
     Cabeças de saída & \texttt{Policy}, \texttt{Value}, \texttt{Blueprint} & \texttt{Policy}, \texttt{Value} & \texttt{Policy}, \texttt{FactoredValue}, \texttt{BP}, \texttt{SED}, \texttt{Op} \\
     \bottomrule
   \end{tabularx}
-  \legend{Fonte: Elaborado pelo autor (2026), com base nos arquivos-fonte de \citeonline{alphabuilder2025repo}. Nota: Na \texttt{Phys-UViT 3D}, os $4\,916\,718$ parâmetros do \textit{Stage 6 v4.3+} correspondem a $4\,884\,839$ ativos do \textit{Stage 5} somados a \texttt{sed\_head} ($27\,844$), \texttt{op\_head} ($1\,155$) e dois adaptadores \texttt{SED} \textit{zero-init} ($2 \times 1\,440$).}
+  \legend{Fonte: Elaborado pelo autor (2026), com base nos arquivos-fonte de \citeonline{mello2026alphabuild}. Nota: Na \texttt{Phys-UViT 3D}, os $4\,916\,718$ parâmetros da linha de autojogo correspondem a $4\,884\,839$ ativos do pré-treino somados a \texttt{sed\_head} ($27\,844$), \texttt{op\_head} ($1\,155$) e dois adaptadores \texttt{SED} \textit{zero-init} ($2 \times 1\,440$).}
 \end{table}
 
 \begin{quadro}[htb]
   \centering
-  \caption{Hiperparâmetros consolidados do motor MCTS de produção (\texttt{v4.5}) e do treinamento \textit{Stage 6 v5.4 Path A}}
+  \caption{Hiperparâmetros consolidados do motor MCTS de produção (\texttt{v4.5}) e do treinamento de autojogo (\texttt{v5.4})}
   \label{qua:ap_hiper_mcts_treino}
   \scriptsize
   \begin{tabularx}{\textwidth}{|p{4.3cm}|p{3.9cm}|X|}
@@ -154,15 +154,15 @@ A Tabela~\ref{tab:ap_hiper_redes} reúne as especificações comparativas das tr
       & Região de confiança ancorada & \texttt{drop\_tol = 0,08}; \texttt{comp\_mult = 1,80} (frente ao estado atual e ao pico do episódio) \\
       & Retropropagação de valor & $z_t = \max_{\tau \ge t}[R_{\text{total}}(\tau)\,\gamma^{\tau - t}]$ com fator de desconto $\gamma = 0{,}99$ \\
     \hline
-    \multirow{5}{*}{Treino \textit{Stage 6 v5.4} (DDP $2\times\text{T4}$)}
+    \multirow{5}{*}{Treino \texttt{v5.4} (DDP $2\times\text{T4}$)}
       & Otimizador e taxa de aprendizado & \texttt{AdamW} \cite{loshchilov2019decoupled}; \texttt{batch\_size = 24}; $\eta = 2{,}5\times 10^{-5}$ (\texttt{Gen 9}) e $2{,}0\times 10^{-5}$ (\texttt{Gen 10}) \\
-      & Mistura de \textit{replay} (\textit{self-play}) & Fração de auto-jogo $72\%$ (\texttt{Gen 9}) e $75\%$ (\texttt{Gen 10}); $6$ épocas por geração \\
+      & Mistura de \textit{replay} (autojogo) & Fração de autojogo $72\%$ (\texttt{Gen 9}) e $75\%$ (\texttt{Gen 10}); $6$ épocas por geração \\
       & Pesos da perda multi-cabeça & $\lambda_{\text{pol}}=1{,}0$; $\lambda_{\text{val}}=2{,}5$; $\lambda_{\text{bp}}=0{,}50$; $\lambda_{\log C}=0{,}50$; $\lambda_{\text{op}}=0{,}35$; $\lambda_{\text{pair}}=2{,}0$ \\
       & Supervisão da \texttt{blueprint\_head} & \texttt{--wu-bp-strategies NONE}; $\lambda_{\text{bp,empty}}=0{,}75$; multiplicador de LR $5\times$ (\texttt{G9}) / $3\times$ (\texttt{G10}) \\
       & \textit{Buffer} oco e cota de coleta & $20$ (\texttt{v5.3}) $+$ $36$ (\texttt{Gen 9}) $+$ $24$ (\texttt{Gen 10}) $= 80$ jogos; cota determinística de $12$ \textit{slots} \\
     \hline
   \end{tabularx}
-  \legend{Fonte: Elaborado pelo autor (2026), compilado de \texttt{engine.py}, \texttt{p2\_control.py} e \texttt{build\_v54\_gen9\_10\_kaggle\_notebook.py} \cite{alphabuilder2025repo}.}
+  \legend{Fonte: Elaborado pelo autor (2026), compilado dos módulos de busca e treinamento em \citeonline{mello2026alphabuild}.}
 \end{quadro}
 
 \section{Constantes físicas, recompensa \texttt{v3.3} e vetores normativos de paridade}
@@ -178,7 +178,7 @@ A Tabela~\ref{tab:ap_vetores_normativos} reproduz integralmente os oito vetores 
   \scriptsize
   \begin{tabular}{cccc|rrrrr}
     \toprule
-    $C$ (\si{\joule}) & $V$ & Válido & $u_{\max}$ & $S_C(C)$ & $B_V(V)$ & $R_{\text{FEM}}$ & $P_{\text{disp}}$ & $R_{\text{jogo}}$ \\
+    $C$ (adim.) & $V$ & Válido & $u_{\max}$ & $S_C(C)$ & $B_V(V)$ & $R_{\text{FEM}}$ & $P_{\text{disp}}$ & $R_{\text{jogo}}$ \\
     \midrule
     $100{,}0$           & $0{,}10$ & Sim & $50{,}0$      & $+0{,}800$ & $0{,}000$  & $+0{,}800$ & $0{,}000000$ & $+0{,}800000$ \\
     $1\,000{,}0$        & $0{,}10$ & Sim & $500{,}0$     & $+0{,}450$ & $0{,}000$  & $+0{,}450$ & $0{,}000000$ & $+0{,}450000$ \\
@@ -190,16 +190,18 @@ A Tabela~\ref{tab:ap_vetores_normativos} reproduz integralmente os oito vetores 
     $10{,}0$            & $0{,}05$ & Sim & $10{,}0$      & $+0{,}900$ & $+0{,}125$ & $+1{,}000$ & $0{,}000000$ & $+1{,}000000$ \\
     \bottomrule
   \end{tabular}
-  \legend{Fonte: Elaborado pelo autor (2026), conforme especificação normativa em \texttt{crates/ab-core/src/reward.rs} \cite{alphabuilder2025repo}.}
+  \legend{Fonte: Elaborado pelo autor (2026), conforme especificação normativa em \texttt{crates/ab-core/src/reward.rs} \cite{mello2026alphabuild}.}
 \end{table}
 
-\section{Especificação geométrica dos dez cenários de avaliação (\texttt{S1--S6} e \texttt{G1--G4})}
+\section{Procedimento de auditoria \textit{Super-BESO} e especificação geométrica dos dez cenários}
 
-A Tabela~\ref{tab:ap_cenarios_geom} especifica exatamente as resoluções, condições de contorno, coordenadas de carga e regiões proibidas dos seis cenários canônicos retidos (\texttt{S1--S6}, estritamente excluídos da amostragem de treino via guarda \texttt{is\_near\_canonical\_scenario(tol\_xy=1)}) e dos quatro cenários fora da distribuição (\texttt{G1--G4}). Na campanha \texttt{v5.4}, cada bloco de 12 episódios de coleta percorre a cota determinística balanceada \texttt{BALANCED\_FAMILY\_SLOTS}: dois \textit{slots} de \texttt{full\_clamp\_general}, dois de \texttt{rail\_xy\_general}, um de \texttt{full\_clamp\_asym}, um de \texttt{rail\_xy\_asym}, um de \texttt{bridge\_mbb}, um de \texttt{keepout\_window}, um de \texttt{dual\_pad\_angled}, um de \texttt{multires\_3d} (alternando $(48,24,12)$, $(48,32,8)$ e $(64,24,8)$), um de \texttt{partial\_center\_3d} e um alternando \texttt{corner\_l\_support} e \texttt{two\_point\_load}.
+Na auditoria de cota superior discreta \textit{Super-BESO} executada em \texttt{DOLFINx 0.10.0} (Seção~\ref{subsec:protocolo_experimental}), parte-se da topologia binária final do \textit{BESO 3D Pareto} calculando a densidade de energia de deformação elementar $\mathrm{SED}_e$ \textit{sem filtro espacial $r_{\min}$}. Na \textbf{Trilha~A (iso-volume)}, removem-se em cada passo lotes pequenos de voxels sólidos de menor $\mathrm{SED}_e$ (preservando componente única 6-conectada via BFS e protegendo apoios e cargas) adicionando igual quantidade de voxels vazios adjacentes de maior $\mathrm{SED}$ vizinha, aceitando somente trocas que reduzem $C(\boldsymbol{\rho})$ exatamente no MEF. Na \textbf{Trilha~B (recompensa direta)}, avaliam-se remoções e adições puras na fronteira sem filtro $r_{\min}$, aceitando passos que elevam $R_{\text{FEM}}$ em componente única (média de $7{,}4$ chamadas MEF extras por cenário).
+
+A Tabela~\ref{tab:ap_cenarios_geom} especifica exatamente as resoluções, condições de contorno, coordenadas de carga e regiões proibidas dos seis cenários canônicos retidos (\texttt{S1--S6}, excluídos da amostragem de treino via guarda \texttt{is\_near\_canonical\_scenario(tol\_xy=1)}) e dos quatro cenários de generalização geométrica e multirresolução (\texttt{G1--G4}, estritamente fora da distribuição do pré-treino SIMP e utilizados como suíte de validação de famílias complexas durante o autojogo). Na campanha \texttt{v5.4}, cada bloco de 12 episódios de coleta percorre a cota determinística balanceada \texttt{BALANCED\_FAMILY\_SLOTS}: dois \textit{slots} de \texttt{full\_clamp\_general}, dois de \texttt{rail\_xy\_general}, um de \texttt{full\_clamp\_asym}, um de \texttt{rail\_xy\_asym}, um de \texttt{bridge\_mbb}, um de \texttt{keepout\_window}, um de \texttt{dual\_pad\_angled}, um de \texttt{multires\_3d} (alternando $(48,24,12)$, $(48,32,8)$ e $(64,24,8)$), um de \texttt{partial\_center\_3d} e um alternando \texttt{corner\_l\_support} e \texttt{two\_point\_load}.
 
 \begin{table}[htb]
   \centering
-  \caption{Especificação geométrica exata em índices de voxel dos cenários canônicos (\texttt{S1--S6}) e fora da distribuição (\texttt{G1--G4})}
+  \caption{Especificação geométrica exata em índices de voxel dos cenários canônicos retidos (\texttt{S1--S6}) e de generalização geométrica e multirresolução (\texttt{G1--G4})}
   \label{tab:ap_cenarios_geom}
   \scriptsize
   \setlength{\tabcolsep}{2.8pt}
@@ -220,13 +222,13 @@ A Tabela~\ref{tab:ap_cenarios_geom} especifica exatamente as resoluções, condi
     \texttt{G4} & $48\times 24\times 12$& \texttt{FULL\_CLAMP} & $x=0$ ($u_x=u_y=u_z=0$) & $(47, 14, [1,3))$ & $(0, -1, 0)$ ($13\,824$ voxels) \\
     \bottomrule
   \end{tabularx}
-  \legend{Fonte: Elaborado pelo autor (2026), extraído de \texttt{scripts/evaluate\_inference\_scenarios.py} e \texttt{scenarios\_stage6.py} \cite{alphabuilder2025repo}. Nota: Em todos os cenários, a mancha de aplicação da carga é expandida com semilargura de $1$ voxel em $Y$ e $Z$ via \texttt{get\_load\_region\_bounds}.}
+  \legend{Fonte: Elaborado pelo autor (2026), extraído de \texttt{scripts/evaluate\_inference\_scenarios.py} e \texttt{scenarios\_stage6.py} \cite{mello2026alphabuild}. Nota: Em todos os cenários, a mancha de aplicação da carga é expandida com semilargura de $1$ voxel em $Y$ e $Z$ via \texttt{get\_load\_region\_bounds}.}
 \end{table}
 
 \chapter{Trechos simplificados e comentados do código-fonte}
 \label{ap:codigo}
 
-Para documentar a tradução entre as equações do Capítulo~\ref{cap:metodologia} e a implementação em Python/\texttt{PyTorch} \cite{paszke2019pytorch}, apresentam-se três trechos simplificados e comentados correspondentes aos núcleos do sistema: a função de recompensa física \texttt{v3.3} (Código~\ref{cod:recompensa_v33}), a regra de seleção PUCT-MCTS com \textit{MixMax}, FPU relativo e guarda anti-ciclo DAG (Código~\ref{cod:puct_mcts}), e o fluxo \textit{forward} completo da rede \texttt{Phys-UViT 3D} (Código~\ref{cod:phys_uvit_forward}). O código integral e a suíte completa de testes unitários encontram-se publicados no repositório do projeto \cite{alphabuilder2025repo}.
+Para documentar a tradução entre as equações do Capítulo~\ref{cap:metodologia} e a implementação em Python/\texttt{PyTorch} \cite{paszke2019pytorch}, apresentam-se três trechos simplificados e comentados correspondentes aos núcleos do sistema: a função de recompensa física \texttt{v3.3} (Código~\ref{cod:recompensa_v33}), a regra de seleção PUCT-MCTS com \textit{MixMax}, FPU relativo e guarda anti-ciclo DAG (Código~\ref{cod:puct_mcts}), e o fluxo \textit{forward} completo da rede \texttt{Phys-UViT 3D} (Código~\ref{cod:phys_uvit_forward}). O código integral e a suíte completa de testes unitários encontram-se publicados no repositório do projeto \cite{mello2026alphabuild}.
 
 \begin{codigo}[htb]
   \caption{Implementação simplificada e comentada da função de recompensa física \texttt{v3.3} (\texttt{reward.py})}
@@ -244,7 +246,7 @@ VOLUME_BONUS_MAX, VOLUME_PENALTY_MAX = 0.30, 0.60
 DISPLACEMENT_LIMIT_RAW = 128000.0
 
 def calculate_compliance_score(compliance: float) -> float:
-    """Mapeamento logaritmico S_C(C) com piso de saturacao c_sat = 51.79 J."""
+    """Mapeamento logaritmico S_C(C) com piso de saturacao adimensional c_sat = 51.79."""
     if compliance <= 0.0:
         return COMPLIANCE_MAX
     log_c = np.log10(max(compliance, 1.0))
@@ -275,7 +277,7 @@ def calculate_reward(compliance: float, vol_frac: float, is_valid: bool,
     p_isl = 0.0 if n_islands <= 1 else min(0.02 * (n_islands - 1) + 0.10 * loose_frac, 0.30)
     return float(np.clip(r_game - p_isl, -1.0, 1.0))
   \end{lstlisting}
-  \legend{Fonte: Adaptado de \citeonline{alphabuilder2025repo}, módulo \texttt{alphabuilder/src/logic/selfplay/reward.py}.}
+  \legend{Fonte: Adaptado de \citeonline{mello2026alphabuild}, módulo \texttt{alphabuilder/src/logic/selfplay/reward.py}.}
 \end{codigo}
 
 \begin{codigo}[htb]
@@ -324,7 +326,7 @@ def select_child(parent, c_puct: float, mixmax_beta: float = 1.0,
             best_score, best_action, best_child = score, action, child
     return best_action, best_child
   \end{lstlisting}
-  \legend{Fonte: Adaptado de \citeonline{alphabuilder2025repo}, módulo \texttt{alphabuilder/src/logic/mcts/node.py}.}
+  \legend{Fonte: Adaptado de \citeonline{mello2026alphabuild}, módulo \texttt{alphabuilder/src/logic/mcts/node.py}.}
 \end{codigo}
 
 \begin{codigo}[p]
@@ -386,7 +388,7 @@ def phys_uvit_forward(self, x: torch.Tensor, domain_mask=None, loads=None,
                                "op_logits": self.op_head(torch.cat([g_mean, phys_emb], dim=1))}
     return policy, value
   \end{lstlisting}
-  \legend{Fonte: Adaptado de \citeonline{alphabuilder2025repo}, módulo \texttt{alphabuilder/src/neural/phys\_uvit.py}.}
+  \legend{Fonte: Adaptado de \citeonline{mello2026alphabuild}, módulo \texttt{alphabuilder/src/neural/phys\_uvit.py}.}
 \end{codigo}
 
 \end{apendicesenv}
