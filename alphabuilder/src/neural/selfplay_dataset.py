@@ -83,6 +83,8 @@ class SelfPlayDataset(Dataset):
         bp_top_quantile: float = 0.50,
         bp_min_reward: float = 0.25,
         bp_max_volume: float = 0.22,
+        bp_min_hollow: float = 0.0,
+        policy_min_hollow: float = 0.0,
     ):
         self.db_paths = [Path(p) for p in db_paths]
         self.allowed_game_ids = {str(g) for g in allowed_game_ids} if allowed_game_ids is not None else None
@@ -97,8 +99,11 @@ class SelfPlayDataset(Dataset):
         self.bp_top_quantile = float(min(max(bp_top_quantile, 0.05), 1.0))
         self.bp_min_reward = float(bp_min_reward)
         self.bp_max_volume = float(bp_max_volume)
+        self.bp_min_hollow = float(max(0.0, bp_min_hollow))
+        self.policy_min_hollow = float(max(0.0, policy_min_hollow))
         self.bp_eligible_games_count: int = 0
         self.bp_eligible_by_bc: Dict[str, int] = {}
+        self.p2_policy_masked_games_count: int = 0
 
         self.games: Dict[str, dict] = {}
         self._game_idx_to_id: List[str] = []
@@ -231,6 +236,21 @@ class SelfPlayDataset(Dataset):
                                     self.games[gkey]["resolution"],
                                 )
 
+                    game_p2_hollow_ok = True
+                    if self.policy_min_hollow > 0.0 and reached_phase2:
+                        from ..logic.selfplay.p2_control import measure_blueprint_truss_quality
+
+                        last_conn_blob = None
+                        for r_chk in reversed(rows):
+                            if r_chk[6]:
+                                last_conn_blob = r_chk[3]
+                                break
+                        if last_conn_blob is not None:
+                            hol_fin, _ = measure_blueprint_truss_quality(deserialize_array(last_conn_blob) > 0.5)
+                            if hol_fin < self.policy_min_hollow:
+                                game_p2_hollow_ok = False
+                                self.p2_policy_masked_games_count += 1
+
                     for i, row in enumerate(rows):
                         _, _step, phase_str, d_blob, va_blob, vr_blob, is_conn, comp_fem, val_tgt, fem_r, fin_r, sed_blob = row
                         if self.phase_filter and phase_str != self.phase_filter:
@@ -261,7 +281,7 @@ class SelfPlayDataset(Dataset):
                                         next_fem = float(nxt)
                                 cur_ok = bool(is_conn and fem_r is not None and np.isfinite(fem_r) and float(fem_r) > -0.99)
                                 delta_ok = (next_fem is None) or (fem_r is not None and next_fem >= float(fem_r) - self.policy_delta_tol)
-                                pol_ok = cur_ok and delta_ok
+                                pol_ok = cur_ok and delta_ok and game_p2_hollow_ok
 
                         d0 = len(buf)
                         buf.extend(d_blob)
@@ -332,12 +352,18 @@ class SelfPlayDataset(Dataset):
                 conn.close()
 
         if self.enable_selfplay_blueprint and bp_candidates:
+            from ..logic.selfplay.p2_control import measure_blueprint_truss_quality
+
             by_group: Dict[Tuple[str, Tuple[int, int, int]], List[Tuple[float, str, np.ndarray]]] = {}
             for gkey, (sc, blob, bc_t, res) in bp_candidates.items():
                 arr = deserialize_array(blob)
                 mask_u8 = (arr > 0.5).astype(np.uint8)
                 vol = float(mask_u8.mean())
                 if 0.01 <= vol <= self.bp_max_volume:
+                    if self.bp_min_hollow > 0.0:
+                        hol_bp, _ = measure_blueprint_truss_quality(mask_u8 > 0)
+                        if hol_bp < self.bp_min_hollow:
+                            continue
                     by_group.setdefault((bc_t, res), []).append((sc, gkey, mask_u8))
             for (bc_t, _res), items in by_group.items():
                 items.sort(key=lambda x: x[0], reverse=True)

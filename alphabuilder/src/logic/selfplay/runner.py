@@ -55,6 +55,8 @@ from .p2_control import (
     compute_beso_filtered_sed,
     compute_blueprint_growth_fields,
     compute_blueprint_p1_potential,
+    compute_bp_closure_status,
+    compute_dynamic_branch_policy_bias,
     is_trust_region_accepted,
     measure_blueprint_truss_quality,
     select_sed_probe_mode,
@@ -62,6 +64,7 @@ from .p2_control import (
     select_v45_pure_probe_mode,
     select_v50_rem_batch_sizes,
     should_allow_p2_stop,
+    split_blueprint_branches,
 )
 from ..harvest.generators import (
     generate_bc_masks,
@@ -183,6 +186,8 @@ class EpisodeConfig:
     v51_bp_source: str = "neural"       # "neural" | "beso_fast" | "physics" | "neural_or_physics" (training-only)
     v51_bp_policy_beta: float = 3.00
     v51_bp_core_penalty: float = 4.00
+    v55_sync_p1_chords: bool = False          # Training-only dual-chord / multi-support lockstep sync in Phase 1 (never used in eval)
+    v55_close_truss_tournament: bool = False  # Training-only Phase-2 truss closure + anti-amputation shield + post-closure trim (never used in eval)
     p2_v42_batch_schedule: Tuple[int, ...] = (48, 32, 16, 8, 4)
     p2_v44_batch_schedule: Tuple[int, ...] = (48, 32, 24, 16, 12)
     p2_sed_guided_candidates: bool = False
@@ -548,15 +553,22 @@ def _build_beso_filtered_rem_batch(
     min_vol_frac: float = 0.06,
     prefer_thick_interior: bool = False,
     sigma: float = 1.15,
+    protect_mask: Optional[np.ndarray] = None,
 ) -> List[Tuple[int, int, int, int]]:
     """
     Training-only pure REM batch guided by solid-normalized 3D Gaussian-filtered SED
     (BESO 3D spatial sensitivity filter) with unlocked interior and zero-new-islands safety.
+    Optional `protect_mask` (Stage 6 v5.5) shields an unclosed 2nd chord / 2nd support
+    along `bp_target` from premature `SED=0` amputation during early Phase 2 closure.
     """
     valid_rem = get_legal_remove_moves(
         density, threshold=0.5, bc_masks=bc_tuple, forces=force_tuple, surface_only=False
     )
-    rem_coords = np.argwhere(valid_rem > 0)
+    if protect_mask is not None:
+        unprotected = (valid_rem > 0) & (~(np.asarray(protect_mask) > 0.5))
+        rem_coords = np.argwhere(unprotected)
+    else:
+        rem_coords = np.argwhere(valid_rem > 0)
     if rem_coords.size == 0:
         return []
 
@@ -619,6 +631,62 @@ def _build_beso_filtered_add_batch(
     return [
         (0, int(add_coords[idx, 0]), int(add_coords[idx, 1]), int(add_coords[idx, 2]))
         for idx in add_order[: int(k_target)]
+    ]
+
+
+def _build_v55_close_truss_add_batch(
+    density: np.ndarray,
+    bc_tuple: Tuple[np.ndarray, np.ndarray, np.ndarray],
+    bp_target: np.ndarray,
+    bp_core_void: Optional[np.ndarray],
+    sed_map: Optional[np.ndarray],
+    k_target: int,
+    domain_mask: Optional[np.ndarray] = None,
+    bp_branches: Optional[Tuple[Optional[np.ndarray], Optional[np.ndarray]]] = None,
+) -> List[Tuple[int, int, int, int]]:
+    """
+    Training-only Stage 6 v5.5 pure ADD batch targeting legal boundary voxels inside
+    `bp_target` (outside `bp_core_void`) that close a lagging / zero-SED 2nd chord or
+    2nd bridge support in Phase 2, curing the "dangling 2nd chord" syndrome via direct
+    FEM counterfactual supervision.
+    """
+    if k_target <= 0:
+        return []
+    valid_add = get_legal_add_moves(
+        density, threshold=0.5, bc_masks=bc_tuple, domain_mask=domain_mask
+    )
+    cand_mask = (valid_add > 0) & (np.asarray(bp_target) > 0.15)
+    if bp_core_void is not None:
+        cand_mask = cand_mask & (~(np.asarray(bp_core_void) > 0.5))
+    coords = np.argwhere(cand_mask)
+    if coords.size == 0:
+        return []
+
+    bp_vals = np.asarray(bp_target, dtype=np.float64)[coords[:, 0], coords[:, 1], coords[:, 2]]
+    if sed_map is not None:
+        sed_nbr = ndimage.maximum_filter(np.maximum(np.asarray(sed_map, dtype=np.float64), 0.0), size=3)
+        pos = sed_nbr[sed_nbr > 0.0]
+        scale_s = float(np.percentile(pos, 75)) if pos.size > 0 else 1.0
+        sed_norm = sed_nbr[coords[:, 0], coords[:, 1], coords[:, 2]] / max(scale_s, 1e-8)
+        # Prioritize low-SED dangling chord boundary voxels so they close to the load/2nd support
+        scores = bp_vals * (1.0 + 2.0 / (1.0 + sed_norm))
+    else:
+        scores = bp_vals.copy()
+
+    if bp_branches is not None and bp_branches[0] is not None and bp_branches[1] is not None:
+        br_a, br_b = bp_branches
+        d_f = (density > 0.5).astype(np.float32)
+        fa = float(np.sum(d_f * br_a)) / max(float(np.sum(br_a)), 1e-6)
+        fb = float(np.sum(d_f * br_b)) / max(float(np.sum(br_b)), 1e-6)
+        if abs(fa - fb) > 0.04:
+            lag = br_b if fa > fb else br_a
+            in_lag = lag[coords[:, 0], coords[:, 1], coords[:, 2]] > 0.0
+            scores = np.where(in_lag, scores * 1.60, scores)
+
+    order = np.argsort(scores)[::-1]
+    return [
+        (0, int(coords[idx, 0]), int(coords[idx, 1]), int(coords[idx, 2]))
+        for idx in order[: int(k_target)]
     ]
 
 
@@ -784,6 +852,7 @@ def _run_episode_loop(
     bp_p1_target: Optional[np.ndarray] = None
     bp_p1_core_void: Optional[np.ndarray] = None
     bp_p1_bias_base: Optional[np.ndarray] = None
+    bp_p1_branches: Optional[Tuple[Optional[np.ndarray], Optional[np.ndarray]]] = None
     bp_p1_source_used = "none"
     bp_p1_stats: Dict[str, Any] = {"bp_valid": False, "bp_vol": 0.0, "bp_core_voxels": 0}
     if config.v51_bp_p1_guide and state.phase == Phase.GROWTH:
@@ -892,6 +961,10 @@ def _run_episode_loop(
                 float(config.v51_bp_policy_beta) * np.log(np.clip(bp_p1_target, 0.01, 1.0))
                 - float(config.v51_bp_core_penalty) * bp_p1_core_void.astype(np.float32)
             ).astype(np.float32)
+            if config.v55_sync_p1_chords or config.v55_close_truss_tournament:
+                bp_p1_branches = split_blueprint_branches(
+                    bp_p1_target, bc_t_bp, f_t_bp, domain_mask=state.domain_mask
+                )
         else:
             bp_p1_source_used = "none"
 
@@ -934,6 +1007,7 @@ def _run_episode_loop(
                 bp_p1_core_void,
                 phi_geo=phi_geo_leaf,
                 island_pen=island_pen,
+                bp_branches=bp_p1_branches if config.v55_sync_p1_chords else None,
             )
             shaping = 0.85 * (phi_leaf - current_phi_root[0])
             return max(-1.0, min(1.0, float(net_val) + shaping))
@@ -960,6 +1034,10 @@ def _run_episode_loop(
         if state.phase == Phase.GROWTH and bp_p1_valid and bp_p1_bias_base is not None:
             bp_sc = 0.5 if state.current_step >= 35 else 1.0
             p_add = (p_add + bp_sc * bp_p1_bias_base).astype(np.float32)
+            if config.v55_sync_p1_chords and bp_p1_branches is not None:
+                dyn_b = compute_dynamic_branch_policy_bias(state_tensor[0], bp_p1_branches)
+                if dyn_b is not None:
+                    p_add = (p_add + bp_sc * dyn_b).astype(np.float32)
         masks = (state_tensor[1], state_tensor[2], state_tensor[3])
         force_vecs = (state_tensor[4], state_tensor[5], state_tensor[6])
         return _shape_value(net_val, state_tensor[0], masks, force_vecs), p_add, p_remove
@@ -974,7 +1052,17 @@ def _run_episode_loop(
         if state.phase == Phase.GROWTH and bp_p1_valid and bp_p1_bias_base is not None:
             bp_sc = 0.5 if state.current_step >= 35 else 1.0
             bias_scaled = (bp_sc * bp_p1_bias_base).astype(np.float32)
-            ps_add = [(pa + bias_scaled).astype(np.float32) for pa in ps_add]
+            if config.v55_sync_p1_chords and bp_p1_branches is not None:
+                new_ps_add: List[np.ndarray] = []
+                for st, pa in zip(state_tensors, ps_add):
+                    pa_adj = pa + bias_scaled
+                    dyn_b = compute_dynamic_branch_policy_bias(st[0], bp_p1_branches)
+                    if dyn_b is not None:
+                        pa_adj = pa_adj + bp_sc * dyn_b
+                    new_ps_add.append(pa_adj.astype(np.float32))
+                ps_add = new_ps_add
+            else:
+                ps_add = [(pa + bias_scaled).astype(np.float32) for pa in ps_add]
         final_vals = [
             _shape_value(
                 nv,
@@ -1040,6 +1128,9 @@ def _run_episode_loop(
     p2_rem_actions = 0
     probes_run = 0
     probes_adopted = 0
+    v55_closure_tried = 0
+    v55_closure_wins = 0
+    p2_start_compliance: Optional[float] = None
     grace_saves = 0
     tree_reuse_hits = 0
     end_reason = "MAX_STEPS"
@@ -1170,6 +1261,8 @@ def _run_episode_loop(
                         cached_p2_eval = (cur_density_hash, fem_result, island_analysis)
                 if fem_result.valid:
                     compliance = float(fem_result.compliance)
+                    if p2_start_compliance is None:
+                        p2_start_compliance = compliance
                     max_disp = float(fem_result.max_displacement)
                     displacement_map = fem_result.displacement_map if config.record_displacement_map else None
                     sed_map = fem_result.sed_map if config.record_sed_map else None
@@ -1286,6 +1379,7 @@ def _run_episode_loop(
                 bp_p1_core_void,
                 phi_geo=phi_geo_root,
                 island_pen=island_penalty,
+                bp_branches=bp_p1_branches if config.v55_sync_p1_chords else None,
             )
         else:
             current_phi_root[0] = phi_geo_root
@@ -1498,6 +1592,32 @@ def _run_episode_loop(
                 return ev
 
             probes_run_local = [0]
+            v55_needs_closure = False
+            v55_protect_mask: Optional[np.ndarray] = None
+            if config.v55_close_truss_tournament and bp_p1_valid and bp_p1_target is not None:
+                v55_needs_closure, _ = compute_bp_closure_status(
+                    state.density,
+                    bp_p1_target,
+                    compliance=compliance,
+                    phase2_steps_run=phase2_steps_run,
+                )
+                if v55_needs_closure:
+                    v55_protect_mask = bp_p1_target > 0.35
+                    close_acts = _build_v55_close_truss_add_batch(
+                        state.density,
+                        bc_tuple,
+                        bp_p1_target,
+                        bp_p1_core_void,
+                        sed_map=sed_map,
+                        k_target=int(current_config.action_batch_size),
+                        domain_mask=state.domain_mask,
+                        bp_branches=bp_p1_branches,
+                    )
+                    if close_acts:
+                        v55_closure_tried += 1
+                        _try_candidate("v55_close_truss_add", close_acts)
+
+            thick_thresh = 0.115 if (config.v55_close_truss_tournament and not v55_needs_closure) else 0.140
             rem_acts_main = _build_beso_filtered_rem_batch(
                 state.density,
                 bc_tuple,
@@ -1506,7 +1626,8 @@ def _run_episode_loop(
                 sed_map,
                 k_target=k_rem_main,
                 min_vol_frac=0.06,
-                prefer_thick_interior=(vol_frac >= 0.140),
+                prefer_thick_interior=(vol_frac >= thick_thresh),
+                protect_mask=v55_protect_mask,
             )
             ev_rem_main = _try_candidate("v50_beso_rem", rem_acts_main)
             need_safe_rem = (
@@ -1525,10 +1646,16 @@ def _run_episode_loop(
                     k_target=k_rem_safe,
                     min_vol_frac=0.06,
                     prefer_thick_interior=False,
+                    protect_mask=v55_protect_mask,
                 )
                 _try_candidate("v50_beso_rem_safe", rem_acts_safe)
 
-            if vol_frac < 0.125 or mcts_is_rem:
+            allow_beso_add = (
+                (vol_frac < 0.112 or (compliance is not None and compliance > 2500.0) or mcts_is_rem)
+                if (config.v55_close_truss_tournament and not v55_needs_closure)
+                else (vol_frac < 0.125 or mcts_is_rem)
+            )
+            if allow_beso_add:
                 k_add_t = min(
                     int(current_config.action_batch_size),
                     max(8, k_rem_main * 2 if vol_frac < 0.115 else k_rem_main),
@@ -1602,6 +1729,8 @@ def _run_episode_loop(
                 )
                 adopted_probe = True
                 probes_adopted += 1
+                if best_t_tag == "v55_close_truss_add":
+                    v55_closure_wins += 1
         elif (
             cur_phase == Phase.REFINEMENT
             and not fem_collapsed
@@ -2297,6 +2426,9 @@ def _run_episode_loop(
         "bp_p1_source_used": str(bp_p1_source_used),
         "bp_p1_vol": float(bp_p1_stats.get("bp_vol", 0.0)),
         "bp_p1_core_voxels": int(bp_p1_stats.get("bp_core_voxels", 0)),
+        "p2_start_compliance": round(float(p2_start_compliance), 2) if p2_start_compliance is not None else None,
+        "v55_closure_tried": int(v55_closure_tried),
+        "v55_closure_wins": int(v55_closure_wins),
         "elapsed_sec": round(total_time, 2),
     }
     return state.game_id, float(final_score), total_recorded_steps, stats

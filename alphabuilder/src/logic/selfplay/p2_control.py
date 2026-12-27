@@ -371,16 +371,192 @@ def compute_blueprint_growth_fields(
     )
 
 
+def split_blueprint_branches(
+    bp_target: Any,
+    bc_masks: Tuple[Any, Any, Any],
+    forces: Tuple[Any, Any, Any],
+    domain_mask: Optional[Any] = None,
+    min_branch_voxels: int = 12,
+) -> Tuple[Optional[Any], Optional[Any]]:
+    """
+    Training-only Stage 6 v5.5 helper: partition a connected Step-0 blueprint target into
+    two opposing structural branches `(branch_a, branch_b)` so Phase-1 growth advances both
+    chords (cantilever tension/compression chords) or both support arches (`BRIDGE_MBB`)
+    in lockstep and closes them simultaneously at the load.
+    """
+    import numpy as np
+
+    bp = np.asarray(bp_target, dtype=np.float32)
+    active = bp > 0.20
+    if domain_mask is not None:
+        active = active & (np.asarray(domain_mask) > 0.5)
+    if int(active.sum()) < 2 * int(min_branch_voxels):
+        return None, None
+
+    bc_any = (np.asarray(bc_masks[0]) > 0.5) | (np.asarray(bc_masks[1]) > 0.5) | (np.asarray(bc_masks[2]) > 0.5)
+    fx = np.asarray(forces[0], dtype=np.float64)
+    fy = np.asarray(forces[1], dtype=np.float64)
+    fz = np.asarray(forces[2], dtype=np.float64)
+    f_mag = np.sqrt(fx * fx + fy * fy + fz * fz)
+    load_mask = f_mag > 1e-3
+    sup_pts = np.argwhere(bc_any)
+    load_pts = np.argwhere(load_mask)
+    if sup_pts.size == 0 or load_pts.size == 0:
+        return None, None
+
+    nx, ny, nz = bp.shape
+    gx, gy, gz = np.meshgrid(
+        np.arange(nx, dtype=np.float64),
+        np.arange(ny, dtype=np.float64),
+        np.arange(nz, dtype=np.float64),
+        indexing="ij",
+    )
+
+    f_vec = np.array([fx[load_mask].sum(), fy[load_mask].sum(), fz[load_mask].sum()], dtype=np.float64)
+    f_norm = float(np.linalg.norm(f_vec))
+    u_f = f_vec / max(f_norm, 1e-9)
+    c_sup = sup_pts.mean(axis=0)
+    c_load = load_pts.mean(axis=0)
+    span_vec = c_load - c_sup
+    span_norm = float(np.linalg.norm(span_vec))
+
+    if span_norm > 1e-3:
+        u_span = span_vec / span_norm
+        w = u_f - float(np.dot(u_f, u_span)) * u_span
+        w_norm = float(np.linalg.norm(w))
+        u_perp = (w / w_norm) if w_norm > 0.25 else (u_f if f_norm > 1e-6 else np.array([0.0, 1.0, 0.0]))
+    else:
+        u_perp = u_f if f_norm > 1e-6 else np.array([0.0, 1.0, 0.0])
+    if u_perp[int(np.argmax(np.abs(u_perp)))] < 0.0:
+        u_perp = -u_perp
+
+    # Detect multi-support bridge (two supports separated orthogonal to u_perp, e.g., BRIDGE_MBB)
+    is_bridge = False
+    sup_c0 = sup_c1 = None
+    try:
+        from scipy import ndimage  # type: ignore[import-untyped]
+
+        sup_lbl, n_sup = ndimage.label(bc_any, structure=ndimage.generate_binary_structure(3, 3))
+        if n_sup >= 2:
+            centroids = [np.argwhere(sup_lbl == k).mean(axis=0) for k in range(1, n_sup + 1)]
+            best_pair = None
+            best_sep = -1.0
+            for i in range(n_sup):
+                for j in range(i + 1, n_sup):
+                    dv = centroids[i] - centroids[j]
+                    sep = float(np.linalg.norm(dv - float(np.dot(dv, u_perp)) * u_perp))
+                    if sep > best_sep:
+                        best_sep = sep
+                        best_pair = (centroids[i], centroids[j])
+            if best_pair is not None and best_sep > 0.45 * float(max(nx, ny)):
+                is_bridge = True
+                sup_c0, sup_c1 = best_pair
+    except Exception:
+        is_bridge = False
+
+    # Exclude immediate 2-voxel halo around the load so branches measure independent chord arrival
+    load_halo = np.zeros_like(active, dtype=bool)
+    for lx, ly, lz in load_pts:
+        x0, x1 = max(0, int(lx) - 2), min(nx, int(lx) + 3)
+        y0, y1 = max(0, int(ly) - 2), min(ny, int(ly) + 3)
+        z0, z1 = max(0, int(lz) - 2), min(nz, int(lz) + 3)
+        load_halo[x0:x1, y0:y1, z0:z1] = True
+    split_active = active & (~load_halo)
+    if int(split_active.sum()) < 2 * int(min_branch_voxels):
+        split_active = active
+
+    if is_bridge and sup_c0 is not None and sup_c1 is not None:
+        axis = sup_c1 - sup_c0
+        axis = axis / max(float(np.linalg.norm(axis)), 1e-9)
+        mid = 0.5 * (sup_c0 + sup_c1)
+        proj = (gx - mid[0]) * axis[0] + (gy - mid[1]) * axis[1] + (gz - mid[2]) * axis[2]
+        mask_a = split_active & (proj < 0.0)
+        mask_b = split_active & (proj >= 0.0)
+    else:
+        perp_coord = gx * u_perp[0] + gy * u_perp[1] + gz * u_perp[2]
+        p_vals = perp_coord[split_active]
+        p_split = float(np.median(p_vals))
+        mask_a = split_active & (perp_coord >= p_split)
+        mask_b = split_active & (perp_coord < p_split)
+
+    if int(mask_a.sum()) < int(min_branch_voxels) or int(mask_b.sum()) < int(min_branch_voxels):
+        return None, None
+    return (bp * mask_a.astype(np.float32)).astype(np.float32), (bp * mask_b.astype(np.float32)).astype(np.float32)
+
+
+def compute_dynamic_branch_policy_bias(
+    density: Any,
+    bp_branches: Optional[Tuple[Optional[Any], Optional[Any]]],
+    lag_gain: float = 1.60,
+    lead_damp: float = 1.00,
+    min_gap: float = 0.06,
+) -> Optional[Any]:
+    """
+    Training-only Stage 6 v5.5 Phase-1 policy nudge: whenever one chord/support branch runs
+    ahead of the other by more than `min_gap`, boost `policy_add` logits on the lagging
+    branch and damp the leading branch so both reach the load simultaneously.
+    """
+    import numpy as np
+
+    if bp_branches is None or bp_branches[0] is None or bp_branches[1] is None:
+        return None
+    br_a, br_b = bp_branches
+    d = (np.asarray(density) > 0.5).astype(np.float32)
+    fa = float(np.sum(d * br_a)) / max(float(np.sum(br_a)), 1e-6)
+    fb = float(np.sum(d * br_b)) / max(float(np.sum(br_b)), 1e-6)
+    gap = fa - fb
+    if abs(gap) <= float(min_gap):
+        return None
+    scale = min(1.0, abs(gap) / 0.20)
+    if gap > 0.0:
+        # Branch A is ahead -> boost lagging B, damp leading A
+        bias = (scale * float(lag_gain)) * (br_b > 0.0).astype(np.float32) - (scale * float(lead_damp)) * (br_a > 0.0).astype(np.float32)
+    else:
+        bias = (scale * float(lag_gain)) * (br_a > 0.0).astype(np.float32) - (scale * float(lead_damp)) * (br_b > 0.0).astype(np.float32)
+    return bias.astype(np.float32)
+
+
+def compute_bp_closure_status(
+    density: Any,
+    bp_target: Optional[Any],
+    compliance: Optional[float],
+    phase2_steps_run: int,
+    max_closure_steps: int = 20,
+    comp_thresh: float = 4500.0,
+    recall_thresh: float = 0.72,
+) -> Tuple[bool, float]:
+    """
+    Training-only Stage 6 v5.5 Phase-2 detector for the "dangling 2nd chord" syndrome:
+    returns `(needs_closure, bp_recall)` while early Phase 2 still has an unclosed branch
+    of `bp_target` or elevated single-chord compliance (`C > comp_thresh`).
+    """
+    import numpy as np
+
+    if bp_target is None:
+        return False, 1.0
+    bp_mask = np.asarray(bp_target) > 0.35
+    bp_cnt = int(bp_mask.sum())
+    if bp_cnt == 0:
+        return False, 1.0
+    d_mask = np.asarray(density) > 0.5
+    recall = float(np.sum(d_mask & bp_mask)) / float(bp_cnt)
+    high_c = compliance is not None and float(compliance) > float(comp_thresh)
+    needs = bool(int(phase2_steps_run) < int(max_closure_steps) and (high_c or recall < float(recall_thresh)))
+    return needs, recall
+
+
 def compute_blueprint_p1_potential(
     density: Any,
     bp_target: Any,
     bp_core_void: Any,
     phi_geo: float,
     island_pen: float = 0.0,
+    bp_branches: Optional[Tuple[Optional[Any], Optional[Any]]] = None,
 ) -> float:
     """
     Training-only Phase-1 potential combining Blueprint Soft-F1 fidelity, geodesic
-    support->load connectivity progress, and neutral-core anti-fill penalty.
+    support->load connectivity progress, neutral-core anti-fill penalty, and (in v5.5 when
+    `bp_branches` is provided) dual-chord / multi-support lockstep synchronization.
     """
     import numpy as np
 
@@ -390,6 +566,13 @@ def compute_blueprint_p1_potential(
     inter = float(np.sum(d * bp_target))
     soft_f1 = (2.0 * inter) / max(d_sum + bp_sum, 1e-6)
     core_leak = float(np.sum(d * bp_core_void)) / max(d_sum, 1.0)
+    if bp_branches is not None and bp_branches[0] is not None and bp_branches[1] is not None:
+        br_a, br_b = bp_branches
+        fa = float(np.sum(d * br_a)) / max(float(np.sum(br_a)), 1e-6)
+        fb = float(np.sum(d * br_b)) / max(float(np.sum(br_b)), 1e-6)
+        sync_prog = min(fa, fb)
+        asym = abs(fa - fb)
+        return float(0.45 * soft_f1 + 0.30 * sync_prog + 0.25 * float(phi_geo) - 0.35 * asym - 0.50 * core_leak - float(island_pen))
     return float(0.65 * soft_f1 + 0.35 * float(phi_geo) - 0.50 * core_leak - float(island_pen))
 
 

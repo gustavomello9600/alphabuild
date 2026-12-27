@@ -116,6 +116,8 @@ def _run_worker_shard(args: argparse.Namespace) -> None:
             v50_train_tournament=bool((args.v50_train_tournament or args.v50_train_only) and not args.legacy_mcts),
             v51_bp_p1_guide=bool(args.v51_bp_p1_guide and not args.legacy_mcts),
             v51_bp_source=str(args.v51_bp_source),
+            v55_sync_p1_chords=bool(args.v55_sync_p1_chords and not args.legacy_mcts),
+            v55_close_truss_tournament=bool(args.v55_close_truss_tournament and not args.legacy_mcts),
             use_best_of_episode_targets=not args.legacy_mcts,
             tier_weights=tier_weights,  # type: ignore[arg-type]
             seed=ep_seed,
@@ -315,6 +317,18 @@ def main() -> None:
         default=False,
         help="Use deterministic 12-slot balanced family quota across FULL_CLAMP, RAIL_XY, BRIDGE_MBB, KEEPOUT, DUAL_PAD, 3D, etc. (zero canonical leakage)",
     )
+    parser.add_argument(
+        "--v55-sync-p1-chords",
+        action="store_true",
+        default=False,
+        help="Training-only Stage 6 v5.5 dual-chord / multi-support lockstep synchronization in Phase 1 (never used in eval)",
+    )
+    parser.add_argument(
+        "--v55-close-truss-tournament",
+        action="store_true",
+        default=False,
+        help="Training-only Stage 6 v5.5 Phase-2 dangling-chord closure candidate + anti-amputation shield + post-closure trim (never used in eval)",
+    )
     parser.add_argument("--shard-offset", type=int, default=0, help="Global episode offset for --balanced-family-quota across parallel shards")
     parser.add_argument("--resume-shard", action="store_true", default=False, help="Resume worker shard from completed episodes already committed in --shard-db")
     parser.add_argument("--huber-beta", type=float, default=None, help="Override Huber beta in train_selfplay_step.py")
@@ -481,6 +495,10 @@ def main() -> None:
                     cmd.append("--v45-mcts")
                 if args.v51_bp_p1_guide and not args.legacy_mcts:
                     cmd.extend(["--v51-bp-p1-guide", "--v51-bp-source", str(args.v51_bp_source)])
+                if args.v55_sync_p1_chords and not args.legacy_mcts:
+                    cmd.append("--v55-sync-p1-chords")
+                if args.v55_close_truss_tournament and not args.legacy_mcts:
+                    cmd.append("--v55-close-truss-tournament")
                 elif args.v44_mcts:
                     cmd.append("--v44-mcts")
                 elif args.v43_mcts:

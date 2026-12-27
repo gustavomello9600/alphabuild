@@ -549,6 +549,8 @@ def main() -> None:
     parser.add_argument("--sp-bp-top-quantile", type=float, default=0.50)
     parser.add_argument("--sp-bp-min-reward", type=float, default=0.25)
     parser.add_argument("--sp-bp-max-volume", type=float, default=0.22)
+    parser.add_argument("--sp-bp-min-hollow", type=float, default=0.0, help="Min final hollow_ratio_xy required for self-play blueprint_head targets (v5.5)")
+    parser.add_argument("--sp-policy-min-hollow", type=float, default=0.0, help="Min final hollow_ratio_xy required to keep Phase-2 policy targets (v5.5; Value/FEM probes preserved)")
     parser.add_argument("--bp-empty-aux-prob", type=float, default=0.0)
     parser.add_argument("--lambda-bp-empty", type=float, default=0.50)
     parser.add_argument("--bp-head-lr-mult", type=float, default=1.0)
@@ -598,6 +600,8 @@ def main() -> None:
         bp_top_quantile=args.sp_bp_top_quantile,
         bp_min_reward=args.sp_bp_min_reward,
         bp_max_volume=args.sp_bp_max_volume,
+        bp_min_hollow=args.sp_bp_min_hollow,
+        policy_min_hollow=args.sp_policy_min_hollow,
     )
     sp_val = (
         SelfPlayDataset(
@@ -610,6 +614,8 @@ def main() -> None:
             bp_top_quantile=1.0,
             bp_min_reward=args.sp_bp_min_reward,
             bp_max_volume=args.sp_bp_max_volume,
+            bp_min_hollow=args.sp_bp_min_hollow,
+            policy_min_hollow=0.0,
         )
         if val_games
         else None
@@ -672,7 +678,8 @@ def main() -> None:
         if wu_bp_strats or args.enable_sp_blueprint or args.bp_empty_aux_prob > 0.0:
             print(
                 f"  Blueprint Option-2: wu_bp={wu_bp_strats or 'ALL'} | sp_bp={args.enable_sp_blueprint} "
-                f"(eligible={sp_train.bp_eligible_games_count}, by_bc={sp_train.bp_eligible_by_bc}) | "
+                f"(eligible={sp_train.bp_eligible_games_count}, min_hol={args.sp_bp_min_hollow:.2f}, by_bc={sp_train.bp_eligible_by_bc}) | "
+                f"p2_pol_min_hol={args.sp_policy_min_hollow:.2f} (masked_games={sp_train.p2_policy_masked_games_count}) | "
                 f"bp0_aux_prob={args.bp_empty_aux_prob} (lambda={args.lambda_bp_empty}) | bp_lr_mult={args.bp_head_lr_mult}"
             )
         print("=" * 64)
