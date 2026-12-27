@@ -1,0 +1,224 @@
+{
+  "best": {
+    "label": "POST_GEN11_best_neural_bp",
+    "valid_total": "9/10",
+    "neural_handoff_ready": "4/10",
+    "mean_vol_pct": 7.84,
+    "mean_hollow_pct": 27.1,
+    "mean_iy": 0.442,
+    "mean_core_voxels": 1211,
+    "scenarios": [
+      {
+        "suite": "S1-S6",
+        "scenario_id": "S1_cantilever_long_center",
+        "bp_valid": true,
+        "handoff_ready": true,
+        "bp_vol_pct": 7.98,
+        "bp_hollow_pct": 55.4,
+        "bp_iy": 0.445,
+        "bp_core_voxels": 3127
+      },
+      {
+        "suite": "S1-S6",
+        "scenario_id": "S2_cantilever_tip_bottom",
+        "bp_valid": true,
+        "handoff_ready": false,
+        "bp_vol_pct": 6.77,
+        "bp_hollow_pct": 0.0,
+        "bp_iy": 0.646,
+        "bp_core_voxels": 21
+      },
+      {
+        "suite": "S1-S6",
+        "scenario_id": "S3_cantilever_midspan_top",
+        "bp_valid": true,
+        "handoff_ready": true,
+        "bp_vol_pct": 11.47,
+        "bp_hollow_pct": 30.9,
+        "bp_iy": 0.452,
+        "bp_core_voxels": 2129
+      },
+      {
+        "suite": "S1-S6",
+        "scenario_id": "S4_rail_xy_center",
+        "bp_valid": true,
+        "handoff_ready": false,
+        "bp_vol_pct": 5.42,
+        "bp_hollow_pct": 12.0,
+        "bp_iy": 0.389,
+        "bp_core_voxels": 250
+      },
+      {
+        "suite": "S1-S6",
+        "scenario_id": "S5_rail_xy_3d_eccentric",
+        "bp_valid": true,
+        "handoff_ready": false,
+        "bp_vol_pct": 5.85,
+        "bp_hollow_pct": 15.0,
+        "bp_iy": 0.404,
+        "bp_core_voxels": 288
+      },
+      {
+        "suite": "S1-S6",
+        "scenario_id": "S6_short_deep_clamp",
+        "bp_valid": true,
+        "handoff_ready": true,
+        "bp_vol_pct": 7.73,
+        "bp_hollow_pct": 44.8,
+        "bp_iy": 0.401,
+        "bp_core_voxels": 2480
+      },
+      {
+        "suite": "OOD",
+        "scenario_id": "G1_dual_pad_angled",
+        "bp_valid": true,
+        "handoff_ready": true,
+        "bp_vol_pct": 8.94,
+        "bp_hollow_pct": 50.7,
+        "bp_iy": 0.424,
+        "bp_core_voxels": 3520
+      },
+      {
+        "suite": "OOD",
+        "scenario_id": "G2_bridge_mbb",
+        "bp_valid": true,
+        "handoff_ready": false,
+        "bp_vol_pct": 9.61,
+        "bp_hollow_pct": 0.0,
+        "bp_iy": 0.395,
+        "bp_core_voxels": 5
+      },
+      {
+        "suite": "OOD",
+        "scenario_id": "G3_keepout_window",
+        "bp_valid": true,
+        "handoff_ready": false,
+        "bp_vol_pct": 6.51,
+        "bp_hollow_pct": 17.9,
+        "bp_iy": 0.375,
+        "bp_core_voxels": 288
+      },
+      {
+        "suite": "OOD",
+        "scenario_id": "G4_thick_3d_48x24x12",
+        "bp_valid": false,
+        "handoff_ready": false,
+        "bp_vol_pct": 8.14,
+        "bp_hollow_pct": 44.7,
+        "bp_iy": 0.485,
+        "bp_core_voxels": 0
+      }
+    ]
+  },
+  "last": {
+    "label": "POST_GEN11_last_neural_bp",
+    "valid_total": "9/10",
+    "neural_handoff_ready": "3/10",
+    "mean_vol_pct": 7.67,
+    "mean_hollow_pct": 21.7,
+    "mean_iy": 0.428,
+    "mean_core_voxels": 907,
+    "scenarios": [
+      {
+        "suite": "S1-S6",
+        "scenario_id": "S1_cantilever_long_center",
+        "bp_valid": true,
+        "handoff_ready": false,
+        "bp_vol_pct": 5.55,
+        "bp_hollow_pct": 11.3,
+        "bp_iy": 0.33,
+        "bp_core_voxels": 208
+      },
+      {
+        "suite": "S1-S6",
+        "scenario_id": "S2_cantilever_tip_bottom",
+        "bp_valid": true,
+        "handoff_ready": false,
+        "bp_vol_pct": 6.45,
+        "bp_hollow_pct": 0.0,
+        "bp_iy": 0.648,
+        "bp_core_voxels": 8
+      },
+      {
+        "suite": "S1-S6",
+        "scenario_id": "S3_cantilever_midspan_top",
+        "bp_valid": true,
+        "handoff_ready": true,
+        "bp_vol_pct": 11.77,
+        "bp_hollow_pct": 29.8,
+        "bp_iy": 0.448,
+        "bp_core_voxels": 2159
+      },
+      {
+        "suite": "S1-S6",
+        "scenario_id": "S4_rail_xy_center",
+        "bp_valid": true,
+        "handoff_ready": false,
+        "bp_vol_pct": 5.32,
+        "bp_hollow_pct": 11.9,
+        "bp_iy": 0.391,
+        "bp_core_voxels": 225
+      },
+      {
+        "suite": "S1-S6",
+        "scenario_id": "S5_rail_xy_3d_eccentric",
+        "bp_valid": true,
+        "handoff_ready": false,
+        "bp_vol_pct": 5.8,
+        "bp_hollow_pct": 9.6,
+        "bp_iy": 0.414,
+        "bp_core_voxels": 216
+      },
+      {
+        "suite": "S1-S6",
+        "scenario_id": "S6_short_deep_clamp",
+        "bp_valid": true,
+        "handoff_ready": true,
+        "bp_vol_pct": 7.64,
+        "bp_hollow_pct": 44.9,
+        "bp_iy": 0.39,
+        "bp_core_voxels": 2357
+      },
+      {
+        "suite": "OOD",
+        "scenario_id": "G1_dual_pad_angled",
+        "bp_valid": true,
+        "handoff_ready": true,
+        "bp_vol_pct": 9.09,
+        "bp_hollow_pct": 49.6,
+        "bp_iy": 0.436,
+        "bp_core_voxels": 3603
+      },
+      {
+        "suite": "OOD",
+        "scenario_id": "G2_bridge_mbb",
+        "bp_valid": true,
+        "handoff_ready": false,
+        "bp_vol_pct": 10.01,
+        "bp_hollow_pct": 0.0,
+        "bp_iy": 0.385,
+        "bp_core_voxels": 0
+      },
+      {
+        "suite": "OOD",
+        "scenario_id": "G3_keepout_window",
+        "bp_valid": true,
+        "handoff_ready": false,
+        "bp_vol_pct": 6.49,
+        "bp_hollow_pct": 17.9,
+        "bp_iy": 0.364,
+        "bp_core_voxels": 295
+      },
+      {
+        "suite": "OOD",
+        "scenario_id": "G4_thick_3d_48x24x12",
+        "bp_valid": false,
+        "handoff_ready": false,
+        "bp_vol_pct": 8.59,
+        "bp_hollow_pct": 42.1,
+        "bp_iy": 0.473,
+        "bp_core_voxels": 0
+      }
+    ]
+  }
+}

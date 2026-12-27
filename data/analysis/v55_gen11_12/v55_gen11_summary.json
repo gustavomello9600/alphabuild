@@ -1,0 +1,152 @@
+{
+  "method": "v5.5 Path A Gen 11 (100% BESO-Free Dual-Chord Sync + P2 Closure)",
+  "elapsed_min": 338.06,
+  "best_epoch": 5,
+  "eval_ckpt": "v55_gen11_best.pt",
+  "collection": {
+    "generation": 11,
+    "elapsed_min": 250.53,
+    "games": 36,
+    "steps": 3297,
+    "fem_probes": 3716,
+    "bp_source_used_counts": {
+      "physics": 27,
+      "neural": 9
+    },
+    "family_counts": {
+      "cantilever_full_clamp": 9,
+      "cantilever_rail_xy": 9,
+      "bridge_mbb": 3,
+      "keepout_window": 3,
+      "dual_pad_angled": 3,
+      "multires_cant_full_clamp": 2,
+      "partial_center_3d": 3,
+      "corner_l_support": 2,
+      "multires_cant_rail_xy": 1,
+      "two_point_load": 1
+    },
+    "connected_rate": 0.8889,
+    "p1_connect_mean_volume_pct": 4.67,
+    "p1_connect_mean_hollow_pct": 50.24,
+    "p1_connect_mean_iy": 0.4714,
+    "p2_start_low_c_lt10k_rate": 0.2812,
+    "v55_closure_tried_total": 217,
+    "v55_closure_wins_total": 2,
+    "final_mean_score_connected": 0.5825,
+    "final_mean_volume_connected_pct": 11.71,
+    "final_mean_hollow_connected_pct": 23.16,
+    "final_hollow_ge25_rate": 0.5625,
+    "final_mean_iy_connected": 0.4338
+  },
+  "post_bp_handoff_ready_best": "4/10",
+  "post_bp_handoff_ready_last": "3/10",
+  "ext": {
+    "n": 6,
+    "conn": 6,
+    "stop": 2,
+    "score": 0.548,
+    "compliance": 367.1,
+    "volume_pct": 13.09,
+    "hollow_pct": 24.41,
+    "inertia_y": 0.3076,
+    "rem_pct": 14.79,
+    "value_mae": 0.0882,
+    "per_scenario": {
+      "S1_cantilever_long_center": {
+        "score": 0.5983,
+        "C": 449.1,
+        "V_pct": 8.94,
+        "hollow_pct": 57.8,
+        "Iy": 0.472,
+        "end": "REWARD_CONVERGENCE"
+      },
+      "S2_cantilever_tip_bottom": {
+        "score": 0.3749,
+        "C": 459.5,
+        "V_pct": 16.89,
+        "hollow_pct": 2.1,
+        "Iy": 0.155,
+        "end": "REWARD_CONVERGENCE"
+      },
+      "S3_cantilever_midspan_top": {
+        "score": 0.5626,
+        "C": 176.3,
+        "V_pct": 16.05,
+        "hollow_pct": 4.6,
+        "Iy": 0.214,
+        "end": "MAX_PHASE2_STEPS"
+      },
+      "S4_rail_xy_center": {
+        "score": 0.5245,
+        "C": 572.2,
+        "V_pct": 10.41,
+        "hollow_pct": 51.0,
+        "Iy": 0.506,
+        "end": "MCTS_STOP"
+      },
+      "S5_rail_xy_3d_eccentric": {
+        "score": 0.5074,
+        "C": 454.5,
+        "V_pct": 12.5,
+        "hollow_pct": 27.9,
+        "Iy": 0.255,
+        "end": "REWARD_CONVERGENCE"
+      },
+      "S6_short_deep_clamp": {
+        "score": 0.72,
+        "C": 91.0,
+        "V_pct": 13.77,
+        "hollow_pct": 3.2,
+        "Iy": 0.244,
+        "end": "MCTS_STOP"
+      }
+    }
+  },
+  "ood": {
+    "n": 4,
+    "conn": 4,
+    "stop": 3,
+    "score": 0.3983,
+    "compliance": 1058.1,
+    "volume_pct": 11.92,
+    "hollow_pct": 21.88,
+    "inertia_y": 0.3098,
+    "rem_pct": 13.78,
+    "value_mae": 0.0674,
+    "per_scenario": {
+      "G1_dual_pad_angled": {
+        "score": 0.3546,
+        "C": 1108.2,
+        "V_pct": 12.34,
+        "hollow_pct": 2.3,
+        "Iy": 0.107,
+        "end": "MCTS_STOP"
+      },
+      "G2_bridge_mbb": {
+        "score": 0.5307,
+        "C": 414.6,
+        "V_pct": 9.72,
+        "hollow_pct": 3.3,
+        "Iy": 0.328,
+        "end": "MCTS_STOP"
+      },
+      "G3_keepout_window": {
+        "score": 0.1363,
+        "C": 2241.7,
+        "V_pct": 15.87,
+        "hollow_pct": 34.4,
+        "Iy": 0.442,
+        "end": "REWARD_CONVERGENCE"
+      },
+      "G4_thick_3d_48x24x12": {
+        "score": 0.5715,
+        "C": 467.8,
+        "V_pct": 9.76,
+        "hollow_pct": 47.5,
+        "Iy": 0.362,
+        "end": "MCTS_STOP"
+      }
+    }
+  },
+  "combo": 0.4732
+}
