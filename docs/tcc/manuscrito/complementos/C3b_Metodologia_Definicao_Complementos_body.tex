@@ -64,7 +64,85 @@ A Tabela~\ref{tab:comp_c3b_paridade_solvers} documenta os valores exatos verific
   \legend{Fonte: Elaborado pelo autor (2026), a partir de auditoria numérica em \texttt{fast\_fem.py} e \texttt{DOLFINx}.}
 \end{table}
 
-Na leitura econômica da recompensa \texttt{v3.3}, dividir $C$ por $10$ acrescenta $+0{,}350$ ao escore, enquanto eliminar $10$ pontos percentuais de fração volumétrica acrescenta $+0{,}250$ ($-0{,}025$ por $+1{,}0\,\text{p.p.}$ acima de $V_{\text{ref}} = 10\%$). A condição KKT $V^*(p_{\text{el}}) \approx 0{,}060801\,p_{\text{el}}$ e o piso de saturação $c_{\text{sat}} = 10^{12/7} \approx 51{,}79\,\text{J}$ explicam por que vigas maciças de $15\text{--}17\%$ sofrem penalização estrutural permanente na fronteira de Pareto diante de treliças de $10\text{--}12\%$.
+Na leitura econômica da recompensa \texttt{v3.3}, dividir $C$ por $10$ acrescenta $+0{,}350$ ao escore, enquanto eliminar $10$ pontos percentuais de fração volumétrica acrescenta $+0{,}250$ ($-0{,}025$ por $+1{,}0\,\text{p.p.}$ acima de $V_{\text{ref}} = 10\%$). A condição KKT $V^*(p_{\text{el}}) \approx 0{,}060801\,p_{\text{el}}$ e o piso de saturação $c_{\text{sat}} = 10^{12/7} \approx 51{,}79$ explicam por que vigas maciças de $15\text{--}17\%$ sofrem penalização estrutural permanente na fronteira de Pareto diante de treliças de $10\text{--}12\%$.
+
+A Figura~\ref{fig:comp_c3b_ciclo_completo} apresenta o diagrama vetorial completo do fluxo operacional do algoritmo \textit{AlphaBuild}, destacando a separação rígida entre o laço determinístico de inferência e o ciclo fechado de treinamento por autojogo.
+
+\begin{figure}[htb]
+  \centering
+  \caption{Arquitetura funcional do ciclo completo do algoritmo \textit{AlphaBuild}: formulação MDP em duas fases, inferência neural (\texttt{Phys-UViT 3D}), busca \texttt{MCTS-DAG}, avaliação elástica MEF e retroalimentação por autojogo}
+  \label{fig:comp_c3b_ciclo_completo}
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}[
+    font=\footnotesize,
+    >=Stealth,
+    node distance=0.55cm and 0.65cm,
+    mainbox/.style={
+      draw=black!85, line width=0.7pt, rounded corners=2pt,
+      fill=black!3, align=center, minimum height=1.20cm, inner sep=5pt
+    },
+    subbox/.style={
+      draw=black!70, line width=0.6pt, rounded corners=2pt,
+      fill=white, align=center, minimum height=1.30cm, inner sep=5pt
+    },
+    trainbox/.style={
+      draw=black!75, line width=0.65pt, dashed, rounded corners=2pt,
+      fill=black!5, align=center, minimum height=1.30cm, inner sep=5pt
+    },
+    lbl/.style={font=\scriptsize, text=black!80, align=center}
+  ]
+    \node[mainbox, text width=3.5cm] (state)
+      {\textbf{Estado 3D} $\mathbf{s}_t, \mathcal{M}_\Omega$\\{\scriptsize 7 canais físicos + \textit{keep-out}}};
+
+    \node[mainbox, right=0.85cm of state, text width=3.9cm] (net)
+      {\textbf{Rede \texttt{Phys-UViT 3D}} ($\theta_g$)\\{\scriptsize $\pi_\theta$, $V_\theta$, $\widehat{\log_{10}C}$, $\hat{p}_{\text{conn}}$, $p_{\text{op}}$, $b_\theta$}};
+
+    \node[mainbox, right=0.85cm of net, text width=4.2cm] (mcts)
+      {\textbf{Busca \texttt{MCTS-DAG} (160 sims)}\\{\scriptsize PUCT + máscara $\mathcal{A}_{\text{legal}}$ + filtro BFS}};
+
+    \node[subbox, below=1.05cm of state.south west, anchor=north west, xshift=0.35cm, text width=5.2cm] (p1)
+      {\textbf{Fase 1: Crescimento}\\{\scriptsize Apoios $\to$ cargas ($\mathbf{0} \to$ conexão)}\\{\scriptsize Micro-lotes, potencial geo., \textbf{0 MEF/passo}}};
+
+    \node[subbox, anchor=north west, text width=5.8cm] (p2) at ([xshift=2.25cm]p1.north east)
+      {\textbf{Fase 2: Refinamento}\\{\scriptsize \texttt{ADD} + \texttt{REM} interno + \texttt{STOP}, \textit{Trust Region}}\\{\scriptsize \textbf{1 MEF/passo} (\texttt{fast\_amg}) $\to R_{\text{total}}, \mathrm{SED}_e$}};
+
+    \node[trainbox, below=1.45cm of p1.south west, anchor=north west, xshift=-0.10cm, text width=5.8cm] (replay)
+      {\textbf{Banco SQLite + \textit{Mixed Replay} (60\%--75\%)}\\{\scriptsize Trajetórias ($z_t$), pares contrafactuais SED}\\{\scriptsize e esboços puros de autojogo}};
+
+    \node[trainbox, anchor=north west, text width=5.8cm] (train) at ([xshift=1.45cm]replay.north east)
+      {\textbf{Treino Multi-Tarefa DDP} ($\theta_g \to \theta_{g+1}$)\\{\scriptsize KL + Huber ($\beta{=}0{,}05$) + \texttt{Pairwise} + \texttt{BP0}}\\{\scriptsize Promoção por \texttt{Combo} (\texttt{S1--S6} + \texttt{G1--G4})}};
+
+    \coordinate (l_inner) at ([xshift=-0.42cm]state.west);
+    \coordinate (r_inner) at ([xshift=0.42cm]mcts.east);
+    \coordinate (l_pad)   at ([xshift=-1.05cm]state.west);
+    \coordinate (r_pad)   at ([xshift=1.05cm]mcts.east);
+    \coordinate (top_rail) at ([yshift=0.45cm]net.north);
+    \coordinate (top_pad)  at ([yshift=0.58cm]net.north);
+    \coordinate (r_outer)  at ([xshift=1.60cm]mcts.east);
+    \coordinate (mid_ch)   at ([yshift=-0.76cm]p1.south);
+
+    \begin{scope}[on background layer]
+      \node[draw=black!35, line width=0.5pt, rounded corners=3pt, fit=(state)(net)(mcts)(p1)(p2)(l_pad)(r_pad)(top_pad),
+            inner sep=6pt, label={[font=\scriptsize\bfseries, text=black!75]above:Laço construtivo determinístico de inferência (produção: 0\% BESO, 0\% atalhos)}] (box_inf) {};
+      \node[draw=black!45, dashed, line width=0.5pt, rounded corners=3pt, fit=(replay)(train),
+            inner sep=6pt, label={[font=\scriptsize\bfseries, text=black!70]below:Ciclo fechado exclusivo de treinamento (Autojogo 100\% livre de BESO 3D)}] (box_tr) {};
+    \end{scope}
+
+    \draw[->, line width=0.7pt] (state) -- (net);
+    \draw[->, line width=0.7pt] (net) -- (mcts);
+    \draw[->, line width=0.7pt] (mcts.south) -- ++(0,-0.38) -| (p1.north);
+    \draw[->, line width=0.7pt] (mcts.south) -- ++(0,-0.38) -| (p2.north);
+    \draw[->, line width=0.75pt] (p1.east) -- node[above, lbl]{conexão 6-con.} (p2.west);
+    \draw[->, line width=0.65pt] (p1.west) -- (p1.west -| l_inner) -- node[left, lbl]{$\mathbf{s}_{t+1}$} (state.west -| l_inner) -- (state.west);
+    \draw[->, line width=0.65pt] (p2.east) -- (p2.east -| r_inner) -- node[right, lbl]{$\mathbf{s}_{t+1}$} (mcts.east -| r_inner) -- (mcts.east);
+    \draw[->, dashed, line width=0.65pt] (p1.south) -- (p1.south |- replay.north);
+    \draw[->, dashed, line width=0.65pt] (p2.south) -- (p2.south |- mid_ch) -- node[pos=0.48, above, lbl, fill=white, inner sep=1.5pt]{episódios + sondas} ([xshift=1.6cm]replay.north |- mid_ch) -- ([xshift=1.6cm]replay.north);
+    \draw[->, dashed, line width=0.7pt] (replay.east) -- (train.west);
+    \draw[->, dashed, line width=0.7pt] (train.east) -- (train.east -| r_outer) -- node[pos=0.45, right, lbl]{$\theta_{g+1}$} (top_rail -| r_outer) -- (top_rail) -- (net.north);
+  \end{tikzpicture}%
+  }
+  \legend{Fonte: Elaborado pelo autor (2026).}
+\end{figure}
 
 \section{Anatomia estendida da \texttt{PhysUViT3D} e detalhamento da perda multi-tarefa}
 \label{sec:comp_c3b_phys_uvit}

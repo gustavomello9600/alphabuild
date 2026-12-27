@@ -68,3 +68,14 @@ A quarta limitação, decisiva para uso industrial, decorre da discretização c
   \item \textbf{\textit{Octrees} e convoluções esparsas 3D:} como $80\%$ a $95\%$ do envoltório final é vazio, operar apenas na casca ativa reduz a complexidade de volumétrica $\mathcal{O}(N^3)$ para superficial $\mathcal{O}(N^2)$.
 
 \end{itemize}
+
+\section{Síntese detalhada das descobertas e verificação dos objetivos (Seção~\ref{sec:conc_sintese})}
+\label{sec:comp_c5_sintese_detalhada}
+
+Em complemento à Seção~\ref{sec:conc_sintese}, preserva-se aqui a verificação detalhada das quatro evidências mecanísticas reunidas nos quatro marcos do autojogo (\texttt{v4.1} a \texttt{v5.4 Gen 10}) em favor da Hipótese~2:
+\begin{enumerate}
+  \item \textbf{Auditoria de cota superior do \textit{BESO 3D}:} em \texttt{DOLFINx 0.10.0}, constatou-se que $18{,}7\%\text{--}25{,}0\%$ da massa preservada pelo \textit{BESO 3D Pareto} permanece sub-solicitada sob o filtro $r_{\min} = 2{,}0$, existindo na mesma malha topologias binárias em componente única com menor conformidade ($-15{,}73\%$ a volume fixo e média composta $+0{,}6505$ em $R_{\text{FEM}}$).
+  \item \textbf{Superação do \textit{SIMP} contínuo em regime $0\text{--}1$:} ao liberar a remoção interna protegida por busca em largura e descartar a ação composta \textit{swap}, o algoritmo superou o \textit{SIMP} contínuo já na \texttt{v4.4 Gen 2} ($+0{,}5277$ frente a $+0{,}5092$, enquanto o \textit{SIMP} binarizado simples colapsa para $-0{,}8253$).
+  \item \textbf{Barreira sinal-ruído $1:10$ e dominância da Fase~1:} isolou-se que a remoção incremental na alma neutra produz $\Delta R \approx +0{,}003\text{ a }+0{,}005$, sinal encoberto pelo erro do crítico ($\mathrm{MAE} \approx 0{,}040$), enquanto o crescimento unidirecional retinha a busca em vigas maciças. O experimento-controle com guia BESO apenas na Fase~1 de treino comprovou que o gargalo estava na bacia inicial, elevando a mesma inferência congelada para $+0{,}5826$ ($C = 278{,}4 < 299{,}0$).
+  \item \textbf{Rompimento livre de BESO e primeira vitória dupla (\texttt{Gen 10}):} a ignição analítica de Euler--Bernoulli (\texttt{v5.3--v5.4}), isenta de MEF e de supervisão evolucionária, conduziu o autojogo a treliças vazadas sob inferência determinística congelada, somando vitórias sobre o \textit{BESO 3D Pareto} em $4/10$ cenários (\texttt{S1} $+0{,}595$, \texttt{G1} $+0{,}539$, \texttt{G3} $+0{,}511$ e vitória simultânea em recompensa e conformidade em \texttt{S6 Gen 10} com $+0{,}8290$, $C = 109{,}5$, $V = 8{,}29\%$ e $50{,}8\%$ de vacuidade), com transferência neural autônoma ativada em $3/10$ cenários e diagnóstico transparente de ilhas residuais e do banzo pendurado.
+\end{enumerate}

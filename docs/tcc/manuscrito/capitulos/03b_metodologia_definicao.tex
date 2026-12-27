@@ -13,24 +13,12 @@ A concepção do \textit{AlphaBuild} busca responder por que heurísticas locais
 \subsubsection{Hipótese 1: atenção global e o operador de Green elástico}
 \label{subsubsec:hipotese1_green}
 
-Em um domínio elástico linear 3D $\Omega \subset \mathbb{R}^3$ com $N_e = n_x n_y n_z$ elementos hexaédricos de densidade $\rho_e \in \{0, 1\}$ (ou $[0, 1]$ relaxado), vínculos em $\Gamma_u$ e forças nodais $\mathbf{f} \in \mathbb{R}^{N_{\text{dof}}}$, o equilíbrio discreto escreve-se \cite{zienkiewicz2013finite}
-\begin{equation}
-  \mathbf{K}(\boldsymbol{\rho})\,\mathbf{u} = \mathbf{f},
-  \label{eq:equilibrio_hipotese1}
-\end{equation}
-com rigidez $\mathbf{K}(\boldsymbol{\rho})$ simétrica definida positiva e deslocamentos nodais $\mathbf{u}$. A conformidade $C(\boldsymbol{\rho}) = \mathbf{f}^\top \mathbf{u}$ tem sensibilidade adjunta exata \cite{bendsoe2003topology}:
-\begin{equation}
-  \frac{\partial C}{\partial \rho_e}
-  = -\mathbf{u}^\top \frac{\partial \mathbf{K}(\boldsymbol{\rho})}{\partial \rho_e} \mathbf{u}
-  = -p\,(1 - \varepsilon)\,E_0\,\rho_e^{p-1}\,\mathbf{u}_e^\top \mathbf{K}_0 \mathbf{u}_e,
-  \label{eq:sensibilidade_compliance}
-\end{equation}
-onde $\mathbf{u}_e \in \mathbb{R}^{24}$ e $\mathbf{K}_0 \in \mathbb{R}^{24 \times 24}$ são deslocamentos e rigidez unitária do elemento $e$, $E_0$ o módulo de Young sólido, $p$ a penalização e $\varepsilon$ a rigidez residual. Embora $\mathbf{K}(\boldsymbol{\rho})$ seja local e esparsa, sua inversa
+Em um domínio elástico linear 3D $\Omega \subset \mathbb{R}^3$ discretizado em $N_e = n_x n_y n_z$ hexaedros de densidade $\rho_e \in \{0, 1\}$, o equilíbrio discreto \eqref{eq:rev_ku_f} e a sensibilidade adjunta \eqref{eq:rev_simp_sens} do Capítulo~\ref{cap:revisao} mostram que, embora a matriz de rigidez $\mathbf{K}(\boldsymbol{\rho})$ seja local e esparsa \cite{zienkiewicz2013finite,bendsoe2003topology}, sua inversa
 \begin{equation}
   \mathbf{u} = \mathbf{G}(\boldsymbol{\rho})\,\mathbf{f}, \qquad \mathbf{G}(\boldsymbol{\rho}) = \mathbf{K}(\boldsymbol{\rho})^{-1},
   \label{eq:operador_green}
 \end{equation}
-é o \textbf{operador de Green elástico} discreto, denso sobre toda a peça conectada: perturbar a ponta ($x = 63$) ou inserir um recorte \textit{keep-out} altera instantaneamente tensões e sensibilidades no engaste ($x = 0$).
+constitui o \textbf{operador de Green elástico} discreto, denso sobre toda a peça conectada: perturbar a ponta ($x = 63$) ou inserir um recorte \textit{keep-out} altera instantaneamente tensões e sensibilidades no engaste ($x = 0$).
 
 Já uma pilha de $L_c$ convoluções 3D (núcleo $k_\ell$, dilatação $d_\ell$, passo $s_\ell$) possui campo receptivo finito
 \begin{equation}
@@ -111,11 +99,11 @@ com apoios $\mathcal{S}_{\text{sup}} = \{e : m_x(e)+m_y(e)+m_z(e) > 0\}$ e dilat
 \end{align}
 Assim, o crescimento parte causalmente dos apoios, enquanto a remoção interior permanece livre para vazar a alma central. Ações fora de $\mathcal{A}_{\text{legal}} = \mathcal{A}_{\text{add}} \cup \mathcal{A}_{\text{rem}}$ recebem \textit{logit} $-\infty$ antes da \textit{softmax} \cite{huang2022closer}, e um filtro BFS de pontos de articulação \cite{behzadi2023taming} impede rupturas acidentais na Fase~2 (Figura~\ref{fig:nb5_two_phase_game}).
 
-\begin{figure}[htb]
+\begin{figure}[htbp]
   \centering
   \caption{Dinâmica construtiva em duas fases do jogo \textit{AlphaBuild}: crescimento 6-conectado a partir dos apoios na Fase~1 (0~MEF/passo) e refinamento binário deliberativo (\texttt{ADD}/\texttt{REM}/\texttt{STOP}) sob busca MCTS-DAG e verificação MEF na Fase~2}
   \label{fig:nb5_two_phase_game}
-  \includegraphics[width=0.95\textwidth]{figuras/fig_nb5_two_phase_game_mdp.png}
+  \includegraphics[width=0.88\textwidth]{figuras/fig_nb5_two_phase_game_mdp.png}
   \legend{Fonte: Elaborado pelo autor (2026).}
 \end{figure}
 
@@ -132,104 +120,12 @@ Para evitar a explosão combinatória de jogadas unitárias em 3D \cite{oh2026ef
   \item \textbf{Fase~2 (\textit{Refinamento}, 1 MEF/passo):} executa macro-ações puras (\texttt{ADD}, \texttt{REMOVE} interno e \texttt{STOP}) em agenda grosseiro-para-fino $K_2 \in (48, 32, 24, 16, 12)$ até parada autorizada, exaustão de paciência ou teto de passos ($96$ em avaliação; $64$ em autojogo).
 \end{enumerate}
 
-Sob desconto temporal $\gamma = 0{,}99$, em vez de retropropagar apenas o último quadro (o que puniria boas geometrias intermediárias caso uma tentativa exploratória tardia degradasse a peça), o alvo de valor \textit{best-of-episode} associa cada estado ao melhor desempenho físico efetivamente atingível adiante (Figura~\ref{fig:ciclo_completo_alphabuilder}):
+Sob desconto temporal $\gamma = 0{,}99$, em vez de retropropagar apenas o último quadro (o que puniria boas geometrias intermediárias caso uma tentativa exploratória tardia degradasse a peça), o alvo de valor \textit{best-of-episode} associa cada estado ao melhor desempenho físico efetivamente atingível adiante (Figura~\ref{fig:nb5_two_phase_game}; esquema detalhado do laço de treinamento no Apêndice~\ref{ap:complementos}):
 \begin{equation}
   z_t = \max_{\tau \ge t} \left[\, R_{\text{total}}(\tau)\,\gamma^{\tau - t} \,\right].
   \label{eq:alvo_best_of_episode}
 \end{equation}
 Nota-se que, quando uma trajetória permanece integralmente negativa ($R_{\text{total}}(\tau) < 0$), multiplicar pelo fator $\gamma^{\tau - t} < 1$ atenua a magnitude das penalidades futuras; esse efeito é marginal em partidas válidas de Fase~2 (majoritariamente com $R_{\text{total}} > 0$) e fica registrado para formulação com desconto assinalado em extensões futuras.
-
-\begin{figure}[htb]
-  \centering
-  \caption{Arquitetura funcional do ciclo completo do algoritmo \textit{AlphaBuild}: formulação MDP em duas fases, inferência neural (\texttt{Phys-UViT 3D}), busca \texttt{MCTS-DAG}, avaliação elástica MEF e retroalimentação por autojogo}
-  \label{fig:ciclo_completo_alphabuilder}
-  \resizebox{\textwidth}{!}{%
-  \begin{tikzpicture}[
-    font=\footnotesize,
-    >=Stealth,
-    node distance=0.55cm and 0.65cm,
-    mainbox/.style={
-      draw=black!85, line width=0.7pt, rounded corners=2pt,
-      fill=black!3, align=center, minimum height=1.20cm, inner sep=5pt
-    },
-    subbox/.style={
-      draw=black!70, line width=0.6pt, rounded corners=2pt,
-      fill=white, align=center, minimum height=1.30cm, inner sep=5pt
-    },
-    trainbox/.style={
-      draw=black!75, line width=0.65pt, dashed, rounded corners=2pt,
-      fill=black!5, align=center, minimum height=1.30cm, inner sep=5pt
-    },
-    lbl/.style={font=\scriptsize, text=black!80, align=center}
-  ]
-    % Linha superior: núcleo de decisão online (Produção + Autojogo)
-    \node[mainbox, text width=3.5cm] (state)
-      {\textbf{Estado 3D} $\mathbf{s}_t, \mathcal{M}_\Omega$\\{\scriptsize 7 canais físicos + \textit{keep-out}}};
-
-    \node[mainbox, right=0.85cm of state, text width=3.9cm] (net)
-      {\textbf{Rede \texttt{Phys-UViT 3D}} ($\theta_g$)\\{\scriptsize $\pi_\theta$, $V_\theta$, $\widehat{\log_{10}C}$, $\hat{p}_{\text{conn}}$, $p_{\text{op}}$, $b_\theta$}};
-
-    \node[mainbox, right=0.85cm of net, text width=4.2cm] (mcts)
-      {\textbf{Busca \texttt{MCTS-DAG} (160 sims)}\\{\scriptsize PUCT + máscara $\mathcal{A}_{\text{legal}}$ + filtro BFS}};
-
-    % Linha intermediária: ramificação estrita em 2 fases (alinhadas no mesmo y)
-    \node[subbox, below=1.05cm of state.south west, anchor=north west, xshift=0.35cm, text width=5.2cm] (p1)
-      {\textbf{Fase 1: Crescimento}\\{\scriptsize Apoios $\to$ cargas ($\mathbf{0} \to$ conexão)}\\{\scriptsize Micro-lotes, potencial geo., \textbf{0 MEF/passo}}};
-
-    \node[subbox, anchor=north west, text width=5.8cm] (p2) at ([xshift=2.25cm]p1.north east)
-      {\textbf{Fase 2: Refinamento}\\{\scriptsize \texttt{ADD} + \texttt{REM} interno + \texttt{STOP}, \textit{Trust Region}}\\{\scriptsize \textbf{1 MEF/passo} (\texttt{fast\_amg}) $\to R_{\text{total}}, \mathrm{SED}_e$}};
-
-    % Linha inferior: ciclo offline exclusivo de treinamento (alinhadas no mesmo y)
-    \node[trainbox, below=1.45cm of p1.south west, anchor=north west, xshift=-0.10cm, text width=5.8cm] (replay)
-      {\textbf{Banco SQLite + \textit{Mixed Replay} (60\%--75\%)}\\{\scriptsize Trajetórias ($z_t$), pares contrafactuais SED}\\{\scriptsize e esboços puros de autojogo}};
-
-    \node[trainbox, anchor=north west, text width=5.8cm] (train) at ([xshift=1.45cm]replay.north east)
-      {\textbf{Treino Multi-Tarefa DDP} ($\theta_g \to \theta_{g+1}$)\\{\scriptsize KL + Huber ($\beta{=}0{,}05$) + \texttt{Pairwise} + \texttt{BP0}}\\{\scriptsize Promoção por \texttt{Combo} (\texttt{S1--S6} + \texttt{G1--G4})}};
-
-    % Coordenadas auxiliares de roteamento limpo (sem colisões)
-    \coordinate (l_inner) at ([xshift=-0.42cm]state.west);
-    \coordinate (r_inner) at ([xshift=0.42cm]mcts.east);
-    \coordinate (l_pad)   at ([xshift=-1.05cm]state.west);
-    \coordinate (r_pad)   at ([xshift=1.05cm]mcts.east);
-    \coordinate (top_rail) at ([yshift=0.45cm]net.north);
-    \coordinate (top_pad)  at ([yshift=0.58cm]net.north);
-    \coordinate (r_outer)  at ([xshift=1.60cm]mcts.east);
-    \coordinate (mid_ch)   at ([yshift=-0.76cm]p1.south);
-
-    % Moldura de separação treino vs inferência
-    \begin{scope}[on background layer]
-      \node[draw=black!35, line width=0.5pt, rounded corners=3pt, fit=(state)(net)(mcts)(p1)(p2)(l_pad)(r_pad)(top_pad),
-            inner sep=6pt, label={[font=\scriptsize\bfseries, text=black!75]above:Laço construtivo determinístico de inferência (produção: 0\% BESO, 0\% atalhos)}] (box_inf) {};
-      \node[draw=black!45, dashed, line width=0.5pt, rounded corners=3pt, fit=(replay)(train),
-            inner sep=6pt, label={[font=\scriptsize\bfseries, text=black!70]below:Ciclo fechado exclusivo de treinamento (Autojogo 100\% livre de BESO 3D)}] (box_tr) {};
-    \end{scope}
-
-    % Conexões principais
-    \draw[->, line width=0.7pt] (state) -- (net);
-    \draw[->, line width=0.7pt] (net) -- (mcts);
-
-    % Saída MCTS para Fase 1 e Fase 2
-    \draw[->, line width=0.7pt] (mcts.south) -- ++(0,-0.38) -| (p1.north);
-    \draw[->, line width=0.7pt] (mcts.south) -- ++(0,-0.38) -| (p2.north);
-
-    % Transição Fase 1 -> Fase 2
-    \draw[->, line width=0.75pt] (p1.east) -- node[above, lbl]{conexão 6-con.} (p2.west);
-
-    % Retorno de estado s_{t+1}
-    \draw[->, line width=0.65pt] (p1.west) -- (p1.west -| l_inner) -- node[left, lbl]{$\mathbf{s}_{t+1}$} (state.west -| l_inner) -- (state.west);
-    \draw[->, line width=0.65pt] (p2.east) -- (p2.east -| r_inner) -- node[right, lbl]{$\mathbf{s}_{t+1}$} (mcts.east -| r_inner) -- (mcts.east);
-
-    % Envio ao banco de treino (somente autojogo)
-    \draw[->, dashed, line width=0.65pt] (p1.south) -- (p1.south |- replay.north);
-    \draw[->, dashed, line width=0.65pt] (p2.south) -- (p2.south |- mid_ch) -- node[pos=0.48, above, lbl, fill=white, inner sep=1.5pt]{episódios + sondas} ([xshift=1.6cm]replay.north |- mid_ch) -- ([xshift=1.6cm]replay.north);
-
-    % Fluxo treino -> novos pesos
-    \draw[->, dashed, line width=0.7pt] (replay.east) -- (train.west);
-    \draw[->, dashed, line width=0.7pt] (train.east) -- (train.east -| r_outer) -- node[pos=0.45, right, lbl]{$\theta_{g+1}$} (top_rail -| r_outer) -- (top_rail) -- (net.north);
-  \end{tikzpicture}%
-  }
-  \legend{Fonte: Elaborado pelo autor (2026).}
-\end{figure}
 
 % ==============================================================================
 \subsection{Modelagem física, solucionadores MEF e função de recompensa v3.3}
@@ -240,29 +136,14 @@ A validade científica de métodos de aprendizado estrutural depende da fidelida
 
 \subsubsection{Elasticidade linear 3D, elementos Q8/P1 e paridade entre solucionadores}
 
-Em pequenas deformações na elasticidade linear isotrópica \cite{zienkiewicz2013finite}, busca-se $\mathbf{u} \in \mathcal{U} = \{\mathbf{v} \in [H^1(\Omega)]^3 : \mathbf{v}|_{\Gamma_u} = \mathbf{0}\}$ tal que, para todo $\mathbf{v} \in \mathcal{U}$,
-\begin{equation}
-  \int_{\Omega} \boldsymbol{\varepsilon}(\mathbf{v}) : \mathbb{C}(\boldsymbol{\rho}) : \boldsymbol{\varepsilon}(\mathbf{u})\,\mathrm{d}\Omega
-  = \int_{\Omega} \mathbf{b} \cdot \mathbf{v}\,\mathrm{d}\Omega,
-  \qquad
-  \boldsymbol{\varepsilon}(\mathbf{u}) = \frac{1}{2}\left(\nabla \mathbf{u} + \nabla \mathbf{u}^\top\right),
-  \label{eq:forma_fraca_elasticidade}
-\end{equation}
-com tensor constitutivo parametrizado pela lei SIMP modificada \cite{bendsoe2003topology}:
-\begin{equation}
-  E_e(\rho_e) = \left[\,\varepsilon + (1 - \varepsilon)\,\rho_e^p\,\right] E_0,
-  \qquad
-  E_0 = 100{,}0, \quad \nu = 0{,}25, \quad p = 3{,}0, \quad \varepsilon = 10^{-6},
-  \label{eq:lei_simp}
-\end{equation}
-que fornece $E_e(1) = 100{,}0$ nos sólidos e rigidez residual $E_e(0) = 10^{-4}$ nos vazios para evitar singularidade sem distorcer o campo de tensões. O domínio é discretizado em hexaedros cúbicos unitários ($h = 1{,}0$) de interpolação trilinear contínua ($Q_1$/\texttt{CG1}, $24$~GL/elemento) e densidade constante (\texttt{DG0}), totalizando $N_e = 16\,384$ elementos e $N_{\text{dof}} = 57\,915$ em $64 \times 32 \times 8$ (carga integrada $F_y = -36{,}0$ sob escala nodal $1{,}125$). As matrizes elementares unitárias integram-se por quadratura de Gauss $2 \times 2 \times 2$:
+A formulação variacional de elasticidade linear isotrópica \eqref{eq:rev_cauchy}--\eqref{eq:rev_ptv} e a lei constitutiva SIMP modificada \eqref{eq:rev_simp} do Capítulo~\ref{cap:revisao} \cite{zienkiewicz2013finite,bendsoe2003topology} são instanciadas com constantes adimensionais fixas $E_0 = 100{,}0$, $\nu = 0{,}25$, $p = 3{,}0$ e $\varepsilon = 10^{-6}$ ($E_e(1) = 100{,}0$ nos sólidos e $E_e(0) = 10^{-4}$ nos vazios para evitar singularidade sem distorcer o campo de tensões). O domínio é discretizado em hexaedros cúbicos unitários ($h = 1{,}0$) de interpolação trilinear contínua ($Q_1$/\texttt{CG1}, $24$~GL/elemento) e densidade constante (\texttt{DG0}), totalizando $N_e = 16\,384$ elementos e $N_{\text{dof}} = 57\,915$ em $64 \times 32 \times 8$ (carga integrada $F_y = -36{,}0$ sob escala nodal $1{,}125$). As matrizes elementares unitárias integram-se por quadratura de Gauss $2 \times 2 \times 2$:
 \begin{equation}
   \mathbf{K}_0 = \sum_{q=1}^{8} w_q\,\mathbf{B}(\boldsymbol{\xi}_q)^\top \mathbf{C}_1(\nu)\,\mathbf{B}(\boldsymbol{\xi}_q),
   \qquad
   \mathbf{M}_0 = \sum_{q=1}^{8} w_q\,\mathbf{N}(\boldsymbol{\xi}_q)\mathbf{N}(\boldsymbol{\xi}_q)^\top,
   \label{eq:matrizes_hex8}
 \end{equation}
-fornecendo, após a solução de $\mathbf{K}(\boldsymbol{\rho})\mathbf{u} = \mathbf{f}$, a \textbf{conformidade elástica adimensional} $C = \mathbf{f}^\top\mathbf{u}$ (sob o sistema normalizado $h = 1{,}0$, $E_0 = 100{,}0$ e $|F| = 36{,}0$) e a densidade de energia de deformação elementar:
+fornecendo, após a solução de $\mathbf{K}(\boldsymbol{\rho})\mathbf{u} = \mathbf{f}$, a \textbf{conformidade elástica adimensional} $C = \mathbf{f}^\top\mathbf{u}$ (sob $h = 1{,}0$, $E_0 = 100{,}0$ e $|F| = 36{,}0$) e a densidade de energia de deformação elementar:
 \begin{equation}
   \mathrm{SED}_e = E_e(\rho_e)\,\mathbf{u}_e^\top \mathbf{K}_0 \mathbf{u}_e,
   \qquad
@@ -341,11 +222,11 @@ prevendo $V^* \approx 12{,}2\%$ para treliças fletidas típicas ($p_{\text{el}}
 \end{equation}
 Abaixo de $c_{\text{sat}}$, adicionar massa não eleva $S_C$ e reduz $B_V$, pressionando o agente a adelgaçar peças rígidas como \texttt{G2} e penalizando permanentemente vigas maciças de $15\text{--}17\%$ frente a treliças de $10\text{--}12\%$. Cabe observar que a forma absoluta $\log_{10}(C)$ e o limiar $c_{\text{sat}}$ não são invariantes a reescalonamentos arbitrários de $E_0$ ou $|\mathbf{f}|$; todos os cenários comparados compartilham a mesma escala adimensional, e a normalização por $C(\boldsymbol{\rho}_{\text{cheio}})$ fica indicada como extensão natural (Capítulo~\ref{cap:conclusao}). A Figura~\ref{fig:reward_behavior} ilustra o comportamento paramétrico completo das três parcelas e da superfície de contorno $R_{\text{FEM}}(C, V)$ com a lei KKT.
 
-\begin{figure}[htb]
+\begin{figure}[htbp]
   \centering
   \caption{Comportamento paramétrico da função de recompensa \texttt{v3.3}: parcela logarítmica de conformidade $S_C(C)$ e saturação $c_{\text{sat}} \approx 51{,}79$ (A), bônus volumétrico $B_V(V)$ (B), penalidade pré-colapso $P_{\text{disp}}$ (C) e curvas de nível $R_{\text{FEM}}(C,V)$ com a lei KKT e os referenciais experimentais (D)}
   \label{fig:reward_behavior}
-  \includegraphics[width=0.95\textwidth]{figuras/fig_reward_behavior.png}
+  \includegraphics[width=0.88\textwidth]{figuras/fig_reward_behavior.png}
   \legend{Fonte: Elaborado pelo autor (2026).}
 \end{figure}
 
@@ -373,11 +254,11 @@ Totalizando $4\,916\,718$ parâmetros na linha consolidada ($4\,884\,839$ base, 
   \item \textbf{Decodificador, cabeças e adaptadores SED:} sobre as características decodificadas operam a cabeça de política (com modulação \texttt{FiLM} \cite{perez2018film}), a cabeça \textit{blueprint} \cite{wu2019accelerating}, a cabeça física de $\mathrm{SED}$ ($[\widehat{\ln(1+\mathrm{SED})}, \hat{\mathbf{u}}]$), a cabeça de operação ([\texttt{ADD}, \texttt{REM}, \texttt{STOP}]) e dois adaptadores \texttt{SED} inicializados em zero com portão binário $\mathbb{I}_{\text{SED}}$.
 \end{enumerate}
 
-\begin{figure}[htb]
+\begin{figure}[htbp]
   \centering
   \caption{Arquitetura híbrida \texttt{Phys-UViT 3D} ($4{,}91\,\text{M}$ parâmetros, divisor~$4$ e $0\%$ de \textit{zero-padding}): codificador ConvNeXt~3D, gargalo Transformer global com 3D~RoPE e atenção multicarga, cabeça de valor fatorada e cabeças espaciais}
   \label{fig:phys_uvit_macro}
-  \includegraphics[width=0.95\textwidth]{figuras/fig_nb3_arch_phys_uvit3d.png}
+  \includegraphics[width=0.88\textwidth]{figuras/fig_nb3_arch_phys_uvit3d.png}
   \legend{Fonte: Elaborado pelo autor (2026).}
 \end{figure}
 
@@ -527,7 +408,8 @@ Na \texttt{v5.4}, o silenciamento do esboço de pré-treino restringiu a cabeça
 
 Os Algoritmos~\ref{alg:inferencia_producao} e \ref{alg:selfplay_v54} sintetizam, respectivamente, o laço determinístico de inferência e o ciclo fechado de treinamento por autojogo.
 
-\begin{algorithm}[htb]
+\begin{algorithm}[htbp]
+  \footnotesize
   \caption{Inferência determinística de produção do algoritmo \textit{AlphaBuild} (protocolo \texttt{v4.5})}
   \label{alg:inferencia_producao}
   \KwIn{Rede $\theta$, contorno $(\mathbf{m}, \mathbf{f}, \mathcal{M}_\Omega)$, $N_{\text{sim}}=160$, limites $T_1=80, T_2=96$.}
@@ -555,7 +437,8 @@ Os Algoritmos~\ref{alg:inferencia_producao} e \ref{alg:selfplay_v54} sintetizam,
   \Return{$\boldsymbol{\rho}^*$}
 \end{algorithm}
 
-\begin{algorithm}[htb]
+\begin{algorithm}[htbp]
+  \footnotesize
   \caption{Ciclo de autojogo livre de BESO~3D do algoritmo \textit{AlphaBuild} (\texttt{v5.4})}
   \label{alg:selfplay_v54}
   \KwIn{Incumbente $\theta_g$, bancos $\mathcal{B}_{\text{wu}}, \mathcal{B}_{\text{sp}}$, episódios $M_g$, cota balanceada de $12$ famílias.}
@@ -586,37 +469,21 @@ Os Algoritmos~\ref{alg:inferencia_producao} e \ref{alg:selfplay_v54} sintetizam,
 \label{subsec:protocolo_experimental}
 % ==============================================================================
 
-Seguindo \citeonline{woldseth2022use} e \citeonline{sigmund2022benchmarking}, toda avaliação ocorre fora dos episódios de treino sobre duas suítes determinísticas especificadas em voxels na Tabela~\ref{tab:ap_cenarios_geom} (Apêndice~\ref{ap:hiperparametros}): (i)~\textbf{suíte canônica retida (\texttt{S1--S6}, $64\times 32\times 8$)}, seis balanços variando engaste, apoio deslizante, assimetria em $Y$, vão curto e excentricidade em $Z$, protegidos por banda de exclusão geométrica; e (ii)~\textbf{suíte de generalização geométrica e multirresolução (\texttt{G1--G4})}, cobrindo dupla aba a $30^\circ$ (\texttt{G1}), ponte MBB (\texttt{G2}), janela \textit{keep-out} (\texttt{G3}) e bloco espesso $48\times 24\times 12$ (\texttt{G4}). Ressalva-se com transparência que \texttt{G1--G4} é estritamente fora da distribuição frente ao pré-treino supervisionado sobre SIMP, mas atua como \textbf{suíte de validação de famílias complexas} durante o autojogo (cujo currículo amostrou instâncias distintas das mesmas famílias); uma suíte cega inédita fica reservada para auditoria final após a geração campeã. A promoção geracional rege-se por
+Seguindo \citeonline{woldseth2022use} e \citeonline{sigmund2022benchmarking}, toda avaliação ocorre fora do treino sobre duas suítes determinísticas especificadas em voxels na Tabela~\ref{tab:ap_cenarios_geom} (Apêndice~\ref{ap:hiperparametros}): (i)~\textbf{suíte canônica retida (\texttt{S1--S6}, $64\times 32\times 8$)}, seis balanços variando engaste, apoio deslizante, assimetria em $Y$, vão curto e excentricidade em $Z$, protegidos por exclusão geométrica; e (ii)~\textbf{suíte de generalização geométrica e multirresolução (\texttt{G1--G4})}, cobrindo dupla aba a $30^\circ$ (\texttt{G1}), ponte MBB (\texttt{G2}), janela \textit{keep-out} (\texttt{G3}) e bloco espesso $48\times 24\times 12$ (\texttt{G4}). Ressalva-se que \texttt{G1--G4} é estritamente fora da distribuição frente ao pré-treino SIMP, atuando como \textbf{suíte de validação de famílias complexas} no autojogo (cujo currículo amostrou instâncias distintas das mesmas famílias); uma suíte cega inédita fica reservada para auditoria final pós-campeão. A promoção geracional rege-se por
 \begin{equation}
   \mathrm{Combo} = 0{,}5\,\bar{R}_{\text{S1--S6}} + 0{,}5\,\bar{R}_{\text{G1--G4}}.
   \label{eq:combo_score}
 \end{equation}
 
-Os referenciais clássicos utilizam o mesmo solucionador MEF e a mesma recompensa \texttt{v3.3}: \textbf{\texttt{SIMP/FEniTop}} \cite{bendsoe2003topology,jia2024fenitop} (contínuo e binarizado em $\rho_e > 0{,}5$) e \textbf{\texttt{BESO 3D} \textit{Soft-Kill}} \cite{huang2007convergent,huang2010evolutionary} ($r_{\min}=2{,}0$, $x_{\min}=10^{-2}$), avaliado ao longo de toda a sua curva $C(V)$, tanto no ponto de \textbf{Pareto} máximo em $R_{\text{FEM}}$ quanto em \textbf{iso-volume} (\texttt{BESO Iso-V}) frente ao volume obtido pelo \textit{AlphaBuild}.
+Os referenciais clássicos utilizam o mesmo MEF e a mesma recompensa \texttt{v3.3}: \textbf{\texttt{SIMP/\allowbreak FEniTop}} \cite{bendsoe2003topology,jia2024fenitop} (contínuo e binarizado em $\rho_e > 0{,}5$) e \textbf{\texttt{BESO 3D} \textit{Soft-Kill}} \cite{huang2007convergent,huang2010evolutionary} ($r_{\min}=2{,}0$, $x_{\min}=10^{-2}$), avaliado sobre toda a curva $C(V)$ nos pontos \textbf{Pareto} (máximo $R_{\text{FEM}}$) e \textbf{iso-volume} (\texttt{BESO Iso-V}). Para verificar se o \textit{BESO 3D Pareto} é um ótimo local condicionado pelo filtro $r_{\min} = 2{,}0$, executou-se em \texttt{DOLFINx} a auditoria \textbf{\textit{Super-BESO}} (Apêndice~\ref{ap:hiperparametros}): partindo da topologia binária do \textit{BESO}, calcula-se a $\mathrm{SED}_e$ \textit{sem suavização} em duas trilhas de componente única 6-conectada — \textbf{Trilha~A (iso-volume)}, permutando voxels de menor por maior sensibilidade a $V$ constante, e \textbf{Trilha~B (recompensa direta)}, aplicando remoções ou adições fronteiriças que elevam $R_{\text{FEM}}$. O \textit{Super-BESO} atua apenas como auditoria de cota superior discreta sem filtro, sem constituir evidência em favor de redes neurais.
 
-Adicionalmente, para testar de forma reprodutível se o \textit{BESO 3D Pareto} representa um ótimo discreto global ou um ótimo local condicionado pelo filtro $r_{\min} = 2{,}0$, executou-se uma auditoria construtiva em \texttt{DOLFINx} denominada \textbf{\textit{Super-BESO}} (especificação no Apêndice~\ref{ap:hiperparametros}). Partindo da topologia binária final do \textit{BESO 3D Pareto}, o algoritmo calcula a $\mathrm{SED}_e$ exata \textit{sem suavização espacial} e realiza refinamentos discretos curtos em duas trilhas sob checagem estrita de componente única 6-conectada: na \textbf{Trilha~A (iso-volume)}, permuta pares de voxels sólidos de menor $\mathrm{SED}_e$ por voxels vazios adjacentes de maior sensibilidade local mantendo $V$ constante; na \textbf{Trilha~B (recompensa direta)}, remove ou adiciona pequenos lotes na fronteira aceitando somente passos que elevam $R_{\text{FEM}}$ exato no MEF. O \textit{Super-BESO} atua estritamente como \textbf{auditoria de cota superior discreta sem filtro $r_{\min}$} — demonstrando a margem teórica disponível na mesma malha — e não constitui evidência em favor de redes neurais.
-
-Além de $R_{\text{total}}$, $C$, $V$ e conectividade, adotam-se três métricas formais:
-\begin{enumerate}[leftmargin=1.6em, itemsep=2pt]
-  \item \textbf{Inércia flexional normalizada ($I_y$):} sobre $\mathcal{V}_1 = \{e : \rho_e > 0{,}5\}$ com centroide $\bar{y}$,
-  \begin{equation}
-    I_y = \frac{1}{|\mathcal{V}_1|} \sum_{(x, y, z) \in \mathcal{V}_1} \left(\frac{y - \bar{y}}{n_y / 2}\right)^2,
-    \label{eq:metrica_iy}
-  \end{equation}
-  distinguindo vigas maciças ($I_y \lesssim 0{,}15$) de treliças vazadas ($0{,}35\text{--}0{,}48$).
-
-  \item \textbf{Fração oca lateral ($h_{xy}$):} da projeção $P_{XY}(x, y) = \bigvee_z \mathbb{I}[\rho(x, y, z) > 0{,}5]$, com $A_{\text{ocup}}(x) = \sum_y P_{XY}$ e $A_{\text{env}}(x) = y_{\max}(x) - y_{\min}(x) + 1$,
-  \begin{equation}
-    h_{xy} = 1 - \frac{\sum_{x \in \mathcal{X}_{\text{ocup}}} A_{\text{ocup}}(x)}{\sum_{x \in \mathcal{X}_{\text{ocup}}} A_{\text{env}}(x)},
-    \label{eq:metrica_hollow}
-  \end{equation}
-  separando seções cheias ($h_{xy} < 10\%$) de treliças ($35\%\text{--}65\%$).
-
-  \item \textbf{Erro médio absoluto de valor (\texttt{Value MAE}):} sobre os passos conectados $\mathcal{T}_2$ da Fase~2:
-  \begin{equation}
-    \mathrm{Value\;MAE} = \frac{1}{|\mathcal{T}_2|} \sum_{t \in \mathcal{T}_2} \left|\, V_\theta(\mathbf{s}_t) - R_{\text{FEM}}(\mathbf{s}_t) \,\right|.
-    \label{eq:metrica_value_mae}
-  \end{equation}
-\end{enumerate}
-
-Todas as geometrias do Capítulo~\ref{cap:resultados} seguem o \textbf{padrão de três vistas} ortográficas detalhado no Apêndice~\ref{ap:complementos}.
+Além de $R_{\text{total}}$, $C$, $V$ e conectividade, adotam-se três métricas formais — inércia flexional normalizada $I_y$ (sobre $\mathcal{V}_1 = \{e : \rho_e > 0{,}5\}$, distinguindo vigas $I_y \lesssim 0{,}15$ de treliças $0{,}35\text{--}0{,}48$), fração oca lateral $h_{xy}$ (projeção $P_{XY}$, separando almas cheias $<10\%$ de treliças $35\%\text{--}65\%$) e \texttt{Value MAE} nos passos conectados $\mathcal{T}_2$ da Fase~2:
+\begin{align}
+  I_y &= \frac{1}{|\mathcal{V}_1|} \sum_{(x, y, z) \in \mathcal{V}_1} \left(\frac{y - \bar{y}}{n_y / 2}\right)^2,
+  \quad
+  h_{xy} = 1 - \frac{\sum_{x \in \mathcal{X}_{\text{ocup}}} A_{\text{ocup}}(x)}{\sum_{x \in \mathcal{X}_{\text{ocup}}} A_{\text{env}}(x)},
+  \label{eq:metrica_iy} \\
+  \mathrm{Value\;MAE} &= \frac{1}{|\mathcal{T}_2|} \sum_{t \in \mathcal{T}_2} \left|\, V_\theta(\mathbf{s}_t) - R_{\text{FEM}}(\mathbf{s}_t) \,\right|.
+  \label{eq:metrica_hollow}
+\end{align}
+Todas as geometrias do Capítulo~\ref{cap:resultados} seguem o \textbf{padrão de três vistas} (Seção~\ref{subsec:studio} e Apêndice~\ref{ap:complementos}).

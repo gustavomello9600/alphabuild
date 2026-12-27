@@ -12,10 +12,10 @@ A virada metodológica responde diretamente aos dois entraves clássicos dos alg
 
 Se o solucionador elástico domina o custo, o algoritmo \textit{AlphaBuild} precisa acumular intuição física entre projetos.
 Inspirando-se na linhagem \textit{Alpha} \cite{silver2016mastering, silver2017mastering, silver2018general, fawzi2022discovering}, traduziu-se a síntese estrutural para três peças conceituais:
-\begin{itemize}
+\begin{itemize}[itemsep=1pt]
   \item \textbf{Processo de Decisão de Markov (MDP):} o estado $s_t$ reúne a malha binária $\boldsymbol{\rho}_t \in \{0,1\}^{N_e}$, os apoios e as forças \cite{sutton2018reinforcement}; cada jogada $a_t$ adiciona ou remove blocos de voxels, alterando $\mathbf{K}(\boldsymbol{\rho}_t)$.
-  \item \textbf{Política $\pi_\theta(a \mid s)$ e valor $V_\theta(s)$:} a política gera um mapa aprendido indicando onde reforçar ou aliviar a peça, enquanto $V_\theta(s) \in [-1,1]$ estima o desempenho final sem rodar o solucionador a cada hipótese.
-  \item \textbf{Busca em Árvore (MCTS / PUCT):} em vez de acatar a primeira sugestão neural, o motor simula futuros alternativos sob PUCT, avalia folhas pela rede e escolhe a jogada mais consistente em múltiplos passos \cite{kocsis2006bandit, rosin2011multi, browne2012survey, bapst2019structured, gaymann2019deep, du2023automatic}.
+  \item \textbf{Política $\pi_\theta(a \mid s)$ e valor $V_\theta(s)$:} a política indica onde reforçar ou aliviar a peça, enquanto $V_\theta(s) \in [-1,1]$ estima o desempenho final sem rodar o solucionador a cada hipótese.
+  \item \textbf{Busca em Árvore (MCTS / PUCT):} o motor simula futuros alternativos sob PUCT, avalia folhas pela rede e escolhe a jogada mais consistente em múltiplos passos \cite{kocsis2006bandit, rosin2011multi, browne2012survey, bapst2019structured, gaymann2019deep, du2023automatic}.
 \end{itemize}
 
 Restava definir o estado inicial.
@@ -28,21 +28,7 @@ Dividiu-se o jogo em duas fases \cite{du2023automatic}: na \textbf{Fase~1 (\text
 
 Encerrado em dezembro de 2025 (\textit{AlphaBuild} \texttt{v3.1/v3.2}), o Ciclo~I migrou o motor elástico para FEniCSx/DOLFINx \cite{baratta2023dolfinx} e FEniTop \cite{jia2024fenitop}, construiu a base inicial em SQLite ($1\,069$ episódios, $122\,358$ registros) e treinou a rede convolucional rasa \texttt{SimpleBackbone v3.1} ($745\,\text{mil}$ parâmetros) como degrau prévio à \texttt{Swin-UNETR} \cite{hatamizadeh2022swin, monai2025swinunetr, liu2021swin}.
 
-Em autojogo com MCTS e FEM ao vivo, porém, o protótipo colapsou: as recompensas ficaram em $[-1{,}0;\, -0{,}333]$, com duas desconexões, queda fatal de MPI e um erro de carregamento que elevou a conformidade à ordem de $10^{14}$, saturando a recompensa em $-1{,}0$ nos $90/90$ passos da Fase~2.
-A auditoria inicial (Apêndice~\ref{ap:complementos}) isolou cinco causas estruturais:
-\begin{enumerate}
-  \item \textbf{Campo receptivo local incompatível com a física elíptica:} medições diretas por gradiente mostraram que a \texttt{SimpleBackbone v3.1} alcançava no máximo $40$ voxels ($32$ no gargalo) diante de distâncias apoio--carga de $33$ a $63$ voxels. Como a equação de equilíbrio $\nabla \cdot \boldsymbol{\sigma} + \mathbf{f} = \mathbf{0}$ acopla globalmente vínculos e forças pela função de Green, neurônios na região carregada não distinguiam engaste pleno (\texttt{FULL\_CLAMP}) de apoio deslizante (\texttt{RAIL\_XY}).
-
-  \item \textbf{Destruição de escala por normalização por instância sem afinidade:} inflar $64 \times 32 \times 8$ para $64 \times 32 \times 32$ ($75\%$ de preenchimento com zeros exigido pela \texttt{Swin-UNETR}) sob \texttt{InstanceNorm3d} deslocava a estimativa de valor em $+0{,}3486$ sobre a mesma viga limpa e apagava o canal esparso de força $f_y$ ($9$ de $65\,536$ voxels; zerar a carga alterava $V$ em apenas $0{,}0485$), impondo normalização em grupos afim (\texttt{GroupNorm}) \cite{wu2018group} e injeção de invariantes físicos globais.
-
-  \item \textbf{Ruptura entre entropia binária global e mascaramento legal:} supervisionar todo o volume por \texttt{BCE} enquanto o MCTS atuava na fronteira legal jogava $54{,}94\%$ da massa da Fase~1 fora das ações válidas ($29{,}3\%$ de \texttt{argmax} ilegal). Na Fase~2, truncar candidatos sem renormalização descartava $87{,}01\%$ da probabilidade legal, deixando o ruído exploratório dominar em $2{,}56\times$ ($594$ adições contra $3$ remoções) \cite{huang2022closer, jacob2022modeling}.
-
-  \item \textbf{Saturação \texttt{tanh} e descalibração do crítico:} a escala \texttt{tanh} achatava ordens de grandeza em $C$ e rompia o alinhamento \textit{offline-to-online} \cite{nakamoto2023calql}; ponderação assimétrica excessiva concentrava $51{,}8\%$ do gradiente em $17{,}7\%$ de corrupções, ocultava estados ótimos e um bônus não potencial na Fase~1 gerava degrau artificial na transição de fase \cite{ng1999policy, muller2025improving}.
-
-  \item \textbf{Piso mínimo de volume e erros de coleta:} exigir fração volumétrica mínima de $5\%$ congelava $78\%$ da Fase~1 (passos $0\text{--}31$) em profundidade~$1$ ($Q = -1{,}0$), somando-se a inconsistências de vínculo, posicionamento de carga e saturação residual nos dados iniciais.
-\end{enumerate}
-
-Regenerar dados ou trocar a rede sem corrigir essas cinco causas apenas amplificaria as falhas, motivando a reconstrução integral da linha \texttt{v3.3}.
+Em autojogo com MCTS e FEM ao vivo, porém, o protótipo colapsou: as recompensas ficaram em $[-1{,}0;\, -0{,}333]$, com desconexões, queda fatal de MPI e erro de carregamento que elevou a conformidade a $\sim 10^{14}$, saturando os $90/90$ passos da Fase~2 em $-1{,}0$. A auditoria quantitativa (detalhada item a item no Apêndice~\ref{ap:complementos}) isolou cinco causas estruturais acopladas: (i)~\textbf{campo receptivo insuficiente} na \texttt{SimpleBackbone v3.1} ($40$~voxels diante de vãos de até $63$~voxels), impedindo distinguir \texttt{FULL\_CLAMP} de \texttt{RAIL\_XY} na ponta carregada; (ii)~\textbf{destruição de escala pela \texttt{InstanceNorm3d} sem afinidade} sob os $75\%$ de \textit{zero-padding} exigidos pela \texttt{Swin-UNETR} (deslocando o valor em $+0{,}3486$ e anulando o sinal esparso de $f_y$), o que impôs \texttt{GroupNorm} afim \cite{wu2018group} e invariantes físicos globais; (iii)~\textbf{incoerência entre \texttt{BCE} global e mascaramento legal}, desperdiçando $54{,}94\%$ da probabilidade da Fase~1 fora das ações válidas ($29{,}3\%$ de \texttt{argmax} ilegal) e deixando o ruído exploratório dominar a Fase~2 ($594$ adições contra $3$ remoções) \cite{huang2022closer, jacob2022modeling}; (iv)~\textbf{saturação \texttt{tanh} e descalibração do crítico}, rompendo a coerência \textit{offline-to-online} \cite{nakamoto2023calql} e criando degrau artificial na transição de fase por bônus não potencial \cite{ng1999policy, muller2025improving}; e (v)~\textbf{piso mínimo de volume ($5\%$)} congelando $78\%$ da Fase~1 em $Q = -1{,}0$, somado a defeitos na coleta física inicial. Regenerar dados ou trocar a rede sem corrigir essas cinco causas apenas amplificaria as falhas, motivando a reconstrução integral da linha \texttt{v3.3}.
 
 \subsection{Observabilidade científica: a construção do AlphaBuilder Studio}
 \label{subsec:studio}
@@ -127,29 +113,21 @@ Seguiu-se a colheita distribuída com $4\,000$ episódios SIMP ($477\,050$ regis
 Reconstruída como uma U-Net 3D residual com \texttt{GroupNorm}+\texttt{SiLU}, divisor~$8$, convoluções dilatadas (alcance $148$ voxels) e modulação \texttt{FiLM} (Figura~\ref{fig:nb1_simple_backbone}), a \texttt{SimpleBackbone v3.3} ($4{,}43\,\text{M}$) confirmou aprendizado no pré-treino (\qty{21,04}{\text{GPU-h}}, perda $0{,}9302 \to 0{,}3415$, \texttt{Value MAE} $0{,}0134$, \texttt{Dice} $90{,}05\%$, conformidade $-69{,}9\%$).
 A auditoria da época~$30$ (Apêndice~\ref{ap:complementos}) expôs, porém, cinco limites: domínio fixo sem \textit{keep-out} nem múltiplas cargas, colapso do eixo $Z$ para um plano único ($8 \times 4 \times 1$) sem atenção par a par, desvio de covariáveis no valor (MAE saltando para $0{,}401$ fora do treino), dependência de oráculo SIMP no esboço auxiliar e forte viés pró-adição ($1\,335$ adições contra $1$ remoção).
 
-\begin{figure}[htb]
+\begin{figure}[htbp]
   \centering
   \caption{Arquitetura \texttt{SimpleBackbone v3.3} (U-Net 3D convolucional, $4{,}43\,\text{M}$ parâmetros), destacando o colapso do eixo $Z$ para um único plano no gargalo $1/8\times$ e a ausência de atenção global par a par}
   \label{fig:nb1_simple_backbone}
-  \includegraphics[width=0.92\textwidth]{figuras/fig_nb1_arch_simple_backbone.png}
+  \includegraphics[width=0.84\textwidth]{figuras/fig_nb1_arch_simple_backbone.png}
   \legend{Fonte: Elaborado pelo autor (2026).}
 \end{figure}
 
-Antes de seguir o plano original de 2025 e migrar para a \texttt{Swin-UNETR v3.3} ($6{,}83\,\text{M}$), analisaram-se sua estrutura volumétrica (Figura~\ref{fig:nb2_swin_unetr}) e sua viabilidade computacional em nuvem e na estação local (Figura~\ref{fig:exploracao_swin_viabilidade}).
+Antes de seguir o plano original de 2025 e migrar para a \texttt{Swin-UNETR v3.3} ($6{,}83\,\text{M}$), analisaram-se sua estrutura volumétrica (Figura~\ref{fig:nb2_swin_unetr}) e sua viabilidade computacional em nuvem e na estação local (gráficos comparativos detalhados no Apêndice~\ref{ap:complementos}).
 
-\begin{figure}[htb]
+\begin{figure}[htbp]
   \centering
   \caption{Arquitetura \texttt{Swin-UNETR} ($6{,}83\,\text{M}$ parâmetros) aplicada à grade estrutural esbelta $64 \times 32 \times 8$: preenchimento artificial de $75\%$ em zeros ao longo de $Z$ (divisor~$32$) e restrição da atenção inicial a janelas locais $7^3$}
   \label{fig:nb2_swin_unetr}
-  \includegraphics[width=0.92\textwidth]{figuras/fig_nb2_arch_swin_unetr.png}
-  \legend{Fonte: Elaborado pelo autor (2026).}
-\end{figure}
-
-\begin{figure}[htb]
-  \centering
-  \caption{Análise de viabilidade computacional entre \texttt{Swin-UNETR v3.3} e \texttt{Simple\allowbreak Backbone v3.3}: custo de pré-treino em nuvem ($2\times\text{T4}$), latência de inferência interativa e tempo por passo MCTS local}
-  \label{fig:exploracao_swin_viabilidade}
-  \includegraphics[width=0.88\textwidth]{figuras/hardware_cost_latency_viability.png}
+  \includegraphics[width=0.84\textwidth]{figuras/fig_nb2_arch_swin_unetr.png}
   \legend{Fonte: Elaborado pelo autor (2026).}
 \end{figure}
 
@@ -166,11 +144,11 @@ Para avaliação justa em geometrias $0\text{--}1$ \cite{woldseth2022use, sigmun
 Como o SIMP binarizado desconectava em $5/6$ casos, o BESO~3D Pareto \cite{huang2007convergent, huang2010evolutionary} firmou-se como referência discreta ($97{,}8$ chamadas MEF/peça, sem memória), enquanto uma auditoria sem filtro de suavização (\textit{Super-BESO}, Seção~\ref{subsec:protocolo_experimental}) confirmou existirem mínimos discretos mais profundos na mesma malha.
 A partir do pré-treino supervisionado sobre SIMP, o autojogo do \textit{AlphaBuild} evoluiu em quatro marcos conceituais bem definidos (Figura~\ref{fig:nb4_selfplay_evolution}; relato detalhado por geração no Apêndice~\ref{ap:complementos}):
 
-\begin{figure}[htb]
+\begin{figure}[htbp]
   \centering
   \caption{Evolução arquitetural e do sinal de treinamento do \textit{AlphaBuild} em quatro marcos conceituais, do pré-treino supervisionado sobre SIMP ao autojogo autônomo livre de BESO 3D}
   \label{fig:nb4_selfplay_evolution}
-  \includegraphics[width=0.95\textwidth]{figuras/fig_nb4_selfplay_evolution.png}
+  \includegraphics[width=0.88\textwidth]{figuras/fig_nb4_selfplay_evolution.png}
   \legend{Fonte: Elaborado pelo autor (2026).}
 \end{figure}
 
@@ -186,48 +164,16 @@ Um experimento-controle diagnóstico com guia BESO apenas na Fase~1 de treinamen
 \paragraph*{Marco IV --- Transferência neural autônoma e sincronização dual-banzo (\texttt{v5.4--v5.5}).}
 Para eliminar a dependência do andaime analítico, a \texttt{v5.4} desligou a supervisão SIMP da cabeça de esboço no autojogo, balanceou $12$ famílias geométricas sem vazamento de \texttt{S1--S6} e ativou a transferência automática do guia analítico para a própria cabeça \textit{blueprint} no passo~$0$ assim que ela produz esboços vazados de alta inércia (atingida em $3/10$ cenários na \texttt{Gen 9}). A \texttt{Gen 10} confirmou a primeira vitória simultânea em recompensa e conformidade sobre o BESO~3D Pareto em \texttt{S6} ($R=+0{,}8290$, $C=109{,}5$, $\mathrm{hol}_{xy}=50{,}8\%$), mas diagnosticou a \textbf{síndrome do banzo pendurado} (Figura~\ref{fig:nb6_inertia_barrier_physics}C): quando o segundo banzo encerra a Fase~1 a $2\text{--}12$ voxels da carga, sua energia elástica nula leva a Fase~2 a amputá-lo em vez de fechar o binário estrutural. A atualização em curso (\texttt{v5.5}, \texttt{Gen 11--12}) ataca essa causa sincronizando ambos os banzos na Fase~1 e promovendo o fechamento de treliça na abertura da Fase~2.
 
-\begin{figure}[htb]
+\begin{figure}[htbp]
   \centering
   \caption{Física da barreira de inércia em balanços 3D: contraste entre viga de alma maciça (A), treliça vazada de alta inércia $I_y$ (B) e a síndrome do banzo pendurado diagnosticada na transição Fase~1 $\to$ Fase~2 (C)}
   \label{fig:nb6_inertia_barrier_physics}
-  \includegraphics[width=0.95\textwidth]{figuras/fig_nb6_inertia_barrier_physics.png}
+  \includegraphics[width=0.88\textwidth]{figuras/fig_nb6_inertia_barrier_physics.png}
   \legend{Fonte: Elaborado pelo autor (2026).}
 \end{figure}
 
 \begin{pendenterevisao}[Continuidade da campanha de autojogo (\texttt{v5.5}, gerações \texttt{Gen 11--12})]
-A campanha \texttt{v5.4} (\texttt{Gen 9--10}) foi concluída e auditada; encontra-se atualmente em execução a campanha \texttt{v5.5} (\texttt{Gen 11--12}) incorporando sincronização dual-banzo e fechamento de treliça sem alterar o protocolo de inferência. Após sua conclusão (e de eventuais gerações finais até superação consistente do \textit{BESO 3D Pareto}), o Quadro~\ref{qua:evolucao_exploracao} e o Capítulo~\ref{cap:resultados} receberão os resultados definitivos.
+A campanha \texttt{v5.4} (\texttt{Gen 9--10}) foi concluída e auditada; encontra-se atualmente em execução a campanha \texttt{v5.5} (\texttt{Gen 11--12}) incorporando sincronização dual-banzo e fechamento de treliça sem alterar o protocolo de inferência. Após sua conclusão (e de eventuais gerações finais até superação consistente do \textit{BESO 3D Pareto}), o quadro evolutivo completo (no Apêndice~\ref{ap:complementos}) e o Capítulo~\ref{cap:resultados} receberão os resultados definitivos.
 \end{pendenterevisao}
 
-O Quadro~\ref{qua:evolucao_exploracao} resume as iterações, separando treino/arquitetura do protocolo de inferência.
-
-\begin{quadro}[htbp]
-  \caption{Síntese evolutiva das iterações de exploração do \textit{AlphaBuild} e do \textit{AlphaBuilder Studio}, distinguindo treino/arquitetura e inferência}
-  \label{qua:evolucao_exploracao}
-  \centering
-  \scriptsize
-  \renewcommand{\arraystretch}{1.12}
-  \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.0cm}|>{\raggedright\arraybackslash}p{2.5cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{2.5cm}|>{\raggedright\arraybackslash}p{2.9cm}|}
-    \hline
-    \textbf{Marco} & \textbf{Gargalo} & \textbf{Treino / Arquitetura} & \textbf{Inferência} & \textbf{Lição / avanço} \\
-    \hline
-    Inspiração (AGs) & Busca binária sem gradientes \cite{kane1996topological,sigmund2011usefulness}. & Operadores locais populacionais em 2D. & Evolução via FEM sem memória. & Convergência precoce; amnésia física. \\
-    \hline
-    Ciclo I (\texttt{v3.1/3.2}) & Amnésia evolutiva; jogo 3D. & MDP 2 fases; \texttt{SimpleBackbone} $745\,$k. & MCTS + FEM (piso $5\%$). & Colapso ($C\sim 10^{14}$, alcance $<63$, \texttt{IN}, BCE). \\
-    \hline
-    Studio \& \texttt{v3.3} & Cegueira 3D; falhas do Ciclo~I. & \textit{AlphaBuilder Studio} (Rust), 3 vistas; colheita SIMP $4\,000$ eps ($16\times$). & Visualizador RO + servidor isolado. & $100\%$ conect.; IQR $2\times$; paridade $<10^{-4}\%$. \\
-    \hline
-    \texttt{Phys-UViT 3D} & Colapso $Z=1$; \texttt{Swin} $75\%$ \textit{pad}. & $4{,}91\,$M, div.~$4$, \texttt{3D RoPE}, \texttt{AdaLN}, \texttt{FactoredValue}. & MCTS $160$ sims ($6\text{--}7{,}5\,$s/passo). & Bate CNN $14$ ep.\ antes; desvio $-1{,}10$ déc. \\
-    \hline
-    Marco I (\texttt{v4.1--v4.3}) & Desvio pós-pré-treino. & \texttt{MCTS-DAG}, currículo 4 níveis, \texttt{fast\_amg} + adaptadores \texttt{SED}. & Com \textit{swap} e remoção superficial. & $C$ cai $37{,}6\times$; platô maciço ($\mathrm{hol}_{xy}=1{,}5\%$). \\
-    \hline
-    Marco II (\texttt{v4.4--v5.0}) & Bloqueio \texttt{REM}; paradas precoces; SNR $1:10$. & Sem \textit{swap}, interior+BFS, teto parada $0{,}12$; pares contrafactuais \texttt{SED}. & \textbf{Protocolo congelado}: 1 MEF/F2, zero BESO. & Vence SIMP em 0--1; expõe bacia da Fase~1. \\
-    \hline
-    Marco III (\texttt{v5.1--v5.3}) & Romper bacia da Fase~1 sem BESO. & Controle BESO só treino; ignição analítica Euler--Bernoulli (zero MEF/BESO). & Inferência pura intacta. & Treliças vazadas; vence BESO em \texttt{S1/G1/G3}. \\
-    \hline
-    Marco IV (\texttt{v5.4--v5.5}) & Transferência neural e banzo pendurado. & Sem BP de SIMP, $12$ famílias, \textit{handoff} neural; sincr.\ dual-banzo (\texttt{v5.5}). & Inferência pura intacta. & \texttt{Gen 10}: \texttt{S6} $+0{,}829$ (dupla vitória); \texttt{v5.5} em curso. \\
-    \hline
-  \end{tabularx}
-  \legend{Fonte: Elaborado pelo autor (2026).}
-\end{quadro}
-
-Cada mecanismo consolidado respondeu a uma restrição verificada; a Seção~\ref{sec:metodologia_definicao} formaliza essa arquitetura final.
+O quadro evolutivo discriminado geração a geração, separando treino/arquitetura e inferência, consta no Apêndice~\ref{ap:complementos}. Cada mecanismo consolidado respondeu a uma restrição verificada; a Seção~\ref{sec:metodologia_definicao} formaliza essa arquitetura final.

@@ -87,7 +87,15 @@ A Figura~\ref{fig:comp_c3a_simple_backbone} sintetiza sua anatomia e as cinco li
 
 Os cinco gargalos assinalados na Figura~\ref{fig:comp_c3a_simple_backbone} correspondem a: (\texttt{L1}) entrada \texttt{CoordConv} presa a caixa fechada e caso de carga único, sem suporte nativo a zonas \textit{keep-out} ou carregamentos múltiplos; (\texttt{L2}) dilatação fixa sem autoatenção dependente do conteúdo nem codificação posicional relativa 3D; (\texttt{L3}) cabeça de valor escalar em \texttt{Tanh} vulnerável a desvio de covariáveis (MAE saltando de $0{,}0134$ na validação para $0{,}401$ fora do treino); (\texttt{L4}) \texttt{Blueprint Head} dependente de alvo SIMP indisponível no auto-jogo puro; e (\texttt{L5}) cegueira à fase e ao volume acumulado, sustentando $+8{,}9$ \textit{logits} pró-adição ($1\,335$ ações \texttt{ADD} contra $1$ \texttt{REM}).
 
-No estudo de viabilidade sobre Intel Graphics XPU (\texttt{FP32}), a \texttt{Swin-UNETR v3.3} ($6\,831\,758$ parâmetros, \texttt{feature\_size = 24}) exigia preenchimento de $75\%$ em $Z$ ($65\,536$ voxels), elevando a latência unitária (\texttt{BS = 1}) de \qty{70,8}{\milli\second} ($\approx 14{,}1\,\text{FPS}$, abaixo do \textit{debounce} de \qty{120}{\milli\second} do Studio) para \qty{169,3}{\milli\second} ($\approx 5{,}9\,\text{FPS}$), o passo de MCTS ($160$ simulações) de $3{,}52\text{--}4{,}88\,\text{s}$ para $17\text{--}20\,\text{s}$ e o pré-treino em $2\times\text{T4}$ para $96\text{--}136\,\text{GPU-h}$ ($3{,}0\times$ a $4{,}3\times$ mais caro, exigindo de cinco a sete retomadas na cota semanal de $30\,\text{h}$ do Kaggle).
+No estudo de viabilidade sobre Intel Graphics XPU (\texttt{FP32}), a \texttt{Swin-UNETR v3.3} ($6\,831\,758$ parâmetros, \texttt{feature\_size = 24}) exigia preenchimento de $75\%$ em $Z$ ($65\,536$ voxels), elevando a latência unitária (\texttt{BS = 1}) de \qty{70,8}{\milli\second} ($\approx 14{,}1\,\text{FPS}$, abaixo do \textit{debounce} de \qty{120}{\milli\second} do Studio) para \qty{169,3}{\milli\second} ($\approx 5{,}9\,\text{FPS}$), o passo de MCTS ($160$ simulações) de $3{,}52\text{--}4{,}88\,\text{s}$ para $17\text{--}20\,\text{s}$ e o pré-treino em $2\times\text{T4}$ para $96\text{--}136\,\text{GPU-h}$ ($3{,}0\times$ a $4{,}3\times$ mais caro, exigindo de cinco a sete retomadas na cota semanal de $30\,\text{h}$ do Kaggle), conforme sintetizado na Figura~\ref{fig:comp_c3a_swin_viabilidade}.
+
+\begin{figure}[htb]
+  \centering
+  \caption{Análise de viabilidade computacional entre \texttt{Swin-UNETR v3.3} e \texttt{Simple\allowbreak Backbone v3.3}: custo de pré-treino em nuvem ($2\times\text{T4}$), latência de inferência interativa e tempo por passo MCTS local}
+  \label{fig:comp_c3a_swin_viabilidade}
+  \includegraphics[width=0.92\textwidth]{figuras/hardware_cost_latency_viability.png}
+  \legend{Fonte: Elaborado pelo autor (2026).}
+\end{figure}
 
 A \texttt{Phys-UViT 3D} ($4\,912\,683$ parâmetros totais; $4\,884\,839$ ativos no pré-treino sem \texttt{sed\_head}) resolveu essas restrições combinando: codificador convolucional de três estágios ($1\times \to \tfrac{1}{2}\times \to \tfrac{1}{4}\times$) com blocos residuais e \texttt{ConvNeXtBlock3D} \cite{liu2022convnet} sem \textit{zero-padding} (gerando $16 \times 8 \times 2 = 256$ \textit{tokens} em $64 \times 32 \times 8$ e $12 \times 6 \times 3 = 216$ \textit{tokens} em $48 \times 24 \times 12$) e conexões de atalho $1\times$ \cite{ronneberger2015unet}; $5$ camadas Transformer de autoatenção global plena ($6$ cabeças de dimensão $32$, dimensão interna $192$, \texttt{SwiGLU} \cite{shazeer2020glu}) com \texttt{3D RoPE} ($\theta_{\text{RoPE}} = 100{,}0$) \cite{su2024roformer} injetando o deslocamento relativo $(\Delta x, \Delta y, \Delta z)$; \texttt{MultiLoadEncoder3D} equivariante a conjuntos e $12$ descritores invariantes a $D_4 \times \mathbb{Z}_2$ via \texttt{AdaLN-Zero} \cite{peebles2023scalable} e \texttt{FiLM}; e \texttt{FactoredValueHead} (combinando \textit{pooling} médio, atenção e \textit{max-pooling} como veto de desconexão) prevendo $\widehat{\log_{10} C}$, $\hat{p}_{\text{conn}}$ e $V(s)$, além de \texttt{blueprint\_head} ($1$ canal) e \texttt{sed\_head} ($4$ canais: $\mathrm{SED}$ e $u_x, u_y, u_z$).
 Na Etapa~5 ($30$ épocas em $2\times\text{T4}$, \qty{15,75}{\hour} de relógio, \qty{31,50}{\text{GPU-h}}, pico de \qty{4,942}{\giga\byte} de VRAM por GPU), alcançou melhor validação na época~$19$ (\texttt{Value MAE} $0{,}0117$, \texttt{Blueprint Dice} $90{,}81\%$, erro de $\log_{10} C$ de $0{,}0352$, acurácia de conectividade de $99{,}998\%$ chegando a $100{,}0\%$ nas épocas~$25$ a~$30$).
@@ -111,3 +119,35 @@ O histórico detalhado das dez versões de auto-jogo da Etapa~6 é preservado in
   \item \textbf{\texttt{v5.3 Path A PoC} (ignição analítica Euler--Bernoulli, zero-FEM e zero-BESO):} $20$ partidas, \qty{292,17}{\minute}, $3\,717$ pares contrafactuais. A função \texttt{build\_euler\_bernoulli\_blueprint} ($\sim\qty{100}{\milli\second}$ CPU) posicionou banzos nas fibras extremas ($I = \int r_\perp^2\,\mathrm{d}A$), afilou a altura útil conforme $(1 - s^{1{,}35})$, aplicou repulsão à faixa neutra ($+4{,}0 \times \text{faixa neutra}$), moldou arco com tirante para \texttt{BRIDGE\_MBB} e roteou caminhos 6-conectados via Dijkstra 3D dentro de \texttt{domain\_mask} (validada em $10/10$ cenários no \texttt{Gate 0}: $\mathrm{hol}_{xy} = 54{,}9\%$, $I_y = 0{,}413$). Na inferência pura \texttt{v4.5}, alcançou \texttt{OOD} $= +0{,}5338$ ($\mathrm{hol}_{xy} = 39{,}38\%$, $I_y = 0{,}3833$), \texttt{Combo} $= +0{,}5305$ e vitórias diretas sobre o BESO 3D Pareto em \texttt{S1} ($+0{,}5740$, $\mathrm{hol}_{xy} = 58{,}7\%$), \texttt{G1} ($+0{,}5388$) e \texttt{G3} ($+0{,}5106$).
   \item \textbf{\texttt{v5.4 Path A} (cota balanceada e transição auto-desvanecente):} auditou que a \texttt{blueprint\_head} no passo~$0$ ainda retinha $(\mathrm{hol}_{xy} = 4{,}9\%,\, I_y = 0{,}178)$ pela supervisão residual do \textit{replay} SIMP. Incorporou \texttt{-{}-wu-bp-strategies NONE}, cota determinística balanceada de $12$ vagas (\texttt{BALANCED\_FAMILY\_SLOTS}), \textit{buffer} persistente de episódios ocos ($20$ da \texttt{v5.3} + $36$ da \texttt{Gen 9} + $24$ previstos para \texttt{Gen 10}, totalizando $80$ jogos) e \texttt{measure\_blueprint\_truss\_quality} para transição automática \texttt{physics} $\to$ \texttt{neural}. Na \texttt{v5.4 Gen 9} (\texttt{v54\_gen9\_last.pt}, época~$6$, inferência pura \texttt{v4.5}), \texttt{S1--S6} atingiu $+0{,}5288$ (\texttt{S1} $= +0{,}595$, $\mathrm{hol}_{xy} = 59{,}0\%$; vitórias sobre o BESO em \texttt{G1} $= +0{,}520$ e \texttt{G3} $= +0{,}485$; paridade em \texttt{G4} $= +0{,}591$) e a \texttt{blueprint\_head} no passo~$0$ saltou para $(\mathrm{hol}_{xy} = 16{,}7\%,\, I_y = 0{,}422)$, ativando o guia puramente neural em $3/10$ cenários (\texttt{S1}, \texttt{S6} e \texttt{G1}).
 \end{itemize}
+
+O Quadro~\ref{qua:comp_c3a_evolucao_exploracao} consolida em formato tabular todas as iterações evolutivas da fase de exploração, separando alterações exclusivas de treino e arquitetura do protocolo de inferência.
+
+\begin{quadro}[htbp]
+  \caption{Síntese evolutiva das iterações de exploração do \textit{AlphaBuild} e do \textit{AlphaBuilder Studio}, distinguindo treino/arquitetura e inferência}
+  \label{qua:comp_c3a_evolucao_exploracao}
+  \centering
+  \scriptsize
+  \renewcommand{\arraystretch}{1.12}
+  \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.0cm}|>{\raggedright\arraybackslash}p{2.5cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{2.5cm}|>{\raggedright\arraybackslash}p{2.9cm}|}
+    \hline
+    \textbf{Marco} & \textbf{Gargalo} & \textbf{Treino / Arquitetura} & \textbf{Inferência} & \textbf{Lição / avanço} \\
+    \hline
+    Inspiração (AGs) & Busca binária sem gradientes \cite{kane1996topological,sigmund2011usefulness}. & Operadores locais populacionais em 2D. & Evolução via FEM sem memória. & Convergência precoce; amnésia física. \\
+    \hline
+    Ciclo I (\texttt{v3.1/3.2}) & Amnésia evolutiva; jogo 3D. & MDP 2 fases; \texttt{SimpleBackbone} $745\,$k. & MCTS + FEM (piso $5\%$). & Colapso ($C\sim 10^{14}$, alcance $<63$, \texttt{IN}, BCE). \\
+    \hline
+    Studio \& \texttt{v3.3} & Cegueira 3D; falhas do Ciclo~I. & \textit{AlphaBuilder Studio} (Rust), 3 vistas; colheita SIMP $4\,000$ eps ($16\times$). & Visualizador RO + servidor isolado. & $100\%$ conect.; IQR $2\times$; paridade $<10^{-4}\%$. \\
+    \hline
+    \texttt{Phys-UViT 3D} & Colapso $Z=1$; \texttt{Swin} $75\%$ \textit{pad}. & $4{,}91\,$M, div.~$4$, \texttt{3D RoPE}, \texttt{AdaLN}, \texttt{FactoredValue}. & MCTS $160$ sims ($6\text{--}7{,}5\,$s/passo). & Bate CNN $14$ ep.\ antes; desvio $-1{,}10$ déc. \\
+    \hline
+    Marco I (\texttt{v4.1--v4.3}) & Desvio pós-pré-treino. & \texttt{MCTS-DAG}, currículo 4 níveis, \texttt{fast\_amg} + adaptadores \texttt{SED}. & Com \textit{swap} e remoção superficial. & $C$ cai $37{,}6\times$; platô maciço ($\mathrm{hol}_{xy}=1{,}5\%$). \\
+    \hline
+    Marco II (\texttt{v4.4--v5.0}) & Bloqueio \texttt{REM}; paradas precoces; SNR $1:10$. & Sem \textit{swap}, interior+BFS, teto parada $0{,}12$; pares contrafactuais \texttt{SED}. & \textbf{Protocolo congelado}: 1 MEF/F2, zero BESO. & Vence SIMP em 0--1; expõe bacia da Fase~1. \\
+    \hline
+    Marco III (\texttt{v5.1--v5.3}) & Romper bacia da Fase~1 sem BESO. & Controle BESO só treino; ignição analítica Euler--Bernoulli (zero MEF/BESO). & Inferência pura intacta. & Treliças vazadas; vence BESO em \texttt{S1/G1/G3}. \\
+    \hline
+    Marco IV (\texttt{v5.4--v5.5}) & Transferência neural e banzo pendurado. & Sem BP de SIMP, $12$ famílias, \textit{handoff} neural; sincr.\ dual-banzo (\texttt{v5.5}). & Inferência pura intacta. & \texttt{Gen 10}: \texttt{S6} $+0{,}829$ (dupla vitória); \texttt{v5.5} em curso. \\
+    \hline
+  \end{tabularx}
+  \legend{Fonte: Elaborado pelo autor (2026).}
+\end{quadro}

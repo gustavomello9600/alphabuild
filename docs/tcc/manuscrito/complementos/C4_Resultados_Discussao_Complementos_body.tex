@@ -30,12 +30,28 @@ No \textit{SIMP} contínuo (\texttt{FEniTop} \cite{bendsoe2003topology, jia2024f
 
 No \textit{BESO 3D} \cite{huang2007convergent, huang2010evolutionary}, mesmo a configuração \textit{iso-V} já atinge $+0{,}6074$ em \texttt{S1--S6} ($241{,}8\,\si{\joule}$, $13{,}45\%$, $\mathrm{hol}_{xy} = 54{,}67\%$, $I_y = 0{,}3967$) e $+0{,}5845$ em \texttt{OOD G1--G4} ($377{,}8\,\si{\joule}$, $13{,}30\%$, $\mathrm{hol}_{xy} = 50{,}52\%$, $I_y = 0{,}3709$). Ao selecionar o pico da recompensa \texttt{v3.3} ao longo da erosão (\textit{BESO 3D Pareto}), o escore sobe para $+0{,}6235$ em \texttt{S1--S6}, $+0{,}6128$ em \texttt{OOD G1--G4} e $+0{,}6182$ no índice combinado, com custo fixo de $97{,}8$ resoluções MEF por obra ($6{,}34\,\text{s}$ por iteração; $1\,680{,}82\,\text{s}$ acumulados nos dez casos). As trajetórias da Figura~\ref{fig:comp_c4_sota01_beso_simp_gen0} revelam duas falhas estruturais desse esquema guloso: em \texttt{G1} (duas abas engastadas com carga inclinada a $30^\circ$), a erosão local rompe bruscamente uma das diagonais assimétricas se $V < 16\%$, travando o pico em $V = 16{,}99\%$ ($R = +0{,}5176$, iteração $63$); em \texttt{G2}, o algoritmo retém $V = 13{,}23\%$ mesmo após atingir $C = 50{,}2\,\si{\joule}$, abaixo do piso de saturação $c_{\text{sat}} = 10^{12/7} \approx 51{,}79\,\si{\joule}$ da recompensa \texttt{v3.3}.
 
-Na prova construtiva \textit{Super-BESO} executada em \texttt{DOLFINx 0.10.0}, $7{,}4$ chamadas MEF extras por cenário produziram $10/10$ vitórias estritas na Trilha~A (a volume idêntico ou menor: $-14{,}36\%$ em \texttt{S1--S6}, $-17{,}79\%$ em \texttt{OOD} e $-15{,}73\%$ globalmente, com picos de $-30{,}4\%$ em \texttt{G3} e $-29{,}5\%$ em \texttt{S4}) e na Trilha~B (otimizando $R_{\text{FEM}}$: $+0{,}6486$ em \texttt{S1--S6}, $+0{,}6524$ em \texttt{OOD}, média global $+0{,}6501$, ganho de $\Delta R = +0{,}0309$ e pico de $+0{,}8868$ em \texttt{G2}).
+Na auditoria de cota superior \textit{Super-BESO} executada em \texttt{DOLFINx 0.10.0} (Figura~\ref{fig:comp_c4_beso_existence}), $7{,}4$ chamadas MEF extras por cenário produziram $10/10$ vitórias estritas na Trilha~A (a volume idêntico ou menor: $-14{,}36\%$ em \texttt{S1--S6}, $-17{,}79\%$ em \texttt{OOD} e $-15{,}73\%$ globalmente, com picos de $-30{,}4\%$ em \texttt{G3} e $-29{,}5\%$ em \texttt{S4}) e na Trilha~B (otimizando $R_{\text{FEM}}$: $+0{,}6486$ em \texttt{S1--S6}, $+0{,}6524$ em \texttt{OOD}, média \textit{Combo} $+0{,}6505$ e pico de $+0{,}8868$ em \texttt{G2}).
+
+\begin{figure}[htb]
+  \centering
+  \caption{Massa sub-solicitada sob o filtro $r_{\min}=2{,}0$ do \textit{BESO 3D} e auditoria de cota superior discreta \textit{Super-BESO} (sem filtro) em \texttt{DOLFINx 0.10.0} nos dez cenários}
+  \label{fig:comp_c4_beso_existence}
+  \includegraphics[width=0.90\textwidth]{figuras/fig_beso_atk_03_beso_vulnerabilities_and_existence_proof.png}
+  \legend{Fonte: Elaborado pelo autor (2026).}
+\end{figure}
 
 \section{Métricas por cabeça e inferência em malha fechada do pré-treino supervisionado}
 \label{sec:comp_c4_warmup}
 
-Em complemento à Seção~\ref{sec:res_warmup}, preservam-se aqui as curvas desagregadas por cabeça de saída durante as 30 épocas de pré-treino (Figura~\ref{fig:comp_c4_stage5_heads}) e a progressão completa de inferência MCTS + \texttt{FEniCSx} na suíte \texttt{S1--S6} (Figura~\ref{fig:comp_c4_stage5_eval_score}).
+Em complemento à Seção~\ref{sec:res_warmup}, preservam-se aqui as curvas globais de perda ao longo das 30 épocas (Figura~\ref{fig:comp_c4_stage5_losses}), as curvas desagregadas por cabeça de saída (Figura~\ref{fig:comp_c4_stage5_heads}) e a progressão completa de inferência MCTS + \texttt{FEniCSx} na suíte \texttt{S1--S6} (Figura~\ref{fig:comp_c4_stage5_eval_score}).
+
+\begin{figure}[htb]
+  \centering
+  \caption{Curvas de perda em 30 épocas no banco \texttt{v3.3}: \texttt{Phys-UViT 3D} vs. \texttt{SimpleBackbone v3.3}}
+  \label{fig:comp_c4_stage5_losses}
+  \includegraphics[width=0.86\textwidth]{figuras/stage5_losses_comparison.png}
+  \legend{Fonte: Elaborado pelo autor (2026).}
+\end{figure}
 
 \begin{figure}[htb]
   \centering
@@ -60,7 +76,43 @@ Na Figura~\ref{fig:comp_c4_stage5_eval_score}, a progressão da \texttt{SimpleBa
 \section{Autópsia do canal de remoção, transição \texttt{v4.4} e discussões caso a caso da família \texttt{v5.x}}
 \label{sec:comp_c4_selfplay}
 
-Em complemento à Seção~\ref{sec:res_selfplay}, reúnem-se aqui os registros operacionais completos, as três figuras suplementares da campanha \texttt{v4.2--v4.4} e as análises caso a caso estendidas de \texttt{v5.0} a \texttt{v5.4 Gen 9}.
+Em complemento à Seção~\ref{sec:res_selfplay}, reúnem-se aqui a tabela integral com os 20 marcos e gerações do autojogo (Tabela~\ref{tab:comp_c4_trajetoria_completa}), os registros operacionais completos, as três figuras suplementares da campanha \texttt{v4.2--v4.4} e as análises caso a caso estendidas de \texttt{v5.0} a \texttt{v5.4 Gen 9}.
+
+\begin{table}[htb]
+  \centering
+  \caption{Trajetória empírica integral do autojogo (\texttt{Gen~0} a \texttt{v5.4 Gen 10}, 20 linhas) frente aos referenciais clássicos e à auditoria \textit{Super-BESO}, com conformidade adimensional $\bar{C}_{\text{Can}}$}
+  \label{tab:comp_c4_trajetoria_completa}
+  \fontsize{7}{8.4}\selectfont
+  \setlength{\tabcolsep}{2.4pt}
+  \begin{tabularx}{\textwidth}{@{}lcccccc>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    Marco / Geração & \texttt{S1--S6} ($R$) & \texttt{G1--G4} ($R$) & Combo & $\bar{C}_{\text{Can}}$ & $\bar{V}_{\text{Can}}$ (\%) & $\mathrm{hol}_{xy}$ (\%) & Observação central \\
+    \midrule
+    Pré-treino (\texttt{Gen~0}) & $+0{,}0762$ & --- & --- & $23\,645{,}8$ & $7{,}67$ & --- & \textit{Covariate shift}; $0\%$ \textit{overshoot} \\
+    \texttt{v4.1 Gen 5} ($25{,}37\,\text{GPU-h}$) & $+0{,}0107$ & $+0{,}0914$ & $+0{,}0511$ & $59\,033{,}1$ & $3{,}84$ & $1{,}5$ & $\log C$ MAE $8\times$ menor; barras finas \\
+    \texttt{v4.2 Gen 5} & $+0{,}3779$ & $+0{,}3687$ & $+0{,}3733$ & $3\,389{,}9$ & $10{,}65$ & $4{,}5$ & \texttt{G1} ($+0{,}531$) vence BESO \\
+    \texttt{v4.2 Gen 7} & $+0{,}4381$ & $-0{,}1010$ & $+0{,}1686$ & $1\,568{,}6$ & $10{,}60$ & $7{,}7$ & $C$ cai $37{,}6\times$; \texttt{G2} colapsa \\
+    \texttt{v4.3 SED Gen 8} ($39{,}91\,\text{h}$) & $+0{,}4568$ & $+0{,}3729$ & $+0{,}4149$ & $964{,}1$ & $11{,}67$ & $1{,}5$ & $\log C$ MAE $=0{,}091$; platô maciço \\
+    \texttt{v4.4} sem retreino & $+0{,}4961$ & $+0{,}3647$ & $+0{,}4304$ & $510{,}0$ & $13{,}63$ & $5{,}8$ & Remoção interna livre; sem \textit{swap} \\
+    \texttt{v4.4 Gen 2} (promovida) & $+0{,}5277$ & $+0{,}3808$ & $+0{,}4543$ & $351{,}8$ & $14{,}42$ & $11{,}3$ & Supera \textit{SIMP} contínuo (0--1) \\
+    \texttt{v4.4 Gen 5} ($44{,}14\,\text{h}$) & $+0{,}5001$ & $+0{,}4293$ & $+0{,}4647$ & $370{,}6$ & $14{,}96$ & $6{,}5$ & Paradas precoces em 6/6 \\
+    \texttt{v4.5} \textit{zero-shot} & $+0{,}5089$ & $+0{,}4397$ & $+0{,}4743$ & $317{,}7$ & $15{,}82$ & $4{,}5$ & Rigidez $\approx$ BESO; \texttt{S6} $=74{,}1$ \\
+    \texttt{v4.5 Gen 6} (promovida) & $+0{,}4950$ & $+0{,}4496$ & $+0{,}4723$ & $370{,}9$ & $15{,}57$ & $4{,}2$ & Paradas precoces reduzidas \\
+    \texttt{v4.5 Gen 7} ($60{,}46\,\text{h}$) & $+0{,}4904$ & $+0{,}4396$ & $+0{,}4650$ & $362{,}3$ & $15{,}81$ & $3{,}2$ & \texttt{G1} $+0{,}561$; barreira SNR 1:10 \\
+    \texttt{v5.0} (pares contraf.) & $+0{,}5093$ & $+0{,}4442$ & $+0{,}4768$ & $306{,}1$ & $16{,}27$ & $2{,}6$ & \texttt{Value MAE} $=0{,}0303$; alma maciça \\
+    \texttt{v5.1-BP}$^\dagger$ (controle BESO) & $+0{,}5826$ & $+0{,}5256$ & $+0{,}5541$ & $278{,}4$ & $12{,}99$ & $35{,}0$ & Controle diagnóstico (não BESO-free) \\
+    \texttt{v5.2} (BP neural) & $+0{,}5154$ & $+0{,}4578$ & $+0{,}4866$ & $354{,}7$ & $14{,}98$ & $1{,}8$ & Sem BESO; BP presa na bacia \\
+    \textbf{\texttt{v5.3} (Euler--Bernoulli)} & $\mathbf{+0{,}5271}$ & $\mathbf{+0{,}5338}$ & $\mathbf{+0{,}5305}$ & $\mathbf{427{,}9}$ & $\mathbf{12{,}71}$ & $\mathbf{16{,}3}$ & \textbf{Recorde \texttt{G1--G4}/Combo; sem BESO} \\
+    \textbf{\texttt{v5.4 Gen 9}} & $\mathbf{+0{,}5288}$ & $\mathbf{+0{,}4672}$ & $\mathbf{+0{,}4980}$ & $\mathbf{424{,}4}$ & $\mathbf{13{,}23}$ & $\mathbf{18{,}9}$ & \textbf{\texttt{S1} $+0{,}595$; \texttt{S4} 44\% oco; BP 3/10} \\
+    \textbf{\texttt{v5.4 Gen 10}} ($21{,}7\,\text{h}$) & $\mathbf{+0{,}4906}$ & $\mathbf{+0{,}4813}$ & $\mathbf{+0{,}4859}$ & $\mathbf{443{,}3}$ & $\mathbf{14{,}36}$ & $\mathbf{9{,}2}$ & \textbf{\texttt{S6} $+0{,}829$ ($C{=}109{,}5$); banzo pend.} \\
+    \midrule
+    \textit{SIMP} contínuo (\texttt{S1--S6}) & $+0{,}5092$ & --- & --- & $459{,}7$ & $13{,}51$ & --- & Colapsa ($-0{,}8253$) ao binarizar \\
+    \textit{BESO 3D Pareto} & $+0{,}6235$ & $+0{,}6128$ & $+0{,}6182$ & $299{,}0$ & $11{,}03$ & $60{,}8$ & Referencial discreto ($97{,}8$ MEFs) \\
+    \textit{Super-BESO DOLFINx} & $+0{,}6486$ & $+0{,}6524$ & $+0{,}6505$ & $245{,}1$ & $11{,}01$ & $60{,}1$ & Cota superior sem filtro ($10/10$) \\
+    \bottomrule
+  \end{tabularx}
+  \legend{Fonte: Elaborado pelo autor (2026).}
+\end{table}
 
 \subsection{Campanhas \texttt{v4.1} a \texttt{v4.3} e autópsia do funil de remoção}
 
@@ -129,4 +181,36 @@ Os quatro ensaios controlados \texttt{v5.0--v5.3} somaram $19{,}9\,\text{h}$ de 
 
 \subsection{Detalhamento da contabilidade computacional}
 
-Para plena rastreabilidade econômica conforme \citeonline{woldseth2022use}, discriminam-se os consumos acumulados até a \texttt{v5.3}: (i) colheita supervisionada de $4\,000$ episódios em CPU: $\sim 53\,\text{h}$ (vazão de $75\,\text{episódios/h}$); (ii) pré-treino supervisionado em $2 \times \text{T4}$: $21{,}04\,\text{GPU-h}$ (\texttt{SimpleBackbone v3.3}) e $31{,}50\,\text{GPU-h}$ (\texttt{Phys-UViT 3D}); (iii) arco exploratório \texttt{v4.1--v4.5}: $25{,}37\,\text{GPU-h}$ (\texttt{v4.1}) $+$ $27{,}15\,\text{GPU-h}$ (\texttt{v4.2}) $+$ $39{,}91\,\text{GPU-h}$ (\texttt{v4.3}) $+$ $60{,}46\,\text{GPU-h}$ no ramo \texttt{v4.4--v4.5} (\texttt{Gen 1--7}), perfazendo $152{,}89\,\text{GPU-h}$; e (iv) ensaios controlados \texttt{v5.0--v5.3}: $349{,}2 + 247{,}4 + 305{,}1 + 292{,}2 = 1\,193{,}9\,\text{min}$ em $2 \times \text{T4}$ ($\approx 39{,}8\,\text{GPU-h}$), aos quais se somam as horas da campanha final \texttt{v5.4} a consolidar pós-\texttt{Gen 10}. Em inferência, um episódio \texttt{v5.3} percorre $41\text{--}96$ passos de Fase~2 ($41\text{--}96$ chamadas MEF, $378\text{--}756\,\text{s}$ em GPU incluindo 160 simulações MCTS por passo), contra $97{,}8$ chamadas MEF e $168\,\text{s}$ médios do \textit{BESO 3D}.
+Para plena rastreabilidade econômica conforme \citeonline{woldseth2022use}, discriminam-se os consumos acumulados até a \texttt{v5.3}: (i) colheita supervisionada de $4\,000$ episódios em CPU: $\sim 53\,\text{h}$ (vazão de $75\,\text{episódios/h}$); (ii) pré-treino supervisionado em $2 \times \text{T4}$: $21{,}04\,\text{GPU-h}$ (\texttt{SimpleBackbone v3.3}) e $31{,}50\,\text{GPU-h}$ (\texttt{Phys-UViT 3D}); (iii) arco exploratório \texttt{v4.1--v4.5}: $25{,}37\,\text{GPU-h}$ (\texttt{v4.1}) $+$ $27{,}15\,\text{GPU-h}$ (\texttt{v4.2}) $+$ $39{,}91\,\text{GPU-h}$ (\texttt{v4.3}) $+$ $60{,}46\,\text{GPU-h}$ no ramo \texttt{v4.4--v4.5} (\texttt{Gen 1--7}), perfazendo $152{,}89\,\text{GPU-h}$; e (iv) ensaios controlados \texttt{v5.0--v5.3}: $349{,}2 + 247{,}4 + 305{,}1 + 292{,}2 = 1\,193{,}9\,\text{min}$ em $2 \times \text{T4}$ ($\approx 39{,}8\,\text{GPU-h}$), aos quais se somam as $21{,}7\,\text{GPU-h}$ da campanha \texttt{v5.4} (\texttt{Gen 9--10}). Em inferência, um episódio \texttt{v5.3} percorre $41\text{--}96$ passos de Fase~2 ($41\text{--}96$ chamadas MEF, $378\text{--}756\,\text{s}$ em GPU incluindo 160 simulações MCTS por passo), contra $97{,}8$ chamadas MEF e $168\,\text{s}$ médios do \textit{BESO 3D}.
+
+\section{Confronto técnico-metodológico estendido frente à literatura}
+\label{sec:comp_c4_confronto_lit}
+
+Em complemento à Seção~\ref{sec:res_discussao_literatura}, o Quadro~\ref{qua:comp_c4_confronto_literatura} consolida a posição relativa do algoritmo \textit{AlphaBuild} frente às principais famílias de otimização topológica da literatura.
+
+\begin{quadro}[htb]
+  \centering
+  \caption{Confronto técnico-metodológico entre o algoritmo \textit{AlphaBuild} e as principais famílias da literatura em otimização topológica estrutural}
+  \label{qua:comp_c4_confronto_literatura}
+  \scriptsize
+  \begin{tabularx}{\textwidth}{|p{2.6cm}|p{2.25cm}|p{2.55cm}|p{2.95cm}|X|}
+    \hline
+    \textbf{Trabalho / Método} & \textbf{Domínio e discretização} & \textbf{Paradigma / busca} & \textbf{Dependência de gradientes ou dados} & \textbf{Posição relativa do \textit{AlphaBuild}} \\
+    \hline
+    \textit{SIMP} / \texttt{FEniTop} \cite{bendsoe2003topology, ferrari2020new, jia2024fenitop} & Contínuo 2D/3D ($\rho \in [0,1]$) & Gradiente adjunto + filtro de densidade & Zero dados; exige função diferenciável & \textit{AlphaBuild} é nativamente 0--1 (sem colapso de binarização) e não requer diferenciabilidade do objetivo; \textit{SIMP} vence em velocidade linear isolada. \\
+    \hline
+    \textit{BESO 3D} \cite{huang2007convergent, huang2010evolutionary} & Discreto 3D binário (0--1) & Erosão gulosa a partir de $V=100\%$ & Zero dados; usa $\mathrm{SED}$ filtrada ($r_{\min}$) & \textit{BESO} é forte ($+0{,}6182$ Combo), porém amnésico ($97{,}8$ MEF/peça) e preso ao filtro; \textit{AlphaBuild} já o supera em 4/10 cenários (\texttt{S1}, \texttt{S6}, \texttt{G1}, \texttt{G3}). \\
+    \hline
+    \textit{NITO-3D} \cite{nobari2024towards} e \textit{OAT} \cite{nobari2025optimize} & 3D implícito / 2D fundação & Inferência \textit{one-shot} sem busca & $122\,$mil (3D) a $2{,}2\,$M (2D) amostras & \textit{One-shot} domina em latência ($<1\,\text{s}$) na distribuição; \textit{AlphaBuild} usa $4\,$mil casos + busca verificada garantindo caminho conectado em 10/10. \\
+    \hline
+    \textit{SOgym} \cite{rochefortbeaudoin2025structural} & Contínuo 2D (MMC) & RL baseado em modelo (\textit{DreamerV3}) & Sem adjunto; escala $\log C$ & Corrobora recompensa logarítmica; \textit{AlphaBuild} estende para voxels 3D livres de primitivas geométricas com árvore PUCT explícita. \\
+    \hline
+    \textit{AlphaTruss} \cite{luo2022alphatruss} e \citeonline{garayalde2025mastering} & Treliças discretas 2D/3D & MCTS (UCT / \textit{MixMax}) & Sem rede guia neural; \textit{ground structure} & Confirmam \textit{MixMax} e peso dos passos iniciais; \textit{AlphaBuild} elimina a malha fixa de barras e guia a árvore com \texttt{Phys-UViT 3D}. \\
+    \hline
+    \citeonline{karvanpour2025topology} & Contínuo elástico 2D (CST) & MCTS puro (UCT sob gramática) & Sem rede neural guia & Mostra convergência recente ao contínuo em 2D; \textit{AlphaBuild} opera em 3D ($16\,384$ voxels) com política/valor neurais e transposições DAG. \\
+    \hline
+    \textit{AlphaBuild} (este trabalho) & Contínuo 3D voxelizado ($64\times 32\times 8$, multi-res.) & \texttt{Phys-UViT 3D} + MCTS-DAG (PUCT) & $4\,$mil eps. SIMP + autojogo sem BESO & Integra contínuo 3D binário, Transformer físico global, \texttt{ADD+REM} interno a partir dos apoios e verificação MEF em malha fechada. \\
+    \hline
+  \end{tabularx}
+  \legend{Fonte: Elaborado pelo autor (2026), com base na literatura revisada no Capítulo~\ref{cap:revisao}.}
+\end{quadro}

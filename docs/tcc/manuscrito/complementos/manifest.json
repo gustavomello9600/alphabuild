@@ -13,7 +13,7 @@
     ],
     "description": "Preserva integralmente o aprofundamento histórico da família Alpha com quadro comparativo, o detalhamento experimental das 11 populações do projeto PIBIC OTAG (DEC/UFS) e a fundamentação teórica estendida das Hipóteses 1 e 2 e da relevância para a Engenharia Civil.",
     "word_count": 2155,
-    "pdf_pages": 9,
+    "pdf_pages": 8,
     "gdrive_folder_url": "https://drive.google.com/drive/folders/1mZtpw0sjzm6m9inV114TYqdd742qdGiA",
     "gdrive_url": "https://drive.google.com/file/d/1UpKN9poPS1HEMFRPo1TjdNC4ZOOHZJPj/view"
   },
@@ -48,9 +48,9 @@
       "3.1.4 Ciclo II (2026): reforma da recompensa v3.3, coleta distribuída e transição para o Phys-UViT 3D",
       "3.1.5 A escalada do self-play e o rompimento da barreira de inércia (v4.1 a v5.4)"
     ],
-    "description": "Preserva integralmente o detalhamento técnico do OTAG na transição ao MDP 3D, a auditoria quantitativa da Etapa 1 (Ciclo I), a especificação dos seis módulos Rust e protocolos binários/rotas do AlphaBuilder Studio v4.0, a auditoria do piloto v3.3, a figura e anatomia da SimpleBackbone v3.3 (limites L1–L5), os benchmarks detalhados contra Swin-UNETR e Phys-UViT 3D, e o relato geração a geração da campanha de self-play v4.1–v5.4.",
-    "word_count": 3649,
-    "pdf_pages": 12,
+    "description": "Preserva integralmente o detalhamento técnico da inspiração evolutiva na transição ao MDP 3D, a auditoria quantitativa do Ciclo I, a especificação dos seis módulos Rust e protocolos binários/rotas do AlphaBuilder Studio v4.0, a auditoria do piloto v3.3, a figura e anatomia da SimpleBackbone v3.3 (limites L1–L5), o gráfico de viabilidade computacional da Swin-UNETR, o quadro evolutivo completo de exploração e o relato geração a geração da campanha de autojogo v4.1–v5.4.",
+    "word_count": 4021,
+    "pdf_pages": 13,
     "gdrive_folder_url": "https://drive.google.com/drive/folders/1mZtpw0sjzm6m9inV114TYqdd742qdGiA",
     "gdrive_url": "https://drive.google.com/file/d/1-PRqf3LTm055LE-mCsY-4-4i9xZ8xurf/view"
   },
@@ -68,9 +68,9 @@
       "3.2.5 Busca em árvore MCTS-DAG e protocolo de self-play 100% livre de BESO 3D",
       "3.2.6 Protocolo experimental, baselines e métricas de avaliação"
     ],
-    "description": "Preserva integralmente as derivações didáticas estendidas das Hipóteses 1 e 2 (operador de Green, 3D RoPE e espectro da Hessiana), o detalhamento técnico dos solucionadores DOLFINx e fast_amg com tabela de paridade, os 12 invariantes físicos e o inventário paramétrico/perdas da PhysUViT3D, os limiares dos quatro controles de Fase 2, o detalhamento geométrico do esqueleto de Euler-Bernoulli e do BESO 3D, além das quatro figuras ilustrativas transferidas do corpo principal.",
-    "word_count": 3136,
-    "pdf_pages": 12,
+    "description": "Preserva integralmente as derivações didáticas estendidas das Hipóteses 1 e 2 (operador de Green, 3D RoPE e espectro da Hessiana), o detalhamento técnico dos solucionadores DOLFINx e fast_amg com tabela de paridade, o diagrama vetorial completo do laço de inferência e treinamento do algoritmo AlphaBuild, os 12 invariantes físicos e o inventário paramétrico/perdas da Phys-UViT 3D, os limiares dos quatro controles de Fase 2, o detalhamento geométrico do esqueleto de Euler-Bernoulli e do BESO 3D, além das figuras ilustrativas transferidas do corpo principal.",
+    "word_count": 3619,
+    "pdf_pages": 13,
     "gdrive_folder_url": "https://drive.google.com/drive/folders/1mZtpw0sjzm6m9inV114TYqdd742qdGiA",
     "gdrive_url": "https://drive.google.com/file/d/1uLvUTIoYz6chW5rcXsX3KvPKdOkMhRUN/view"
   },
@@ -86,9 +86,9 @@
       "4.3 Evolução do self-play e análise mecânico-estrutural (v4.1 a v5.4 Gen 9)",
       "4.5 Discussão crítica frente à literatura"
     ],
-    "description": "Preserva integralmente as seis figuras suplementares retiradas na curadoria editorial do Capítulo 4 (curvas evolutivas BESO/SIMP/Gen 0, métricas por cabeça do Stage 5, inferência Stage 5C em S1--S6, autópsia do funil REM v4.2/v4.3, geometrias v4.4 Gen 2 em 3 vistas e diagnóstico MCTS_STOP v4.4 Gen 1--5), além das análises estendidas do piloto v3.3, das campanhas v4.1--v4.5, do relato caso a caso de v5.0--v5.4 Gen 9 e da contabilidade computacional discriminada.",
-    "word_count": 2853,
-    "pdf_pages": 10,
+    "description": "Preserva integralmente as figuras suplementares da curadoria editorial do Capítulo 4 (curvas evolutivas BESO/SIMP/Gen 0, auditoria Super-BESO sem filtro, curvas de perda de 30 épocas do pré-treino, métricas por cabeça da Phys-UViT 3D, inferência Gen 0 em S1--S6, autópsia do funil REM v4.2/v4.3, geometrias v4.4 Gen 2 em 3 vistas e diagnóstico de paradas precoces v4.4 Gen 1--5), a tabela integral de 20 linhas do autojogo, o quadro de confronto técnico-metodológico frente à literatura, as análises estendidas do piloto v3.3 e de v4.1--v5.4, e a contabilidade computacional discriminada.",
+    "word_count": 3825,
+    "pdf_pages": 13,
     "gdrive_folder_url": "https://drive.google.com/drive/folders/1mZtpw0sjzm6m9inV114TYqdd742qdGiA",
     "gdrive_url": "https://drive.google.com/file/d/1sNp2rvj0Ie9040WJ-kpsfXz3PB4AUv8U/view"
   },
@@ -103,8 +103,8 @@
       "5.3.1 Formalização e teste decisivo da Hipótese 2",
       "5.3.2 Criação do AlphaBuild Zero"
     ],
-    "description": "Preserva integralmente a rota arquitetural em quatro camadas para escalar o AlphaBuilder a malhas CAD ultradetalhadas, a agenda teórico-espectral de teste da Hipótese 2 e a especificação curricular detalhada do AlphaBuild Zero.",
-    "word_count": 2075,
+    "description": "Preserva integralmente a síntese ampliada das quatro evidências mecanísticas da Seção 5.1, a rota arquitetural em quatro camadas para escalar o AlphaBuild a malhas CAD ultradetalhadas, a agenda teórico-espectral de teste das Hipóteses 1 e 2 e a especificação curricular detalhada do AlphaBuild Zero.",
+    "word_count": 2376,
     "pdf_pages": 8,
     "gdrive_folder_url": "https://drive.google.com/drive/folders/1mZtpw0sjzm6m9inV114TYqdd742qdGiA",
     "gdrive_url": "https://drive.google.com/file/d/1UYTYg2MvHzdVi50uMVvmOP47eld9WLUt/view"
