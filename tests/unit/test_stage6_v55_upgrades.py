@@ -186,22 +186,15 @@ def test_selfplay_dataset_v55_hollow_filters(tmp_path: Path):
     """bp_min_hollow and policy_min_hollow filter collapsed-solid games while preserving Value/probes."""
     torch = pytest.importorskip("torch")
     _ = torch
-    from alphabuilder.src.logic.selfplay.storage import (
-        GameInfo,
-        initialize_selfplay_db,
-        record_fem_probe,
-        record_game,
-        record_step,
-        update_game_outcome,
-    )
+    from alphabuilder.src.logic.storage import serialize_array
     from alphabuilder.src.neural.selfplay_dataset import SelfPlayDataset
 
     db = tmp_path / "v55_filter_test.db"
-    initialize_selfplay_db(db)
     res = (32, 16, 4)
-    bc_c, f_c, lcfg_c = _make_cantilever_setup(res=res)
+    bc_c, f_c, _ = _make_cantilever_setup(res=res)
     bc_arr = np.stack(bc_c, axis=0)
     f_arr = np.stack(f_c, axis=0)
+    dm_arr = np.ones(res, dtype=np.float32)
 
     # Hollow truss (top y=13..14 + bottom y=1..2 + tip tie -> high hollowness > 0.50)
     d_hollow = np.zeros(res, dtype=np.float32)
@@ -221,60 +214,75 @@ def test_selfplay_dataset_v55_hollow_filters(tmp_path: Path):
     visits_add[5, 5, 1] = 10.0
     visits_rem = np.zeros(res, dtype=np.float32)
 
+    conn = sqlite3.connect(str(db))
+    cur = conn.cursor()
+    cur.execute(
+        """
+        CREATE TABLE games (
+            game_id TEXT PRIMARY KEY,
+            bc_masks_blob BLOB,
+            forces_blob BLOB,
+            resolution TEXT,
+            final_score REAL,
+            domain_mask_blob BLOB,
+            bc_type TEXT
+        )
+        """
+    )
+    cur.execute(
+        """
+        CREATE TABLE game_steps (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            game_id TEXT,
+            step INTEGER,
+            phase TEXT,
+            density_blob BLOB,
+            mcts_visit_add_blob BLOB,
+            mcts_visit_remove_blob BLOB,
+            is_connected INTEGER,
+            compliance_fem REAL,
+            value_target REAL,
+            fem_reward REAL,
+            final_reward REAL,
+            sed_map_blob BLOB
+        )
+        """
+    )
+    cur.execute(
+        """
+        CREATE TABLE fem_probes (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            game_id TEXT,
+            step INTEGER,
+            density_blob BLOB,
+            is_connected INTEGER,
+            compliance_fem REAL,
+            fem_reward REAL,
+            sed_map_blob BLOB
+        )
+        """
+    )
+    va_blob = serialize_array(visits_add)
+    vr_blob = serialize_array(visits_rem)
     for gid, d_fin in [("g_hollow", d_hollow), ("g_solid", d_solid)]:
-        record_game(
-            db,
-            GameInfo(
-                game_id=gid,
-                neural_engine="phys_uvit",
-                checkpoint_version="v55-test",
-                bc_masks=bc_arr,
-                forces=f_arr,
-                load_config=lcfg_c,
-                bc_type="FULL_CLAMP",
-                resolution=res,
-            ),
+        cur.execute(
+            "INSERT INTO games VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (gid, serialize_array(bc_arr), serialize_array(f_arr), json.dumps(list(res)), 0.60, serialize_array(dm_arr), "FULL_CLAMP"),
         )
-        # Step 0 GROWTH + Step 1 REFINEMENT
-        record_step(
-            db,
-            game_id=gid,
-            step=0,
-            phase="GROWTH",
-            density=d_fin * 0.0,
-            mcts_visit_add=visits_add,
-            mcts_visit_remove=visits_rem,
-            is_connected=False,
-            value_target=0.55,
-            final_reward=0.55,
+        cur.execute(
+            "INSERT INTO game_steps (game_id, step, phase, density_blob, mcts_visit_add_blob, mcts_visit_remove_blob, is_connected, compliance_fem, value_target, fem_reward, final_reward, sed_map_blob) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (gid, 0, "GROWTH", serialize_array(np.zeros(res, dtype=np.float32)), va_blob, vr_blob, 0, None, 0.55, None, 0.55, None),
         )
-        record_step(
-            db,
-            game_id=gid,
-            step=1,
-            phase="REFINEMENT",
-            density=d_fin,
-            mcts_visit_add=visits_add,
-            mcts_visit_remove=visits_rem,
-            is_connected=True,
-            compliance_fem=200.0,
-            fem_reward=0.60,
-            value_target=0.60,
-            final_reward=0.60,
+        cur.execute(
+            "INSERT INTO game_steps (game_id, step, phase, density_blob, mcts_visit_add_blob, mcts_visit_remove_blob, is_connected, compliance_fem, value_target, fem_reward, final_reward, sed_map_blob) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (gid, 1, "REFINEMENT", serialize_array(d_fin), va_blob, vr_blob, 1, 200.0, 0.60, 0.60, 0.60, None),
         )
-        record_fem_probe(
-            db,
-            game_id=gid,
-            step=1,
-            probe_type="v55_close_truss_add",
-            density=d_fin,
-            is_connected=True,
-            compliance_fem=190.0,
-            max_displacement=50.0,
-            volume_fraction=float(d_fin.mean()),
-            fem_reward=0.62,
+        cur.execute(
+            "INSERT INTO fem_probes (game_id, step, density_blob, is_connected, compliance_fem, fem_reward, sed_map_blob) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (gid, 1, serialize_array(d_fin), 1, 190.0, 0.62, None),
         )
-        update_game_outcome(db, gid, final_score=0.60, final_compliance=200.0, final_volume=float(d_fin.mean()), total_steps=2)
+    conn.commit()
+    conn.close()
 
     ds = SelfPlayDataset(
         [db],
@@ -296,7 +304,6 @@ def test_selfplay_dataset_v55_hollow_filters(tmp_path: Path):
     assert ds.p2_policy_masked_games_count == 1
     g_h_idx = ds._game_idx_to_id.index("g_hollow")
     g_s_idx = ds._game_idx_to_id.index("g_solid")
-    # Check REFINEMENT non-probe samples
     ref_h = np.where((ds._game_indices == g_h_idx) & (ds._phases == 1) & (ds._is_probe == 0))[0]
     ref_s = np.where((ds._game_indices == g_s_idx) & (ds._phases == 1) & (ds._is_probe == 0))[0]
     gro_s = np.where((ds._game_indices == g_s_idx) & (ds._phases == 0) & (ds._is_probe == 0))[0]

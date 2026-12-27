@@ -116,8 +116,8 @@ def _run_worker_shard(args: argparse.Namespace) -> None:
             v50_train_tournament=bool((args.v50_train_tournament or args.v50_train_only) and not args.legacy_mcts),
             v51_bp_p1_guide=bool(args.v51_bp_p1_guide and not args.legacy_mcts),
             v51_bp_source=str(args.v51_bp_source),
-            v55_sync_p1_chords=bool(args.v55_sync_p1_chords and not args.legacy_mcts),
-            v55_close_truss_tournament=bool(args.v55_close_truss_tournament and not args.legacy_mcts),
+            v55_sync_p1_chords=bool(getattr(args, "v55_sync_p1_chords", False) and not args.legacy_mcts),
+            v55_close_truss_tournament=bool(getattr(args, "v55_close_truss_tournament", False) and not args.legacy_mcts),
             use_best_of_episode_targets=not args.legacy_mcts,
             tier_weights=tier_weights,  # type: ignore[arg-type]
             seed=ep_seed,
