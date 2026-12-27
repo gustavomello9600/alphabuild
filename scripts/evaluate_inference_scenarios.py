@@ -68,7 +68,10 @@ from alphabuilder.src.logic.selfplay.p2_control import (
     is_trust_region_accepted,
     should_allow_p2_stop,
 )
-from alphabuilder.src.logic.selfplay.scenarios_stage6 import build_ood_benchmark_scenarios
+from alphabuilder.src.logic.selfplay.scenarios_stage6 import (
+    build_blind_test_scenarios,
+    build_ood_benchmark_scenarios,
+)
 from alphabuilder.src.logic.selfplay.reward import (
     DISPLACEMENT_LIMIT_RAW,
     analyze_structure_islands,
@@ -1846,7 +1849,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--skip-simp", dest="run_simp", action="store_false", help="Reuse SIMP baselines from DB if present")
     parser.set_defaults(run_simp=False)
     parser.add_argument("--scenarios", type=str, default="", help="Optional comma-separated subset of scenario IDs")
-    parser.add_argument("--suite", type=str, default="canonical", choices=["canonical", "ood", "both"])
+    parser.add_argument("--suite", type=str, default="canonical", choices=["canonical", "ood", "both", "blind"])
     parser.add_argument("--fem-backend", type=str, default=None, choices=["auto", "dolfinx", "fast_amg"])
     parser.add_argument("--p2-stepped-batch", action="store_true", default=False, help="Use 16->8 stepped Phase-2 batch size")
     parser.add_argument("--v41-mcts", action="store_true", default=False, help="Enable Stage 6 v4.1 MCTS-DAG/macro/lifecycle upgrades")
@@ -1868,6 +1871,8 @@ def main() -> None:
         pool = list(SCENARIOS)
     elif args.suite == "ood":
         pool = build_ood_benchmark_scenarios()
+    elif args.suite == "blind":
+        pool = build_blind_test_scenarios()
     else:
         pool = list(SCENARIOS) + build_ood_benchmark_scenarios()
 

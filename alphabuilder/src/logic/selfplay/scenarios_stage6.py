@@ -36,6 +36,11 @@ HELD_OUT_CANONICAL_SCENARIOS: Tuple[Tuple[int, int, str], ...] = (
     (36, 16, "FULL_CLAMP"),  # S6
 )
 
+# Frozen blind test suite T1-T6 cantilever anchor(s) (must never appear in training)
+HELD_OUT_BLIND_CANTILEVERS: Tuple[Tuple[int, int, str], ...] = (
+    (54, 26, "FULL_CLAMP"),  # T1_cantilever_asymmetric_top
+)
+
 # Normalized progressive tier weights across generations (T0, T1, T2, T3)
 CURRICULUM_SCHEDULE: Dict[int, Tuple[float, float, float, float]] = {
     1: (0.60, 0.40, 0.00, 0.00),
@@ -114,6 +119,21 @@ def is_near_canonical_scenario(
     return False
 
 
+def is_near_blind_scenario(
+    load_config: Dict[str, Any],
+    bc_type: str,
+    tol_xy: int = 2,
+) -> bool:
+    """Return True if a candidate cantilever `(x, y, bc_type)` is near frozen blind test T1."""
+    lx = int(load_config["x"])
+    ly = int(load_config["y"])
+    bc = str(bc_type).upper()
+    for sx, sy, s_bc in HELD_OUT_BLIND_CANTILEVERS:
+        if bc == s_bc and abs(lx - sx) <= tol_xy and abs(ly - sy) <= tol_xy:
+            return True
+    return False
+
+
 def _paint_load_patch(
     forces: np.ndarray,
     resolution: Tuple[int, int, int],
@@ -161,7 +181,10 @@ def _sample_tier0_scenario(
         zs, ze = _sample_z_band(nz, rng, eccentric_prob=0.50 if bc_type_override == "RAIL_XY" else 0.45)
         bc_type = str(bc_type_override).upper() if bc_type_override else ("RAIL_XY" if rng.random() < 0.45 else "FULL_CLAMP")
         cfg = {"x": lx, "y": ly, "z_start": zs, "z_end": ze, "bc_type": bc_type}
-        if resolution != (64, 32, 8) or not is_near_canonical_scenario(cfg, bc_type, tol_xy=1):
+        if resolution != (64, 32, 8) or (
+            not is_near_canonical_scenario(cfg, bc_type, tol_xy=1)
+            and not is_near_blind_scenario(cfg, bc_type, tol_xy=2)
+        ):
             mx, my, mz = generate_bc_masks(resolution, bc_type)
             bc_masks = np.stack([mx, my, mz], axis=0).astype(np.float32)
             forces = np.zeros((3, *resolution), dtype=np.float32)
@@ -547,6 +570,156 @@ def build_ood_benchmark_scenarios() -> List[Dict[str, Any]]:
             "load_config": cfg4,
             "bc_masks": bc4,
             "forces": f4,
+            "domain_mask": None,
+        }
+    )
+
+    return specs
+
+
+def build_blind_test_scenarios() -> List[Dict[str, Any]]:
+    """
+    Construct the frozen 6-scenario blind test suite `T1-T6` (Decision D9).
+
+    FROZEN BEFORE Stage 6 v5.6 (Gen 13-14): never sampled during training and never used
+    for hyperparameter tuning. Reserved for a single final blind evaluation of the champion
+    checkpoint against BESO 3D Pareto & BESO Iso-V.
+
+    All resolutions are divisible by 4 (Phys-UViT 3D scale-invariant grid, zero padding):
+    - T1: Upper-asymmetric 3D eccentric cantilever outside S1-S6 bands (64x32x8)
+    - T2: Genuine 3D multi-load cantilever with two opposite-Z out-of-plane forces (64x32x8)
+    - T3: Double keep-out window cantilever forcing multi-bay routing (64x32x8)
+    - T4: Unseen 3D resolution (56x28x8, RAIL_XY eccentric load)
+    - T5: Asymmetric MBB bridge (pin + roller, shifted load x=20 outside training band)
+    - T6: Corner L-support with 3D out-of-plane angled load (Fx+Fy+Fz, 64x32x8)
+    """
+    specs: List[Dict[str, Any]] = []
+
+    # T1: Upper-asymmetric 3D eccentric cantilever outside all S1-S6 neighborhoods
+    res1 = (64, 32, 8)
+    mx1, my1, mz1 = generate_bc_masks(res1, "FULL_CLAMP")
+    bc1 = np.stack([mx1, my1, mz1], axis=0).astype(np.float32)
+    f1 = np.zeros((3, *res1), dtype=np.float32)
+    cfg1 = {"x": 54, "y": 26, "z_start": 5, "z_end": 7, "bc_type": "FULL_CLAMP"}
+    _paint_load_patch(f1, res1, cfg1, (0.0, -1.0, 0.0))
+    specs.append(
+        {
+            "id": "T1_cantilever_asymmetric_top",
+            "title": "Blind T1: Cantilever assimetrica superior 3D (x=54, y=26, z=[5,7])",
+            "resolution": res1,
+            "bc_type": "FULL_CLAMP",
+            "load_config": cfg1,
+            "bc_masks": bc1,
+            "forces": f1,
+            "domain_mask": None,
+        }
+    )
+
+    # T2: Genuine 3D multi-load (two simultaneous out-of-plane force patches)
+    res2 = (64, 32, 8)
+    mx2, my2, mz2 = generate_bc_masks(res2, "FULL_CLAMP")
+    bc2 = np.stack([mx2, my2, mz2], axis=0).astype(np.float32)
+    f2 = np.zeros((3, *res2), dtype=np.float32)
+    cfg2_a = {"x": 36, "y": 24, "z_start": 1, "z_end": 3, "bc_type": "FULL_CLAMP"}
+    cfg2_b = {"x": 61, "y": 8, "z_start": 5, "z_end": 7, "bc_type": "FULL_CLAMP"}
+    _paint_load_patch(f2, res2, cfg2_a, (0.0, -0.60, 0.25))
+    _paint_load_patch(f2, res2, cfg2_b, (0.0, -0.60, -0.25))
+    specs.append(
+        {
+            "id": "T2_multiload_3d_dual",
+            "title": "Blind T2: Multi-carga 3D simultanea (x=36,+Z e x=61,-Z)",
+            "resolution": res2,
+            "bc_type": "FULL_CLAMP",
+            "load_config": cfg2_b,
+            "bc_masks": bc2,
+            "forces": f2,
+            "domain_mask": None,
+        }
+    )
+
+    # T3: Double keep-out window cantilever (two separate forbidden voids)
+    res3 = (64, 32, 8)
+    mx3, my3, mz3 = generate_bc_masks(res3, "FULL_CLAMP")
+    bc3 = np.stack([mx3, my3, mz3], axis=0).astype(np.float32)
+    f3 = np.zeros((3, *res3), dtype=np.float32)
+    cfg3 = {"x": 61, "y": 14, "z_start": 3, "z_end": 5, "bc_type": "KEEPOUT_WINDOW"}
+    _paint_load_patch(f3, res3, cfg3, (0.0, -1.0, 0.0))
+    dm3 = np.ones(res3, dtype=np.float32)
+    dm3[14:28, 10:22, :] = 0.0
+    dm3[36:50, 10:22, :] = 0.0
+    specs.append(
+        {
+            "id": "T3_double_keepout_cantilever",
+            "title": "Blind T3: Cantilever com dupla janela proibida (multi-vao)",
+            "resolution": res3,
+            "bc_type": "KEEPOUT_WINDOW",
+            "load_config": cfg3,
+            "bc_masks": bc3,
+            "forces": f3,
+            "domain_mask": dm3,
+        }
+    )
+
+    # T4: Unseen 3D resolution (56x28x8, RAIL_XY, upper eccentric 3D load)
+    res4 = (56, 28, 8)
+    mx4, my4, mz4 = generate_bc_masks(res4, "RAIL_XY")
+    bc4 = np.stack([mx4, my4, mz4], axis=0).astype(np.float32)
+    f4 = np.zeros((3, *res4), dtype=np.float32)
+    cfg4 = {"x": 53, "y": 20, "z_start": 1, "z_end": 3, "bc_type": "RAIL_XY"}
+    _paint_load_patch(f4, res4, cfg4, (0.0, -1.0, 0.0))
+    specs.append(
+        {
+            "id": "T4_unseen_res_56x28x8",
+            "title": "Blind T4: Resolucao inedita 56x28x8 (RAIL_XY excentrico)",
+            "resolution": res4,
+            "bc_type": "RAIL_XY",
+            "load_config": cfg4,
+            "bc_masks": bc4,
+            "forces": f4,
+            "domain_mask": None,
+        }
+    )
+
+    # T5: Asymmetric MBB bridge (pin left + roller right, shifted load x=20 outside [26,38])
+    res5 = (64, 32, 8)
+    bc5 = np.zeros((3, *res5), dtype=np.float32)
+    bc5[:, 0, 0:6, :] = 1.0
+    bc5[1, 63, 0:6, :] = 1.0
+    f5 = np.zeros((3, *res5), dtype=np.float32)
+    cfg5 = {"x": 20, "y": 30, "z_start": 3, "z_end": 5, "bc_type": "BRIDGE_MBB"}
+    _paint_load_patch(f5, res5, cfg5, (0.0, -1.0, 0.0))
+    specs.append(
+        {
+            "id": "T5_bridge_mbb_asymmetric",
+            "title": "Blind T5: Ponte MBB assimetrica (pino + rolete, carga x=20)",
+            "resolution": res5,
+            "bc_type": "BRIDGE_MBB",
+            "load_config": cfg5,
+            "bc_masks": bc5,
+            "forces": f5,
+            "domain_mask": None,
+        }
+    )
+
+    # T6: Corner L-support with 3D out-of-plane angled load (Fx+Fy+Fz)
+    res6 = (64, 32, 8)
+    bc6 = np.zeros((3, *res6), dtype=np.float32)
+    bc6[:, 0, 0:16, :] = 1.0
+    bc6[:, 0:16, 0, :] = 1.0
+    f6 = np.zeros((3, *res6), dtype=np.float32)
+    cfg6 = {"x": 56, "y": 22, "z_start": 5, "z_end": 7, "bc_type": "CORNER_L"}
+    fvec6 = np.array([0.30, -0.90, -0.31622777], dtype=np.float64)
+    fvec6 = fvec6 / float(np.linalg.norm(fvec6))
+    _paint_load_patch(f6, res6, cfg6, (float(fvec6[0]), float(fvec6[1]), float(fvec6[2])))
+    specs.append(
+        {
+            "id": "T6_corner_l_3d_angled",
+            "title": "Blind T6: Suporte em L com carga 3D inclinada fora do plano",
+            "resolution": res6,
+            "bc_type": "CORNER_L",
+            "load_config": cfg6,
+            "bc_masks": bc6,
+            "forces": f6,
             "domain_mask": None,
         }
     )
