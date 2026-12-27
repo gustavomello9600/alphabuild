@@ -189,6 +189,7 @@ class EpisodeConfig:
     v55_sync_p1_chords: bool = False          # Training-only dual-chord / multi-support lockstep sync in Phase 1 (never used in eval)
     v55_close_truss_tournament: bool = False  # Training-only Phase-2 truss closure + anti-amputation shield + post-closure trim (never used in eval)
     v56_arrival_sync: bool = False            # Training-only Stage 6 v5.6 distance-based arrival gate in P1 + 1-step bridge closure in P2 (never used in eval)
+    forbid_p1_remove: bool = False            # Training-only Phase-1 REMOVE mask (prevents early bridge_mbb/corner_l detachment; never used in eval)
     p2_v42_batch_schedule: Tuple[int, ...] = (48, 32, 16, 8, 4)
     p2_v44_batch_schedule: Tuple[int, ...] = (48, 32, 24, 16, 12)
     p2_sed_guided_candidates: bool = False
@@ -1204,6 +1205,7 @@ def _run_episode_loop(
         add_root_noise=config.add_root_noise,
         min_remove_candidates=0,
         remove_prior_floor=0.0,
+        forbid_remove_in_growth=bool(config.forbid_p1_remove or p1_template.forbid_remove_in_growth),
     )
     base_p2_cfg = p2_template._replace(
         num_simulations=config.num_simulations_p2,

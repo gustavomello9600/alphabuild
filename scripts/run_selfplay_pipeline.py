@@ -119,6 +119,7 @@ def _run_worker_shard(args: argparse.Namespace) -> None:
             v55_sync_p1_chords=bool(getattr(args, "v55_sync_p1_chords", False) and not args.legacy_mcts),
             v55_close_truss_tournament=bool(getattr(args, "v55_close_truss_tournament", False) and not args.legacy_mcts),
             v56_arrival_sync=bool(getattr(args, "v56_arrival_sync", False) and not args.legacy_mcts),
+            forbid_p1_remove=bool(getattr(args, "forbid_p1_remove", False) and not args.legacy_mcts),
             use_best_of_episode_targets=not args.legacy_mcts,
             tier_weights=tier_weights,  # type: ignore[arg-type]
             seed=ep_seed,
@@ -344,6 +345,12 @@ def main() -> None:
         default=False,
         help="Training-only Stage 6 v5.6 distance-based arrival gate in P1 + 1-step shortest-path bridge closure in P2 (never used in eval)",
     )
+    parser.add_argument(
+        "--forbid-p1-remove",
+        action="store_true",
+        default=False,
+        help="Training-only Phase-1 REMOVE mask to prevent premature support detachment on BRIDGE_MBB/CORNER_L (never used in eval).",
+    )
     parser.add_argument("--shard-offset", type=int, default=0, help="Global episode offset for --balanced-family-quota across parallel shards")
     parser.add_argument("--resume-shard", action="store_true", default=False, help="Resume worker shard from completed episodes already committed in --shard-db")
     parser.add_argument("--huber-beta", type=float, default=None, help="Override Huber beta in train_selfplay_step.py")
@@ -516,6 +523,8 @@ def main() -> None:
                     cmd.append("--v55-close-truss-tournament")
                 if args.v56_arrival_sync and not args.legacy_mcts:
                     cmd.append("--v56-arrival-sync")
+                if getattr(args, "forbid_p1_remove", False) and not args.legacy_mcts:
+                    cmd.append("--forbid-p1-remove")
                 if args.balanced_family_quota:
                     cmd.extend(["--balanced-family-quota", "--balanced-family-mode", str(args.balanced_family_mode)])
                 elif args.v44_mcts:

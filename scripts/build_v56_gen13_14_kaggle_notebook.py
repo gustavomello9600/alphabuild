@@ -367,6 +367,7 @@ def _collect_v56_generation(gen_num, ckpt_path, total_eps, base_seed, out_db_pat
             "--v55-sync-p1-chords",
             "--v55-close-truss-tournament",
             "--v56-arrival-sync",
+            "--forbid-p1-remove",
             "--balanced-family-quota",
             "--balanced-family-mode", "v56",
             "--shard-offset", str(offset),
@@ -644,7 +645,7 @@ print(
 )
 
 _atomic_write_json(OUT_DIR / "v56_gen13_summary.json", {
-    "method": "v5.6 Path A Gen 13 (100% BESO-Free Multi-Support Fix + Arrival Sync + 1-Step Bridge + P1 Hygiene)",
+    "method": "v5.6 Path A Gen 13 (100% BESO-Free Multi-Support Fix + Arrival Sync + 1-Step Bridge + P1 Hygiene + P1 Train-Only No-Remove)",
     "elapsed_min": round((time.time() - SESSION_T0) / 60.0, 2),
     "best_epoch": int(g13_best_ep),
     "eval_ckpt": GEN13_ACTIVE.name,
@@ -653,6 +654,74 @@ _atomic_write_json(OUT_DIR / "v56_gen13_summary.json", {
     "post_bp_handoff_ready_last": g13_bp_last["neural_handoff_ready"],
     "ext": g13_ext_s, "ood": g13_ood_s, "combo": g13_combo,
 })
+
+# Evaluate best_ep checkpoint too when best_ep != last (e.g. ep 1 vs ep 6)
+g13_alt_block = None
+if g13_best_ep < 6 and _remaining_safe_hours(11.3) >= 1.25:
+    g13_alt_ckpt = GEN13_BEST if GEN13_ACTIVE == GEN13_LAST else GEN13_LAST
+    print(f"Evaluating Gen 13 alt ({g13_alt_ckpt.name}, best_ep={g13_best_ep}) under 100% unchanged v4.5 inference...")
+    a13_ext_j, a13_ood_j = _run_eval_pair(g13_alt_ckpt, "v56_gen13_alt")
+    a13_ext_s = _summ(a13_ext_j); a13_ood_s = _summ(a13_ood_j)
+    a13_combo = round(0.5 * a13_ext_s["score"] + 0.5 * a13_ood_s["score"], 4)
+    g13_alt_block = {"ckpt": g13_alt_ckpt.name, "ext": a13_ext_s, "ood": a13_ood_s, "combo": a13_combo}
+    print(f"[GEN 13 ALT {g13_alt_ckpt.name}] S1-S6: {a13_ext_s['score']:+.4f} | OOD: {a13_ood_s['score']:+.4f} | Combo: {a13_combo:+.4f}")
+    if a13_combo > g13_combo:
+        print(f"[PROMOTE] Gen 13 ALT ({g13_alt_ckpt.name}) beats primary -> using for Gen 14!")
+        GEN13_ACTIVE = g13_alt_ckpt
+
+def _auto_upload_generation_snapshot(gen_num, files):
+    \"\"\"Best-effort auto-upload of completed generation artifacts to a private Kaggle Dataset so progress is never lost on quota/timeout.\"\"\"
+    ds_slug = os.environ.get("AB_AUTO_DATASET_ID", f"gustavomello9600/alphabuilder-v56-gen{gen_num}-ckpt")
+    snap_dir = WORK_DIR / f"upload_snap_gen{gen_num}"
+    try:
+        if snap_dir.exists():
+            shutil.rmtree(snap_dir)
+        snap_dir.mkdir(parents=True, exist_ok=True)
+        copied = []
+        for f in files:
+            fp = Path(f)
+            if fp.exists() and fp.stat().st_size > 0:
+                _atomic_copy(fp, snap_dir / fp.name)
+                copied.append(fp.name)
+        if not copied:
+            print(f"[AUTO-UPLOAD Gen {gen_num}] No files to upload.")
+            return
+        meta = {
+            "title": ds_slug.split("/")[-1],
+            "id": ds_slug,
+            "licenses": [{"name": "other"}],
+        }
+        (snap_dir / "dataset-metadata.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+        # Try version update first; fall back to create if dataset doesn't exist yet.
+        r = subprocess.run(
+            ["kaggle", "datasets", "version", "-p", str(snap_dir), "-m", f"Auto-snapshot Gen {gen_num}", "--dir-mode", "zip"],
+            capture_output=True, text=True,
+        )
+        if r.returncode != 0:
+            r2 = subprocess.run(
+                ["kaggle", "datasets", "create", "-p", str(snap_dir), "--dir-mode", "zip"],
+                capture_output=True, text=True,
+            )
+            if r2.returncode == 0:
+                print(f"[AUTO-UPLOAD Gen {gen_num}] CREATED dataset {ds_slug} with {len(copied)} files!", flush=True)
+            else:
+                print(f"[AUTO-UPLOAD Gen {gen_num}] WARNING: create failed ({r2.stderr[:240]}); local files remain safe in /kaggle/working.", flush=True)
+        else:
+            print(f"[AUTO-UPLOAD Gen {gen_num}] UPDATED dataset {ds_slug} with {len(copied)} files!", flush=True)
+    except Exception as exc:
+        print(f"[AUTO-UPLOAD Gen {gen_num}] WARNING: {type(exc).__name__}: {exc}", flush=True)
+
+_auto_upload_generation_snapshot(13, [
+    GEN13_DB, GEN13_BEST, GEN13_LAST,
+    OUT_DIR / "gen13_collection_audit.json",
+    OUT_DIR / "v56_gen13_train_metrics.json",
+    OUT_DIR / "gen13_post_neural_bp_diagnostic.json",
+    OUT_DIR / "eval_v56_gen13_extended.json",
+    OUT_DIR / "eval_v56_gen13_ood.json",
+    OUT_DIR / "eval_v56_gen13_alt_extended.json",
+    OUT_DIR / "eval_v56_gen13_alt_ood.json",
+    OUT_DIR / "v56_gen13_summary.json",
+])
 """
 
     cell5 = r"""remaining_h = _remaining_safe_hours(11.3)
