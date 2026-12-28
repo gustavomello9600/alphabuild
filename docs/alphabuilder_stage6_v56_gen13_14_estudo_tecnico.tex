@@ -1,0 +1,351 @@
+% Classic, restrained black-and-white LaTeX study for AlphaBuild Stage 6 v5.6 (Gen 13 -> Gen 14 partial).
+% Follows technical-study-author conventions: continuous article layout, monochrome typography,
+% color reserved strictly for data charts.
+
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{fontspec}
+\usepackage[brazilian]{babel}
+\usepackage[top=2.2cm,bottom=2.2cm,left=2.1cm,right=2.1cm,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{placeins}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage[most]{tcolorbox}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage[plainpages=false,pdfpagelabels=true]{hyperref}
+
+\definecolor{datablue}{HTML}{1F4E79}
+\definecolor{datasky}{HTML}{5B9BD5}
+\definecolor{datagreen}{HTML}{2E7D32}
+\definecolor{datared}{HTML}{C62828}
+\definecolor{dataslate}{HTML}{455A64}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=black!80!blue,
+  citecolor=black!75,
+  urlcolor=black!80!blue,
+  pdftitle={Estudo Tecnico AlphaBuild v5.6 Path A (Gen 13 e Gen 14 parcial)},
+  pdfauthor={Projeto AlphaBuild / AlphaBuilder (TCC Engenharia Civil)}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\sectionmark}[1]{\markboth{#1}{}}
+\fancyhead[L]{\footnotesize\color{black!60}\textit{AlphaBuild v5.6 Path A (Gen 13--14 parcial) --- Estudo Técnico}}
+\fancyhead[R]{\footnotesize\color{black!75}\nouppercase{\leftmark}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\titleformat{\section}
+  {\normalfont\Large\bfseries\raggedright}
+  {\thesection}{0.65em}{}
+\titlespacing*{\section}{0pt}{15pt}{6pt}
+
+\titleformat{\subsection}
+  {\normalfont\large\bfseries\raggedright}
+  {\thesubsection}{0.6em}{}
+\titlespacing*{\subsection}{0pt}{11pt}{4pt}
+
+\titleformat{\subsubsection}
+  {\normalfont\normalsize\bfseries\raggedright}
+  {\thesubsubsection}{0.55em}{}
+\titlespacing*{\subsubsection}{0pt}{9pt}{3pt}
+
+\newtcolorbox{notaclas}{
+  enhanced,
+  colback=white,
+  colframe=white,
+  frame hidden,
+  borderline west={1.2pt}{0pt}{black!35},
+  left=10pt,
+  right=4pt,
+  top=2pt,
+  bottom=2pt,
+  before skip=8pt,
+  after skip=8pt
+}
+
+\linespread{1.05}
+\setlength{\parskip}{0.42em}
+\setlength{\parindent}{0pt}
+\setcounter{tocdepth}{2}
+\emergencystretch=2.2em
+\raggedbottom
+
+\begin{document}
+
+{\raggedright
+{\LARGE\bfseries Estudo Técnico --- AlphaBuild v5.6 Path A (Geração 13 completa e Geração 14 parcial): Diagnóstico de Gargalos, Overfitting e Protocolo T1--T6\par}
+\vspace{0.35em}
+{\normalsize\color{black!70}Data: 27/12/2026 \quad|\quad Kernel Kaggle: \texttt{gustavomello9600/alphabuilder-v5-6-path-a-gen13-14} \quad|\quad Inferência de avaliação: \texttt{v4.5} pura (100\% BESO-free)\par}
+\vspace{0.4em}
+\hrule height 0.6pt
+\vspace{0.8em}
+}
+
+\tableofcontents
+\vspace{0.6em}
+\hrule height 0.4pt
+\vspace{0.8em}
+
+\section{Parte I --- O que a run produziu e por que foi cancelada}
+\sectionmark{Parte I --- Produção e cancelamento}
+
+A execução combinada das gerações 13 e 14 no Kaggle foi cancelada manualmente na interface web (\texttt{CANCEL\_ACKNOWLEDGED}) quando restavam aproximadamente \textbf{2h21} de cota semanal de GPU. Como uma geração completa exige cerca de \textbf{5h} (coleta de 36 episódios em paralelo, treino DDP de 6 épocas e avaliação dupla em S1--S6 e OOD), a sessão seria encerrada automaticamente ao atingir 0h restante --- o Kaggle não oferece saldo negativo sobre a janela semanal seguinte --- colocando em risco os arquivos em \texttt{/kaggle/working/} na ausência de upload incremental por geração.
+
+\begin{notaclas}
+\textbf{Fatos verificados em disco:} apesar do cancelamento durante a coleta da Geração 14, o comando \texttt{kaggle kernels output} recuperou \textbf{847 MB íntegros} em \texttt{data/kaggle\_stage/stage6\_v56\_gen13\_partial/}. Todos os checkpoints passaram em \texttt{zipfile.testzip()} (sem erros) e todos os bancos SQLite retornaram \texttt{PRAGMA integrity\_check = ok}.
+\end{notaclas}
+
+\begin{table}[htbp]
+\centering
+\caption{Inventário de artefatos recuperados e validados localmente.}
+\vspace{0.3em}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrl@{}}
+\toprule
+Artefato & Tamanho & Registros & Status de integridade \\
+\midrule
+\texttt{v56\_gen13\_best.pt} (época 1) & 18,82 MB & --- & \texttt{is\_zip=True}, \texttt{testzip=None} \\
+\texttt{v56\_gen13\_last.pt} (época 6) & 18,82 MB & --- & \texttt{is\_zip=True}, \texttt{testzip=None} \\
+\texttt{selfplay\_v56\_gen13.db} & 666,99 MB & 36 jogos / 2.737 passos & \texttt{integrity\_check = ok} \\
+\texttt{eval\_v56\_gen13\_ext.db} & 95,58 MB & 6 jogos / 565 passos & \texttt{integrity\_check = ok} \\
+\texttt{eval\_v56\_gen13\_ood.db} & 46,26 MB & 4 jogos / 298 passos & \texttt{integrity\_check = ok} \\
+\texttt{gen13\_shards/shard\_\{0,1\}.db} & 667,39 MB & 18 + 18 jogos & \texttt{integrity\_check = ok} \\
+\texttt{gen14\_shards/shard\_\{0,1\}.db} (parcial) & 136,35 MB & 3 + 4 jogos (5 concluídos) & \texttt{integrity\_check = ok} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Antes da próxima submissão, três correções estruturais foram implementadas no repositório (commit \texttt{4bcccdf}, com \texttt{pytest tests/unit/test\_stage6\_v56\_upgrades.py} retornando \texttt{4 passed, 1 skipped}): (i) a opção \texttt{--forbid-p1-remove} restrita à coleta de treinamento (\texttt{SelfPlayConfig.forbid\_p1\_remove}), preservando intacta a inferência \texttt{v4.5}; (ii) avaliação automática de \texttt{best\_ep} além de \texttt{last}; e (iii) snapshot automático por geração para um dataset privado no Kaggle.
+
+\section{Parte II --- Leitura crítica da Geração 13 e do parcial da Geração 14}
+\sectionmark{Parte II --- Leitura crítica}
+
+\subsection{Coleta e avaliação da Geração 13 (\texttt{v56\_gen13\_last.pt})}
+
+A coleta da Geração 13 durou \textbf{182,06 min} (36 episódios, 2.737 passos e 2.765 sondas de elementos finitos), alcançando \textbf{77,78\%} de conectividade (28/36). A fonte de guia estrutural inicial (blueprint) dividiu-se em \textbf{22 episódios neurais} e \textbf{14 físicos}, com \texttt{p2\_start\_low\_c\_lt10k\_rate = 71,43\%}. Entre os conectados, o score médio foi \textbf{0,6917} (\texttt{V = 9,45\%}, \texttt{Hollow = 40,32\%}, \texttt{Iy = 0,4596}, com 100\% acima de 25\% de vazamento). O fechamento \texttt{v5.5} tentou 116 vezes e converteu 3 vitórias. No passo 0 de avaliação, o handoff de blueprint neural atingiu \textbf{8/10} prontos no \texttt{last} (e \textbf{7/10} no \texttt{best}).
+
+No tempo total de \textbf{286,68 min}, a avaliação dupla de \texttt{v56\_gen13\_last.pt} registrou \textbf{S1--S6 = +0,5379} (6/6 conectados, \texttt{C = 447,8}, \texttt{V = 12,55\%}, \texttt{Hollow = 22,18\%}, \texttt{Iy = 0,2579}, \textbf{\texttt{MAE = 0,0571}} --- melhor calibração de valor da linhagem), \textbf{OOD = +0,1647} (3/4 conectados; excluindo \texttt{G2}: \textbf{+0,5529}) e \textbf{Combo = +0,3513}.
+
+\begin{table}[htbp]
+\centering
+\caption{Resultados por cenário da Geração 13 (\texttt{v56\_gen13\_last.pt}, inferência \texttt{v4.5} pura).}
+\vspace{0.3em}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrrl@{}}
+\toprule
+Cenário & Score & $C$ & $V$ (\%) & Hollow (\%) & $I_y$ & Encerramento \\
+\midrule
+\texttt{S1\_cantilever\_long\_center} & \textbf{+0,5836} & 461,4 & 8,42 & 56,2 & 0,412 & \texttt{REWARD\_CONVERGENCE} \\
+\texttt{S2\_cantilever\_tip\_bottom} & +0,3778 & 692,4 & 14,29 & 4,1 & 0,114 & \texttt{MAX\_PHASE2\_STEPS} \\
+\texttt{S3\_cantilever\_midspan\_top} & +0,5859 & 180,3 & 14,98 & 10,9 & 0,227 & \texttt{MAX\_PHASE2\_STEPS} \\
+\texttt{S4\_rail\_xy\_center} & \textbf{+0,5496} & 754,8 & 7,73 & 58,2 & 0,457 & \texttt{REWARD\_CONVERGENCE} \\
+\texttt{S5\_rail\_xy\_3d\_eccentric} & +0,4154 & 514,1 & 15,43 & 0,4 & 0,097 & \texttt{MCTS\_STOP} \\
+\texttt{S6\_short\_deep\_clamp} & +0,7148 & 84,0 & 14,47 & 3,3 & 0,240 & \texttt{MCTS\_STOP} \\
+\midrule
+\texttt{G1\_dual\_pad\_angled} & \textbf{+0,5830} & 564,6 & 8,15 & 51,2 & 0,434 & \texttt{REWARD\_CONVERGENCE} \\
+\texttt{G2\_bridge\_mbb} & \textbf{-1,0000} & --- & 7,20 & 16,8 & 0,319 & \texttt{PHASE1\_STAGNATION} \\
+\texttt{G3\_keepout\_window} & \textbf{+0,5343} & 753,3 & 8,35 & 57,0 & 0,465 & \texttt{MCTS\_STOP} \\
+\texttt{G4\_thick\_3d\_48x24x12} & +0,5415 & 487,7 & 10,71 & 42,3 & 0,388 & \texttt{MCTS\_STOP} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar,
+  bar width=14pt,
+  width=\textwidth,
+  height=6.2cm,
+  ylabel={Score FEM (\texttt{v4.5} pura)},
+  symbolic x coords={S1,S2,S3,S4,S5,S6,G1,G2,G3,G4},
+  xtick=data,
+  ymin=-1.18,
+  ymax=0.90,
+  grid=major,
+  grid style={dashed,black!18},
+  axis lines*=left,
+  legend style={at={(0.02,0.03)},anchor=south west,font=\scriptsize,fill=white,draw=black!25},
+  nodes near coords,
+  nodes near coords style={font=\tiny,rotate=0},
+  every node near coord/.append style={/pgf/number format/fixed,/pgf/number format/precision=2}
+]
+\addplot[fill=datablue,draw=black!60] coordinates {
+  (S1,0.5836) (S2,0.3778) (S3,0.5859) (S4,0.5496) (S5,0.4154) (S6,0.7148)
+  (G1,0.5830) (G2,-1.0000) (G3,0.5343) (G4,0.5415)
+};
+\draw[datablue,dotted,thick] (axis cs:S1,0.6235) -- (axis cs:G4,0.6235) node[above left,font=\tiny,pos=0.99]{BESO EXT (0,6235)};
+\draw[datared,dashed,thick] (axis cs:S1,0.6128) -- (axis cs:G4,0.6128) node[below left,font=\tiny,pos=0.99]{BESO OOD (0,6128)};
+\draw[black,thin] (axis cs:S1,0) -- (axis cs:G4,0);
+\end{axis}
+\end{tikzpicture}
+\caption{Desempenho por cenário da Geração 13 (\texttt{v56\_gen13\_last.pt}) em relação às médias BESO 3D Pareto. Os novos recordes 100\% BESO-free ocorreram em S4 (+0,550, $V=7{,}73\%$), G1 (+0,583, $V=8{,}15\%$) e G3 (+0,534, $V=8{,}35\%$), todos com vazamento acima de 51\%.}
+\end{figure}
+
+\subsection{Treino DDP e overfitting após a época 1}
+
+Cada época de treino distribuído (DDP) levou cerca de \textbf{495 s}. A perda combinada de validação atingiu o mínimo logo na \textbf{época 1} (\texttt{0,6349}, com \texttt{val\_mae = 0,0304} e \texttt{val\_policy = 0,6085}) e subiu monotonicamente até \texttt{0,6990} na época 6 (\texttt{val\_mae = 0,0444}, piora de \textbf{+46\%}), enquanto a perda de treino caiu de \texttt{0,7732} para \texttt{0,6972}. O pipeline avaliou apenas o checkpoint \texttt{last} (época 6), o que justifica priorizar a avaliação imediata de \texttt{v56\_gen13\_best.pt}.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.47\textwidth,
+  height=5.4cm,
+  xlabel={Época DDP},
+  ylabel={Loss},
+  title={\small A. Divergência treino vs. validação},
+  xtick={1,2,3,4,5,6},
+  grid=major,
+  grid style={dashed,black!18},
+  axis lines*=left,
+  legend style={font=\scriptsize,at={(0.98,0.98)},anchor=north east,fill=white,draw=black!25}
+]
+\addplot[color=datablue,mark=*,thick] coordinates {(1,0.7732) (2,0.7564) (3,0.7510) (4,0.7212) (5,0.7114) (6,0.6972)};
+\addlegendentry{Train Loss}
+\addplot[color=datared,mark=square*,thick] coordinates {(1,0.6349) (2,0.6611) (3,0.6795) (4,0.6870) (5,0.7035) (6,0.6990)};
+\addlegendentry{Combined Val Loss}
+\draw[datagreen,dashed,thick] (axis cs:1,0.62) -- (axis cs:1,0.79);
+\end{axis}
+\end{tikzpicture}
+\hfill
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.47\textwidth,
+  height=5.4cm,
+  xlabel={Época DDP},
+  ylabel={MAE},
+  title={\small B. Calibração de valor (erro médio absoluto)},
+  xtick={1,2,3,4,5,6},
+  grid=major,
+  grid style={dashed,black!18},
+  axis lines*=left,
+  legend style={font=\scriptsize,at={(0.98,0.52)},anchor=east,fill=white,draw=black!25}
+]
+\addplot[color=datablue,mark=*,thick] coordinates {(1,0.0291) (2,0.0256) (3,0.0240) (4,0.0222) (5,0.0217) (6,0.0206)};
+\addlegendentry{Train MAE}
+\addplot[color=datared,mark=square*,thick] coordinates {(1,0.0304) (2,0.0367) (3,0.0441) (4,0.0433) (5,0.0460) (6,0.0444)};
+\addlegendentry{Val MAE}
+\draw[datagreen,dashed,thick] (axis cs:1,0.018) -- (axis cs:1,0.049);
+\end{axis}
+\end{tikzpicture}
+\caption{Curvas de treinamento DDP da Geração 13 (6 épocas). O ponto ótimo de generalização ocorreu na época 1; da época 2 à 6, o modelo memorizou o conjunto de treino e degradou a validação.}
+\end{figure}
+
+\subsection{Parcial da Geração 14 e comparação com a linhagem Gen 9--12}
+
+Nos shards recuperados da Geração 14 (\texttt{gen14\_shards/}), \textbf{5 episódios} finalizaram a gravação de estatísticas e outros \textbf{2} encontravam-se em voo nos bancos SQLite. Os 3 episódios conectados usaram \textbf{100\% blueprint neural} (média \textbf{+0,5698}, pico \textbf{+0,7392} em \texttt{cantilever\_full\_clamp} com $V=8{,}85\%$ e $C=180{,}2$). Em contrapartida, \texttt{bridge\_mbb} repetiu \textbf{0/2} (\texttt{PHASE1\_STAGNATION}, $V=0{,}50\%$ e $2{,}21\%$), confirmando que ações \texttt{REMOVE} precoces na Fase 1 desconectam os apoios.
+
+\begin{table}[htbp]
+\centering
+\caption{Evolução da linhagem Gen 9--13 frente ao baseline BESO 3D Pareto.}
+\vspace{0.3em}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Modelo / Geração & S1--S6 (EXT) & Conn EXT & $V$ EXT (\%) & MAE EXT & G1--G4 (OOD) & Conn OOD & Combo \\
+\midrule
+Gen 9 (\texttt{v54\_gen9\_last.pt}) & +0,5288 & 6/6 & 13,23 & 0,1171 & +0,4672 & 4/4 & +0,4980 \\
+Gen 11 (\texttt{v55\_gen11\_best.pt}) & +0,5480 & 6/6 & 13,09 & 0,0882 & +0,3983 & 4/4 & +0,4732 \\
+Gen 13 (\texttt{v56\_gen13\_last.pt}) & +0,5379 & 6/6 & \textbf{12,55} & \textbf{0,0571} & +0,1647 (+0,5529 s/ G2) & 3/4 & +0,3513 \\
+\midrule
+BESO 3D Pareto & \textbf{+0,6235} & --- & --- & --- & \textbf{+0,6128} & --- & \textbf{+0,6182} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar,
+  bar width=11pt,
+  width=0.52\textwidth,
+  height=4.8cm,
+  ylabel={Score médio},
+  symbolic x coords={Gen 9,Gen 11,Gen 13},
+  xtick=data,
+  ymin=0,
+  ymax=0.72,
+  grid=major,
+  grid style={dashed,black!18},
+  axis lines*=left,
+  legend style={font=\tiny,at={(0.02,0.98)},anchor=north west,fill=white,draw=black!25}
+]
+\addplot[fill=datablue] coordinates {(Gen 9,0.5288) (Gen 11,0.5480) (Gen 13,0.5379)};
+\addlegendentry{S1--S6 (EXT)}
+\addplot[fill=datasky] coordinates {(Gen 9,0.4672) (Gen 11,0.3983) (Gen 13,0.1647)};
+\addlegendentry{G1--G4 (OOD)}
+\addplot[fill=datagreen] coordinates {(Gen 9,0.4672) (Gen 11,0.3983) (Gen 13,0.5529)};
+\addlegendentry{OOD s/ G2}
+\draw[datablue,dotted,thick] (axis cs:Gen 9,0.6235) -- (axis cs:Gen 13,0.6235);
+\draw[datared,dashed,thick] (axis cs:Gen 9,0.6128) -- (axis cs:Gen 13,0.6128);
+\end{axis}
+\end{tikzpicture}
+\hfill
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.30\textwidth,
+  height=4.8cm,
+  ylabel={Value MAE (EXT)},
+  symbolic x coords={Gen 9,Gen 11,Gen 13},
+  xtick=data,
+  ymin=0.03,
+  ymax=0.14,
+  grid=major,
+  grid style={dashed,black!18},
+  axis lines*=left
+]
+\addplot[color=datared,mark=*,thick,nodes near coords,every node near coord/.append style={font=\tiny}] coordinates {(Gen 9,0.1171) (Gen 11,0.0882) (Gen 13,0.0571)};
+\end{axis}
+\end{tikzpicture}
+\caption{Comparação da linhagem Gen 9--13 frente ao BESO 3D Pareto. Excluindo a falha pontual em G2, o bloco OOD da Geração 13 saltou para +0,5529 (a apenas $-0{,}0599$ do BESO), enquanto o MAE em EXT caiu pela metade em relação à Geração 9.}
+\end{figure}
+
+\section{Parte III --- Plano priorizado para vencer os gargalos finais}
+\sectionmark{Parte III --- Plano de ataque}
+
+Todo o plano mantém a regra de \textbf{100\% BESO-free} e inferência de avaliação \texttt{v4.5} sem vazamento:
+
+\begin{enumerate}
+\item \textbf{P0 --- Destravar \texttt{bridge\_mbb} (G2) na Fase 1:} coletar a Geração 14 com \texttt{--forbid-p1-remove} (já implementado em \texttt{4bcccdf}, apenas no treino). Meta: $\ge 4/6$ conectados na coleta e G2 sair de $-1{,}0$ para $\ge +0{,}40$ na avaliação.
+\item \textbf{P1 --- Corrigir seleção de época e overfitting no DDP:} avaliar imediatamente \texttt{v56\_gen13\_best.pt} ($\sim$0,6h de GPU) e adotar \textit{early stopping} (paciência 2) com taxa de aprendizado inicial menor ($8\times 10^{-6}$ a $1\times 10^{-5}$) na próxima run completa ($\sim$4,5--5,0h de GPU).
+\item \textbf{P2 --- Reduzir volume maciço em S2 e S5:} reforçar a amostragem de famílias excêntricas (\texttt{cantilever\_rail\_xy}, \texttt{two\_point\_load}, \texttt{corner\_l\_support}) no currículo de self-play para elevar o vazamento de S2 (\texttt{Hollow = 4,1\%}) e S5 (\texttt{Hollow = 0,4\%}). Meta: $V \le 11{,}5\%$, \texttt{Hollow} $\ge 25\%$ e score $\ge +0{,}55$.
+\item \textbf{P3 --- Consolidar handoff neural (8/10 $\to$ 10/10):} após P0, auditar \texttt{gen14\_\allowbreak post\_\allowbreak neural\_\allowbreak bp\_\allowbreak diagnostic.json} e expandir dados de \texttt{bridge\_mbb} apenas se o handoff permanecer abaixo de 9/10.
+\end{enumerate}
+
+Caso o combo ainda apresente gap superior a 0,03 frente ao BESO 3D Pareto após a Geração 14 limpa, planeja-se uma Geração 15 direcionada às famílias perdedoras (S2, S5 e G2, $\sim$4,5h de GPU) e, somente depois de congelar os pesos, uma ablação controlada do orçamento de busca MCTS (160 $\to$ 240 simulações).
+
+\section{Parte IV --- Protocolo congelado dos testes cegos T1--T6}
+\sectionmark{Parte IV --- Protocolo T1--T6}
+
+Antes de abrir qualquer resultado da suíte cega T1--T6 (multi-carga 3D e geometrias inéditas), quatro itens precisam estar congelados e registrados por hash:
+\begin{enumerate}
+\item \textbf{Checkpoint único} (SHA-256), vedada a seleção \textit{post hoc} entre gerações;
+\item \textbf{Parâmetros de inferência \texttt{v4.5}} (\texttt{num\_simulations}, \texttt{max\_phase1\_steps}, \texttt{max\_phase2\_steps}, \texttt{stop\_prior\_cap}, \texttt{forbid\_p1\_remove = false});
+\item \textbf{Semente determinística} e versão exata do solver FEM e da função de recompensa;
+\item \textbf{Definição da suíte T1--T6} (JSON congelado antes da execução).
+\end{enumerate}
+
+Para cada cenário $T_i$, mede-se $\Delta_i = \text{score}_{\text{AB}}(T_i) - \text{score}_{\text{BESO}}(T_i)$, além de conectividade, $V$ (\%), compliance $C$ e vazamento. A decisão estatística adota \textit{bootstrap} pareado com 10.000 reamostragens e banda de empate técnico $|\Delta_i| \le 0{,}005$:
+\begin{itemize}
+\item \textbf{Vitória:} 6/6 conectados, $\Delta_{\text{médio}} > 0$ com limite inferior do IC95\% $> 0$ e $\ge 4/6$ vitórias individuais (ou 6/6 sem derrota);
+\item \textbf{Empate técnico:} 6/6 conectados e IC95\% contendo 0;
+\item \textbf{Derrota:} $< 6/6$ conectados ou limite superior do IC95\% $< 0$.
+\end{itemize}
+
+\end{document}
