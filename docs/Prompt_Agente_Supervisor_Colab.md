@@ -15,7 +15,8 @@ Ao iniciar, abra o notebook no Google Colab (Abrir com → Google Colaboratory) 
 - A cada **~10 minutos**, faça uma checagem leve:
   1. Role/interaja discretamente na página para evitar *idle timeout*;
   2. Verifique se não há popup de desconexão, *reconnect* ou CAPTCHA (**se aparecer CAPTCHA, pare e avise imediatamente o usuário — nunca tente resolver/contornar**);
-  3. Leia as últimas linhas do log da célula em execução (episódio `X/36`, época DDP, `val_loss`, `val_mae`, uso de GPU/VRAM).
+  3. Leia as últimas linhas do log da célula em execução (episódio `X/36`, época DDP, `val_loss`, `val_mae`, uso de GPU/VRAM);
+  4. **Ao final de cada verificação, devolva o foco à janela que estava ativa antes da sua checagem** (a que o usuário estava usando), sem deixar a janela do Colab presa em primeiro plano.
 
 ## 2. Regras rígidas
 - **Nunca** altere a inferência de avaliação `v4.5` (100% BESO-free). `--forbid-p1-remove` é **somente para coleta de treino**.
