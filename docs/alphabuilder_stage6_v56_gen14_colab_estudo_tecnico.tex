@@ -1,0 +1,220 @@
+% Classic, restrained black-and-white LaTeX study for AlphaBuild Stage 6 v5.6 Gen 14 (Colab run).
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{fontspec}
+\usepackage[brazilian]{babel}
+\usepackage[top=2.2cm,bottom=2.2cm,left=2.1cm,right=2.1cm,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage[most]{tcolorbox}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage[plainpages=false,pdfpagelabels=true]{hyperref}
+
+\definecolor{datablue}{HTML}{1F4E79}
+\definecolor{datasky}{HTML}{5B9BD5}
+\definecolor{datagreen}{HTML}{2E7D32}
+\definecolor{datared}{HTML}{C62828}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=black!80!blue,
+  citecolor=black!75,
+  urlcolor=black!80!blue,
+  pdftitle={Estudo Tecnico AlphaBuild v5.6 Gen 14 (Run Colab)},
+  pdfauthor={Projeto AlphaBuild / AlphaBuilder (TCC Engenharia Civil)}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\sectionmark}[1]{\markboth{#1}{}}
+\fancyhead[L]{\footnotesize\color{black!60}\textit{AlphaBuild v5.6 Gen 14 (Colab) --- Estudo Técnico}}
+\fancyhead[R]{\footnotesize\color{black!75}\nouppercase{\leftmark}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\titleformat{\section}{\normalfont\Large\bfseries\raggedright}{\thesection}{0.65em}{}
+\titlespacing*{\section}{0pt}{14pt}{5pt}
+\titleformat{\subsection}{\normalfont\large\bfseries\raggedright}{\thesubsection}{0.6em}{}
+\titlespacing*{\subsection}{0pt}{10pt}{4pt}
+
+\newtcolorbox{notaclas}{
+  enhanced, colback=white, colframe=white, frame hidden,
+  borderline west={1.2pt}{0pt}{black!35},
+  left=10pt, right=4pt, top=2pt, bottom=2pt, before skip=8pt, after skip=8pt
+}
+
+\linespread{1.05}
+\setlength{\parskip}{0.4em}
+\setlength{\parindent}{0pt}
+\emergencystretch=2.2em
+\raggedbottom
+
+\begin{document}
+
+{\raggedright
+{\LARGE\bfseries Estudo Técnico --- Run Colab AlphaBuild v5.6 Path A (Geração 14): Superação do BESO 3D Pareto em Inferência Pura\par}
+\vspace{0.35em}
+{\normalsize\color{black!70}Data: 28/12/2026 (22:46:15 BRT) \quad|\quad Runtime: Google Colab T4 \quad|\quad Commit: \texttt{1109eb3} \quad|\quad Inferência: \texttt{v4.5} pura (100\% BESO-free)\par}
+\vspace{0.4em}
+\hrule height 0.6pt
+\vspace{0.7em}
+}
+
+\begin{notaclas}
+\textbf{Resultado principal:} o checkpoint campeão \texttt{v56\_gen14\_last.pt} atingiu \textbf{6/6} em S1--S6 (\textbf{+0,6320}, $+0{,}0085$ vs.\ BESO), \textbf{4/4} em OOD (\textbf{+0,6121}, $-0{,}0007$ vs.\ BESO, com \texttt{G2 bridge\_mbb = +0,7812}) e \textbf{Combo = +0,6220} (\textbf{+0,0039} acima do BESO 3D Pareto \texttt{0,6182}). Todos os critérios de sucesso definidos foram cumpridos; a Geração 15 não precisou ser iniciada.
+\end{notaclas}
+
+\tableofcontents
+\vspace{0.5em}
+\hrule height 0.4pt
+\vspace{0.6em}
+
+\section{Parte I --- Execução operacional e coleta (Etapas A e B)}
+\sectionmark{Parte I --- Operação e coleta}
+
+A execução ocorreu em runtime Google Colab \textbf{T4} (\texttt{gustavomelloenciv@gmail.com}), branch \texttt{feat/stage6-v44-gate-a}, commit \texttt{1109eb3}. A primeira sessão caiu por inatividade após concluir as Etapas A e B; um novo runtime T4 subiu às $\sim$19:23 BRT de 28/12 sem perda de progresso porque todos os arquivos já estavam sincronizados no Google Drive (\texttt{MyDrive/alphabuild\_colab/outputs/}).
+
+\begin{itemize}
+\item \textbf{Etapa A (\texttt{v56\_gen13\_best.pt}, \texttt{v4.5} pura):} S1--S6 = \textbf{+0,5493} (6/6, $V=11{,}24\%$, Hollow=$33{,}63\%$, $C=658{,}8$, MAE=$0{,}0838$); OOD = \textbf{$-0{,}2200$} (2/4; G1 e G2 em \texttt{PHASE1\_STAGNATION}, $V=6{,}64\%$, $C=604{,}1$, MAE=$0{,}0531$); Combo = \textbf{+0,1647}.
+\item \textbf{Etapa B (coleta Gen 14, \texttt{--forbid-p1-remove} só treino):} iniciada 06:05:42 BRT, sync final 14:59:56 BRT (\textbf{533,2 min}), \textbf{36/36 episódios}, \texttt{RC=0}, DB \textbf{812 MB} (\texttt{integrity\_check = ok}, SHA local = Drive), 3.084 passos, 3.619 probes (3.062 executadas, 766 adotadas). Conectividade: \textbf{36/36 (100\%)}, com \textbf{\texttt{G2 bridge\_mbb} 6/6}. Médias: score \textbf{+0,717}, $V=9{,}86\%$, $C=227{,}4$. Términos: \texttt{REWARD\_CONVERGENCE}=27, \texttt{MAX\_PHASE2\_STEPS}=5, \texttt{MCTS\_STOP}=4. Seed \texttt{5614}, 96 sims, probe \texttt{0,50}.
+\end{itemize}
+
+\section{Parte II --- Treino da Geração 14 (Etapa C)}
+\sectionmark{Parte II --- Treino DDP/T4}
+
+O treinamento executou \textbf{5 épocas fixas} (\texttt{lr=9e-6}, \texttt{batch=24}, \texttt{RC=0}) com \texttt{warmup\_v3\_3\_kaggle.db} (2.557.304.832 bytes, SHA \texttt{f059e425\ldots4381}) e \texttt{split\_v3\_3.json} (176.619 bytes, SHA \texttt{7ca6b7a0\ldots1db8}). Como o trainer não implementa \textit{early stopping} automático por paciência, a supervisão acompanhou \texttt{val\_mae}: o erro caiu até a época 4 (0,0784) e subiu levemente na época 5 (0,0796), sem duas pioras consecutivas. Checkpoints finais: 19 MB cada, sincronizados no Drive.
+
+\begin{table}[htbp]
+\centering
+\caption{Métricas de treinamento da Geração 14 (5 épocas, \texttt{lr=9e-6}, T4 único).}
+\vspace{0.3em}
+\begin{tabular}{@{}rrrrrrrl@{}}
+\toprule
+Época & Train Loss & Train MAE & Val Loss & Val MAE & Comb Loss & Tempo (s) & Papel \\
+\midrule
+1 & 1,7093 & 0,0564 & 1,1831 & 0,0956 & 1,0482 & 302,2 & \\
+2 & 1,5742 & 0,0380 & 1,1319 & 0,0829 & 1,0184 & 303,3 & \\
+3 & 1,4760 & 0,0291 & 1,1138 & 0,0806 & 1,0075 & 305,5 & \\
+\textbf{4} & 1,4327 & 0,0257 & $\sim$1,111 & \textbf{0,0784} & \textbf{1,0061} & 306,7 & \texttt{best\_model} \\
+\textbf{5} & 1,4096 & 0,0239 & 1,1139 & 0,0796 & 1,0087 & 308,4 & \texttt{last\_model} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.47\textwidth, height=4.8cm, xlabel={Época}, ylabel={Loss},
+  title={\small A. Train vs. Comb Val Loss}, xtick={1,2,3,4,5},
+  grid=major, grid style={dashed,black!18}, axis lines*=left,
+  legend style={font=\scriptsize,at={(0.98,0.98)},anchor=north east,fill=white,draw=black!25}
+]
+\addplot[color=datablue,mark=*,thick] coordinates {(1,1.7093) (2,1.5742) (3,1.4760) (4,1.4327) (5,1.4096)};
+\addlegendentry{Train Loss}
+\addplot[color=datared,mark=square*,thick] coordinates {(1,1.0482) (2,1.0184) (3,1.0075) (4,1.0061) (5,1.0087)};
+\addlegendentry{Comb Val Loss}
+\end{axis}
+\end{tikzpicture}
+\hfill
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.47\textwidth, height=4.8cm, xlabel={Época}, ylabel={MAE},
+  title={\small B. Estabilização de \texttt{val\_mae}}, xtick={1,2,3,4,5},
+  grid=major, grid style={dashed,black!18}, axis lines*=left,
+  legend style={font=\scriptsize,at={(0.98,0.98)},anchor=north east,fill=white,draw=black!25}
+]
+\addplot[color=datablue,mark=*,thick] coordinates {(1,0.0564) (2,0.0380) (3,0.0291) (4,0.0257) (5,0.0239)};
+\addlegendentry{Train MAE}
+\addplot[color=datared,mark=square*,thick] coordinates {(1,0.0956) (2,0.0829) (3,0.0806) (4,0.0784) (5,0.0796)};
+\addlegendentry{Val MAE}
+\end{axis}
+\end{tikzpicture}
+\caption{Curvas de treino da Geração 14. Com \texttt{lr=9e-6}, a generalização melhorou até a época 4, sem o overfitting severo observado na Geração 13.}
+\end{figure}
+
+\section{Parte III --- Avaliação dupla e comparação BESO 3D (Etapa D)}
+\sectionmark{Parte III --- Avaliação vs. BESO 3D}
+
+Avaliação dupla em inferência \texttt{v4.5} pura (160 sims, \texttt{max P1=80}, \texttt{P2=96}, \texttt{fast\_amg}, \texttt{p2-stepped-batch}, sem \texttt{forbid-p1-remove}), encerrada às \textbf{22:46:15 BRT}:
+
+\begin{table}[htbp]
+\centering
+\caption{Comparativo global entre checkpoints da run Colab e o baseline BESO 3D Pareto.}
+\vspace{0.3em}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+Modelo / Checkpoint & S1--S6 & Conn EXT & $V$ EXT (\%) & Hollow (\%) & $C$ EXT & OOD & Conn OOD & Combo \\
+\midrule
+Gen 13 \texttt{best} (Etapa A) & +0,5493 & 6/6 & 11,24 & 33,63 & 658,8 & $-0{,}2200$ & 2/4 & +0,1647 \\
+Gen 14 \texttt{best} (época 4) & +0,6303 & 6/6 & 9,65 & 46,83 & 390,0 & +0,1597 & 3/4 & +0,3950 \\
+\textbf{Gen 14 \texttt{last} (CAMPEÃO)} & \textbf{+0,6320} & \textbf{6/6} & \textbf{10,28} & \textbf{46,42} & \textbf{333,2} & \textbf{+0,6121} & \textbf{4/4} & \textbf{+0,6220} \\
+\midrule
+BESO 3D Pareto & +0,6235 & --- & --- & --- & --- & +0,6128 & --- & +0,6182 \\
+\textbf{Delta \texttt{last} vs.\ BESO} & \textbf{+0,0085} & --- & --- & --- & --- & \textbf{$-0{,}0007$} & --- & \textbf{+0,0039} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Resultados por cenário do campeão \texttt{v56\_gen14\_last.pt} (\texttt{v4.5} pura).}
+\vspace{0.3em}
+\begin{tabular}{@{}lrrrrl@{}}
+\toprule
+Cenário & Score & $V$ (\%) & $C$ & Hollow (\%) & Encerramento \\
+\midrule
+S1 & +0,6017 & 9,38 & 408,6 & --- & \texttt{MCTS\_STOP} \\
+S2 & +0,4788 & 17,48 & 241,8 & --- & \texttt{REWARD\_CONVERGENCE} \\
+S3 & \textbf{+0,7200} & 7,87 & 240,2 & --- & \texttt{MCTS\_STOP} \\
+S4 & +0,5361 & 8,94 & 676,0 & --- & \texttt{REWARD\_CONVERGENCE} \\
+S5 & \textbf{+0,6233} & 9,99 & 320,6 & --- & \texttt{REWARD\_CONVERGENCE} \\
+S6 & \textbf{+0,8321} & 8,02 & 112,2 & --- & \texttt{MCTS\_STOP} \\
+\midrule
+G1 & +0,5831 & 8,65 & 519,7 & 51,96 & \texttt{MCTS\_STOP} \\
+G2 (\texttt{bridge\_mbb}) & \textbf{+0,7812} & 13,42 & 64,5 & 0,00 & \texttt{MAX\_PHASE2\_STEPS} (P1=25, P2=96) \\
+G3 & +0,5181 & 9,88 & 65,2 & 55,67 & \texttt{MCTS\_STOP} \\
+G4 & +0,5660 & 9,26 & 526,6 & 50,31 & \texttt{REWARD\_CONVERGENCE} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar, bar width=13pt, width=\textwidth, height=5.5cm,
+  ylabel={Score FEM (\texttt{v4.5} pura)},
+  symbolic x coords={S1,S2,S3,S4,S5,S6,G1,G2,G3,G4}, xtick=data,
+  ymin=0, ymax=0.96, grid=major, grid style={dashed,black!18}, axis lines*=left,
+  nodes near coords, nodes near coords style={font=\tiny},
+  every node near coord/.append style={/pgf/number format/fixed,/pgf/number format/precision=2}
+]
+\addplot[fill=datagreen,draw=black!60] coordinates {
+  (S1,0.6017) (S2,0.4788) (S3,0.7200) (S4,0.5361) (S5,0.6233) (S6,0.8321)
+  (G1,0.5831) (G2,0.7812) (G3,0.5181) (G4,0.5660)
+};
+\draw[datablue,dotted,thick] (axis cs:S1,0.6235) -- (axis cs:G4,0.6235) node[above left,font=\tiny,pos=0.99]{BESO EXT (0,6235)};
+\draw[datared,dashed,thick] (axis cs:S1,0.6128) -- (axis cs:G4,0.6128) node[below left,font=\tiny,pos=0.99]{BESO OOD (0,6128)};
+\end{axis}
+\end{tikzpicture}
+\caption{Desempenho por cenário do campeão \texttt{v56\_gen14\_last.pt} (10/10 cenários conectados).}
+\end{figure}
+
+\section{Parte IV --- Análise de G2, limitações e próximos passos}
+\sectionmark{Parte IV --- Robustez e próximos passos}
+
+O flag \texttt{--forbid-p1-remove} exclusivo de coleta destravou completamente \texttt{bridge\_mbb} (G2): de 0/6 na Gen 13 para \textbf{6/6} na coleta e \textbf{+0,7812} na avaliação \texttt{v4.5} pura (P1=25, P2=96, $C=64{,}5$). Enquanto o \texttt{best} (época 4) ainda falhou em G2 ($-1{,}0$), o \texttt{last} (época 5) generalizou em \textbf{4/4} OOD com \texttt{val\_mae} médio \textbf{0,0503}.
+
+\textbf{Limitações registradas:} (i) ausência de \textit{early stopping} automático por paciência no trainer; (ii) avaliação em GPU T4 única; (iii) G2 fechou com \texttt{Hollow = 0\%}; (iv) a \textbf{Suíte Cega T1--T6} ainda não foi executada.
+
+\textbf{Próximo passo:} congelar \texttt{v56\_gen14\_last.pt} (SHA-256), semente, parâmetros \texttt{v4.5} e o JSON da suíte \textbf{T1--T6} antes de abrir os resultados finais.
+
+\end{document}
