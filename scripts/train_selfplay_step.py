@@ -595,7 +595,7 @@ def main() -> None:
     parser.add_argument("--lambda-pair", type=float, default=0.0)
     parser.add_argument("--pair-batch-size", type=int, default=16)
     parser.add_argument("--sed-input-prob", type=float, default=0.0)
-    parser.add_argument("--allow-p1-remove", action="store_true", default=False)
+    parser.add_argument("--allow-p1-remove", action="store_true", default=False, help="Keep valid_remove=1 in Phase-1 legal_mask so softmax actively suppresses P1 REMOVE logits when target_remove=0 (required on --forbid-p1-remove data!)")
     parser.add_argument(
         "--wu-bp-strategies",
         type=str,
@@ -609,6 +609,7 @@ def main() -> None:
     parser.add_argument("--sp-bp-min-hollow", type=float, default=0.0, help="Min final hollow_ratio_xy required for self-play blueprint_head targets (v5.5)")
     parser.add_argument("--sp-policy-min-hollow", type=float, default=0.0, help="Min final hollow_ratio_xy required to keep Phase-2 policy targets (v5.5; Value/FEM probes preserved)")
     parser.add_argument("--sp-p1-policy-min-hollow", type=float, default=0.0, help="Min final hollow_ratio_xy required to keep Phase-1 GROWTH policy targets (v5.6; Value/FEM probes preserved)")
+    parser.add_argument("--sp-hollow-exempt-bcs", type=str, default="", help="Comma-separated bc_types exempt from hollowness masking (e.g. 'BRIDGE_MBB' so solid bridges are never zeroed out)")
     parser.add_argument("--sp-require-multisup", action="store_true", default=False, help="Exclude legacy multi-support games (BRIDGE_MBB/DUAL_PAD) that failed to connect all supports from policy/BP supervision (v5.6)")
     parser.add_argument("--bp-empty-aux-prob", type=float, default=0.0)
     parser.add_argument("--lambda-bp-empty", type=float, default=0.50)
@@ -678,6 +679,7 @@ def main() -> None:
 
     wu_bp_strats = [s.strip() for s in args.wu_bp_strategies.split(",") if s.strip()] or None
     wu_bp_muted = bool(wu_bp_strats and any(s.upper() == "NONE" for s in wu_bp_strats))
+    hollow_exempt = [s.strip().upper() for s in args.sp_hollow_exempt_bcs.split(",") if s.strip()]
 
     sp_train = SelfPlayDataset(
         sp_paths,
@@ -692,6 +694,7 @@ def main() -> None:
         bp_min_hollow=args.sp_bp_min_hollow,
         policy_min_hollow=args.sp_policy_min_hollow,
         p1_policy_min_hollow=args.sp_p1_policy_min_hollow,
+        hollow_exempt_bcs=hollow_exempt,
         require_multisup_connected=args.sp_require_multisup,
         awr_beta=args.awr_beta,
         awr_clip_min=args.awr_clip_min,
@@ -721,6 +724,7 @@ def main() -> None:
             bp_min_hollow=args.sp_bp_min_hollow,
             policy_min_hollow=0.0,
             p1_policy_min_hollow=0.0,
+            hollow_exempt_bcs=hollow_exempt,
             require_multisup_connected=args.sp_require_multisup,
         )
         if val_games

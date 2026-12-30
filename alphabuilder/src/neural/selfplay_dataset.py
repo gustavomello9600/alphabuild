@@ -93,6 +93,7 @@ class SelfPlayDataset(Dataset):
         bp_min_hollow: float = 0.0,
         policy_min_hollow: float = 0.0,
         p1_policy_min_hollow: float = 0.0,
+        hollow_exempt_bcs: Sequence[str] = (),
         require_multisup_connected: bool = False,
         awr_beta: float = 0.0,
         awr_clip_min: float = 0.25,
@@ -124,6 +125,7 @@ class SelfPlayDataset(Dataset):
         self.bp_min_hollow = float(max(0.0, bp_min_hollow))
         self.policy_min_hollow = float(max(0.0, policy_min_hollow))
         self.p1_policy_min_hollow = float(max(0.0, p1_policy_min_hollow))
+        self.hollow_exempt_bcs = {str(b).strip().upper() for b in hollow_exempt_bcs if str(b).strip()}
         self.require_multisup_connected = bool(require_multisup_connected)
         self.awr_beta = float(max(0.0, awr_beta))
         self.awr_clip_min = float(max(0.01, awr_clip_min))
@@ -318,10 +320,12 @@ class SelfPlayDataset(Dataset):
                             if self.policy_min_hollow > 0.0 or self.p1_policy_min_hollow > 0.0 or self.strict_stop_filter:
                                 hol_fin, _ = measure_blueprint_truss_quality(last_arr > 0.5)
                                 self.games[gkey]["final_hollow"] = float(hol_fin)
-                                if self.policy_min_hollow > 0.0 and hol_fin < self.policy_min_hollow:
+                                bc_u = str(self.games[gkey]["bc_type"]).upper()
+                                hol_exempt = bc_u in self.hollow_exempt_bcs
+                                if (not hol_exempt) and self.policy_min_hollow > 0.0 and hol_fin < self.policy_min_hollow:
                                     game_p2_hollow_ok = False
                                     self.p2_policy_masked_games_count += 1
-                                if self.p1_policy_min_hollow > 0.0 and hol_fin < self.p1_policy_min_hollow:
+                                if (not hol_exempt) and self.p1_policy_min_hollow > 0.0 and hol_fin < self.p1_policy_min_hollow:
                                     game_p1_hollow_ok = False
                                     self.p1_policy_masked_games_count += 1
                             if self.require_multisup_connected:
@@ -487,7 +491,7 @@ class SelfPlayDataset(Dataset):
                 mask_u8 = (arr > 0.5).astype(np.uint8)
                 vol = float(mask_u8.mean())
                 if 0.01 <= vol <= self.bp_max_volume:
-                    if self.bp_min_hollow > 0.0:
+                    if self.bp_min_hollow > 0.0 and str(bc_t).upper() not in self.hollow_exempt_bcs:
                         hol_bp, _ = measure_blueprint_truss_quality(mask_u8 > 0)
                         if hol_bp < self.bp_min_hollow:
                             continue

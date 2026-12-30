@@ -255,10 +255,13 @@ def test_v57_colab_notebook_integrity_and_inviolable_rules():
     # Zero placeholders & zero BESO supervision
     assert "Placeholder" not in full_code and "eval_benchmark" not in full_code
     assert "beso_fast" not in full_code
-    # Must NEVER pass --allow-p1-remove to train_selfplay_step.py in v5.7
+    # Must PASS --allow-p1-remove (so softmax suppresses P1 REMOVE logits on --forbid-p1-remove data),
+    # --selfplay-fraction 1.0 (avoid Stage-5 warmup dilution), and --sp-hollow-exempt-bcs BRIDGE_MBB!
     for src in code_sources:
         if "train_selfplay_step.py" in src:
-            assert "'--allow-p1-remove'" not in src
+            assert "'--allow-p1-remove'" in src
+            assert "'--selfplay-fraction', '1.0'" in src
+            assert "'--sp-hollow-exempt-bcs', 'BRIDGE_MBB'" in src
             assert "'--wu-bp-strategies', 'NONE'" in src
             assert "'--awr-beta'" in src
             assert "'--strict-stop-filter'" in src
@@ -296,6 +299,21 @@ def test_v57_torch_weighted_policy_loss_and_swa_optional(tmp_path: Path):
     assert float(op_policy_loss(op_l, op_t, sample_weights=torch.tensor([4.0, 0.25])).item()) < float(
         op_policy_loss(op_l, op_t, sample_weights=torch.tensor([0.25, 4.0])).item()
     )
+
+    # Verify softmax suppression mechanic: valid_remove=1 + target_remove=0 gives positive grad on REM logits
+    # (pushing them DOWN), whereas valid_remove=0 gives exact 0.0 gradient!
+    logits_p1 = torch.zeros((1, 2, 4, 4, 2), dtype=torch.float32, requires_grad=True)
+    target_p1 = torch.zeros((1, 2, 4, 4, 2), dtype=torch.float32)
+    target_p1[0, 0, 0, 0, 0] = 1.0
+    lmask_allow = torch.ones_like(logits_p1)
+    policy_loss(logits_p1, target_p1, legal_mask=lmask_allow).backward()
+    assert float(logits_p1.grad[0, 1].mean().item()) > 0.0, "valid_remove=1 must push target=0 P1 REMOVE logits DOWN!"
+
+    logits_p1_masked = torch.zeros((1, 2, 4, 4, 2), dtype=torch.float32, requires_grad=True)
+    lmask_zero = torch.ones_like(logits_p1_masked)
+    lmask_zero[:, 1] = 0.0
+    policy_loss(logits_p1_masked, target_p1, legal_mask=lmask_zero).backward()
+    assert float(logits_p1_masked.grad[0, 1].abs().max().item()) == 0.0, "valid_remove=0 masks out P1 REMOVE gradient!"
 
     # SWA averages parameters cleanly
     p1 = tmp_path / "ep1.pt"
