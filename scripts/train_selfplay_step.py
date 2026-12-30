@@ -38,6 +38,7 @@ if str(REPO_ROOT) not in sys.path:
 from alphabuilder.src.neural.dataset import TopologyDatasetV31, make_symmetry_collate_fn
 from alphabuilder.src.neural.model import build_model
 from alphabuilder.src.neural.phys_uvit import PhysUViT3D
+from alphabuilder.src.logic.selfplay.v57_training import stratified_train_val_game_split
 from alphabuilder.src.neural.selfplay_dataset import (
     BucketedResolutionBatchSampler,
     CounterfactualPairDataset,
@@ -118,7 +119,60 @@ def _normalize_eval_batch(batch: dict) -> dict:
         batch["op_target"] = torch.tensor([[0.5, 0.5, 0.0]], dtype=torch.float32).expand(B, -1).clone()
     if "op_mask" not in batch:
         batch["op_mask"] = torch.zeros((B,), dtype=torch.float32)
+    if "policy_weight" not in batch:
+        batch["policy_weight"] = torch.ones((B,), dtype=torch.float32)
     return batch
+
+
+def _build_swa_checkpoint(
+    epoch_ckpt_paths: List[Path],
+    out_path: Path,
+    last_k: int,
+    base_cfg: dict,
+) -> Optional[Path]:
+    """
+    Build unweighted Stochastic Weight Averaging (`swa_model.pt`) across the last `last_k`
+    saved epoch checkpoints. `PhysUViT3D` uses GroupNorm/LayerNorm (zero BatchNorm), so
+    exact parameter averaging requires no BN stat recalibration.
+    """
+    valid_paths = [p for p in epoch_ckpt_paths if p.exists() and zipfile.is_zipfile(p)]
+    if last_k <= 1 or len(valid_paths) < 2:
+        return None
+    chosen = valid_paths[-int(last_k) :]
+    acc: Dict[str, torch.Tensor] = {}
+    epochs_used: List[int] = []
+    n = len(chosen)
+    for idx, p in enumerate(chosen):
+        payload = torch.load(p, map_location="cpu", weights_only=False)
+        sd = payload["model_state_dict"] if isinstance(payload, dict) and "model_state_dict" in payload else payload
+        epochs_used.append(int(payload.get("epoch", idx)) if isinstance(payload, dict) else idx)
+        for k, v in sd.items():
+            if not torch.is_tensor(v):
+                continue
+            if idx == 0:
+                acc[k] = v.detach().clone().to(dtype=torch.float64 if v.is_floating_point() else v.dtype)
+            elif v.is_floating_point():
+                acc[k].add_(v.detach().to(dtype=torch.float64))
+    avg_sd: Dict[str, torch.Tensor] = {}
+    first_payload = torch.load(chosen[0], map_location="cpu", weights_only=False)
+    first_sd = first_payload["model_state_dict"] if isinstance(first_payload, dict) and "model_state_dict" in first_payload else first_payload
+    for k, v in acc.items():
+        if v.is_floating_point():
+            avg_sd[k] = (v / float(n)).to(dtype=first_sd[k].dtype)
+        else:
+            avg_sd[k] = v
+    swa_payload = {
+        "epoch": int(epochs_used[-1]),
+        "swa_epochs": epochs_used,
+        "model_state_dict": avg_sd,
+        "metrics": {"swa_num_checkpoints": n, "swa_epochs": epochs_used},
+        "val_loss": float("nan"),
+        "config": dict(base_cfg),
+    }
+    tmp_path = out_path.with_suffix(out_path.suffix + ".tmp")
+    torch.save(swa_payload, tmp_path)
+    os.replace(tmp_path, out_path)
+    return out_path
 
 
 def _build_sed_input_batch(
@@ -281,6 +335,7 @@ def _run_epoch(
             sed_mask = batch["sed_mask"].to(device, non_blocking=True)
             t_op = batch["op_target"].to(device, non_blocking=True)
             op_mask = batch["op_mask"].to(device, non_blocking=True)
+            pol_w = batch["policy_weight"].to(device, non_blocking=True) if is_train else None
 
             bs = float(state.shape[0])
             if is_train and optimizer is not None:
@@ -318,6 +373,8 @@ def _run_epoch(
                     pred_op_logits=aux.get("op_logits"),
                     target_op=t_op,
                     op_mask=op_mask,
+                    policy_weights=pol_w,
+                    blueprint_weights=pol_w,
                     lambda_policy=lambda_policy,
                     lambda_value=lambda_value,
                     lambda_bp=lambda_bp,
@@ -365,7 +422,7 @@ def _run_epoch(
                 optimizer.zero_grad(set_to_none=True)
                 with torch.amp.autocast("cuda", enabled=use_amp):
                     _, _, pred_bp0 = model(state_empty, domain_mask=dm, return_blueprint=True)
-                    bp0_t = blueprint_loss(pred_bp0, t_bp, blueprint_mask=bp_mask)
+                    bp0_t = blueprint_loss(pred_bp0, t_bp, blueprint_mask=bp_mask, sample_weights=pol_w)
                     bp0_scaled = float(lambda_bp_empty) * bp0_t
                 if scaler is not None and use_amp:
                     scaler.scale(bp0_scaled).backward()
@@ -557,6 +614,27 @@ def main() -> None:
     parser.add_argument("--lambda-bp-empty", type=float, default=0.50)
     parser.add_argument("--bp-head-lr-mult", type=float, default=1.0)
     parser.add_argument("--eval-bp-empty", action="store_true", default=False)
+    # Stage 6 v5.7 training upgrades (all off by default for 100% backward compatibility)
+    parser.add_argument("--awr-beta", type=float, default=0.0, help="Family-normalized AWR temperature (>0 enables return-weighted policy/BP, e.g. 0.15)")
+    parser.add_argument("--awr-clip-min", type=float, default=0.25)
+    parser.add_argument("--awr-clip-max", type=float, default=4.0)
+    parser.add_argument("--episode-len-norm", action="store_true", default=False, help="Normalize policy gradient weight by 1/n_pol_steps per episode (fixes 96-step heavy-episode bias)")
+    parser.add_argument("--db-recency-weights", type=str, default="", help="Optional comma-separated recency multipliers aligned with --selfplay-dbs (e.g. '0.6,1.0,1.5')")
+    parser.add_argument("--strict-stop-filter", action="store_true", default=False, help="Block STOP op_target supervision on overweight/MAX_PHASE2_STEPS/low-hollow trajectories (v5.7)")
+    parser.add_argument("--stop-max-volume", type=float, default=0.140)
+    parser.add_argument("--stop-min-hollow", type=float, default=0.20)
+    parser.add_argument("--stop-max-p2-steps", type=int, default=92)
+    parser.add_argument("--stop-min-score", type=float, default=0.45)
+    parser.add_argument("--td-lookahead-alpha", type=float, default=0.0, help="Optional Phase-2 multi-step value lookahead blend weight (0.0=disabled, e.g. 0.25)")
+    parser.add_argument("--td-lookahead-horizon", type=int, default=4)
+    parser.add_argument("--td-lookahead-gamma", type=float, default=0.97)
+    parser.add_argument("--res-balance-alpha", type=float, default=0.0, help="Temperature upsampling for rare 3D resolution buckets (0.0=disabled, e.g. 0.40)")
+    parser.add_argument("--res-max-repeat", type=int, default=6)
+    parser.add_argument("--stratified-val-split", action="store_true", default=False, help="Stratify train/val game split by (bc_type, resolution) protecting rare buckets (v5.7)")
+    parser.add_argument("--early-stopping-patience", type=int, default=0, help="Stop training after N epochs without improvement (0=disabled)")
+    parser.add_argument("--early-stopping-metric", type=str, default="combined_val_loss", choices=["combined_val_loss", "val_mae"])
+    parser.add_argument("--save-epoch-checkpoints", action="store_true", default=False, help="Save epoch_N.pt per epoch in out-dir for SWA/audit")
+    parser.add_argument("--swa-last-k", type=int, default=0, help="Average the last K epoch checkpoints into swa_model.pt at end of training (0=disabled)")
     parser.add_argument("--resume", action="store_true", default=False, help="Resume training from out-dir/last_model.pt + train_metrics.json if present")
     parser.add_argument("--num-workers", type=int, default=-1)
     parser.add_argument("--device", type=str, default="auto")
@@ -578,16 +656,25 @@ def main() -> None:
     if not all_games:
         raise RuntimeError(f"No self-play games found across {sp_paths}")
 
-    rng = random.Random(args.seed)
-    shuffled_games = list(all_games)
-    rng.shuffle(shuffled_games)
-    if len(shuffled_games) >= 4:
-        n_val_g = max(1, int(round(0.15 * len(shuffled_games))))
-        val_games = shuffled_games[:n_val_g]
-        train_games = shuffled_games[n_val_g:]
+    if args.stratified_val_split:
+        train_games, val_games = stratified_train_val_game_split(sp_paths, val_frac=0.15, seed=args.seed)
     else:
-        train_games = shuffled_games
-        val_games = []
+        rng = random.Random(args.seed)
+        shuffled_games = list(all_games)
+        rng.shuffle(shuffled_games)
+        if len(shuffled_games) >= 4:
+            n_val_g = max(1, int(round(0.15 * len(shuffled_games))))
+            val_games = shuffled_games[:n_val_g]
+            train_games = shuffled_games[n_val_g:]
+        else:
+            train_games = shuffled_games
+            val_games = []
+
+    db_rec_weights = (
+        [float(x.strip()) for x in args.db_recency_weights.split(",") if x.strip()]
+        if args.db_recency_weights.strip()
+        else None
+    )
 
     wu_bp_strats = [s.strip() for s in args.wu_bp_strategies.split(",") if s.strip()] or None
     wu_bp_muted = bool(wu_bp_strats and any(s.upper() == "NONE" for s in wu_bp_strats))
@@ -606,6 +693,19 @@ def main() -> None:
         policy_min_hollow=args.sp_policy_min_hollow,
         p1_policy_min_hollow=args.sp_p1_policy_min_hollow,
         require_multisup_connected=args.sp_require_multisup,
+        awr_beta=args.awr_beta,
+        awr_clip_min=args.awr_clip_min,
+        awr_clip_max=args.awr_clip_max,
+        episode_len_norm=args.episode_len_norm,
+        db_recency_weights=db_rec_weights,
+        strict_stop_filter=args.strict_stop_filter,
+        stop_max_volume=args.stop_max_volume,
+        stop_min_hollow=args.stop_min_hollow,
+        stop_max_p2_steps=args.stop_max_p2_steps,
+        stop_min_score=args.stop_min_score,
+        td_lookahead_alpha=args.td_lookahead_alpha,
+        td_lookahead_horizon=args.td_lookahead_horizon,
+        td_lookahead_gamma=args.td_lookahead_gamma,
     )
     sp_val = (
         SelfPlayDataset(
@@ -793,6 +893,8 @@ def main() -> None:
         rank=rank,
         world_size=world_size,
         seed=args.seed,
+        res_balance_alpha=args.res_balance_alpha,
+        max_bucket_repeat=args.res_max_repeat,
     )
     collate_fn = make_symmetry_collate_fn(enable_rot90=True)
 
@@ -832,11 +934,18 @@ def main() -> None:
     )
 
     best_score = float("inf")
+    es_best = float("inf")
+    es_bad_epochs = 0
     history: List[dict] = list(resume_history)
+    saved_epoch_paths: List[Path] = []
     if history:
         cand_best = args.out_dir / "best_model.pt"
         if cand_best.exists() and zipfile.is_zipfile(cand_best):
             best_score = min(float(r.get("combined_val_loss", float("inf"))) for r in history)
+        for r in history:
+            ep_p = args.out_dir / f"epoch_{int(r.get('epoch', 0))}.pt"
+            if ep_p.exists() and zipfile.is_zipfile(ep_p):
+                saved_epoch_paths.append(ep_p)
         for _ in range(start_epoch):
             scheduler.step()
     baseline_val_pair = None
@@ -1000,9 +1109,52 @@ def main() -> None:
                 tmp_m.write_text(json.dumps(history, indent=2), encoding="utf-8")
                 os.replace(tmp_m, args.out_dir / "train_metrics.json")
                 _save(args.out_dir / "last_model.pt", epoch, rec)
+                if args.save_epoch_checkpoints or args.swa_last_k > 1:
+                    ep_ckpt = args.out_dir / f"epoch_{epoch + 1}.pt"
+                    _save(ep_ckpt, epoch, rec)
+                    saved_epoch_paths.append(ep_ckpt)
                 if comb_loss < best_score:
                     best_score = comb_loss
                     _save(args.out_dir / "best_model.pt", epoch, rec)
+
+            stop_now = False
+            if int(args.early_stopping_patience) > 0:
+                if args.early_stopping_metric == "val_mae" and val_sp_m is not None:
+                    es_val = float(val_sp_m.get("value_mae", comb_loss))
+                else:
+                    es_val = float(comb_loss)
+                if es_val < es_best - 1e-5:
+                    es_best = es_val
+                    es_bad_epochs = 0
+                else:
+                    es_bad_epochs += 1
+                    if is_main:
+                        print(
+                            f"[EARLY-STOP] {args.early_stopping_metric}={es_val:.4f} >= best {es_best:.4f} "
+                            f"({es_bad_epochs}/{args.early_stopping_patience})",
+                            flush=True,
+                        )
+                    if es_bad_epochs >= int(args.early_stopping_patience):
+                        stop_now = True
+            if is_distributed:
+                stop_t = torch.tensor([1 if stop_now else 0], dtype=torch.int32, device=device)
+                dist.broadcast(stop_t, src=0)
+                stop_now = bool(int(stop_t.item()) == 1)
+            if stop_now:
+                if is_main:
+                    print(f"[EARLY-STOP] Triggered at epoch {epoch + 1}/{args.epochs}!", flush=True)
+                break
+
+        if is_main and int(args.swa_last_k) > 1:
+            swa_cfg = {**cfg, "architecture": arch}
+            swa_p = _build_swa_checkpoint(
+                saved_epoch_paths,
+                args.out_dir / "swa_model.pt",
+                last_k=int(args.swa_last_k),
+                base_cfg=swa_cfg,
+            )
+            if swa_p is not None:
+                print(f"[SWA] Saved averaged checkpoint ({args.swa_last_k} epochs) -> {swa_p}", flush=True)
     finally:
         if is_distributed and dist.is_initialized():
             dist.destroy_process_group()

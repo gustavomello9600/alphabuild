@@ -41,6 +41,12 @@ HELD_OUT_BLIND_CANTILEVERS: Tuple[Tuple[int, int, str], ...] = (
     (54, 26, "FULL_CLAMP"),  # T1_cantilever_asymmetric_top
 )
 
+# Held-out OOD G4 exact configuration (must never appear in multires training)
+HELD_OUT_OOD_MULTIRES: Tuple[Tuple[Tuple[int, int, int], int, int, str], ...] = (
+    ((48, 24, 12), 47, 14, "FULL_CLAMP"),  # G4_thick_3d_48x24x12
+    ((56, 28, 8), 53, 20, "RAIL_XY"),      # T4_unseen_res_56x28x8
+)
+
 # Normalized progressive tier weights across generations (T0, T1, T2, T3)
 CURRICULUM_SCHEDULE: Dict[int, Tuple[float, float, float, float]] = {
     1: (0.60, 0.40, 0.00, 0.00),
@@ -134,6 +140,26 @@ def is_near_blind_scenario(
     return False
 
 
+def is_near_ood_multires_scenario(
+    resolution: Tuple[int, int, int],
+    load_config: Dict[str, Any],
+    bc_type: str,
+    tol_xy: int = 2,
+) -> bool:
+    """Return True if a multi-resolution candidate matches held-out G4 or blind T4 neighborhoods."""
+    res_t = tuple(int(v) for v in resolution)
+    lx = int(load_config["x"])
+    ly = int(load_config["y"])
+    bc = str(bc_type).upper()
+    for h_res, hx, hy, h_bc in HELD_OUT_OOD_MULTIRES:
+        if res_t == h_res and bc == h_bc and abs(lx - hx) <= tol_xy and abs(ly - hy) <= tol_xy:
+            return True
+    # Never sample blind T4's exact unseen resolution (56, 28, 8) in training
+    if res_t == (56, 28, 8):
+        return True
+    return False
+
+
 def _paint_load_patch(
     forces: np.ndarray,
     resolution: Tuple[int, int, int],
@@ -162,9 +188,11 @@ def _sample_tier0_scenario(
     family_prefix: str = "cantilever",
     bc_type_override: Optional[str] = None,
     asymmetric_y: bool = False,
+    extreme_long_span: bool = False,
+    eccentric_z_prob: Optional[float] = None,
 ) -> SelfPlayScenario:
     nx, ny, nz = resolution
-    x_lo = min(nx - 1, max(nx // 2, 24))
+    x_lo = min(nx - 1, max(int(round(0.80 * nx)), nx - 12)) if extreme_long_span else min(nx - 1, max(nx // 2, 24))
     x_hi = nx - 1
     y_lo = min(ny - 4, 4)
     y_hi = max(y_lo, ny - 5)
@@ -173,17 +201,28 @@ def _sample_tier0_scenario(
         lx = int(rng.randint(x_lo, x_hi))
         if asymmetric_y and ny >= 20:
             if rng.random() < 0.5:
-                ly = int(rng.randint(y_lo, max(y_lo, ny // 3)))
+                ly = int(rng.randint(y_lo, max(y_lo, ny // 4 if extreme_long_span else ny // 3)))
             else:
-                ly = int(rng.randint(min(y_hi, (2 * ny) // 3), y_hi))
+                ly = int(rng.randint(min(y_hi, (3 * ny) // 4 if extreme_long_span else (2 * ny) // 3), y_hi))
         else:
             ly = int(rng.randint(y_lo, y_hi))
-        zs, ze = _sample_z_band(nz, rng, eccentric_prob=0.50 if bc_type_override == "RAIL_XY" else 0.45)
+        z_p = (
+            float(eccentric_z_prob)
+            if eccentric_z_prob is not None
+            else (0.50 if bc_type_override == "RAIL_XY" else 0.45)
+        )
+        zs, ze = _sample_z_band(nz, rng, eccentric_prob=z_p)
         bc_type = str(bc_type_override).upper() if bc_type_override else ("RAIL_XY" if rng.random() < 0.45 else "FULL_CLAMP")
         cfg = {"x": lx, "y": ly, "z_start": zs, "z_end": ze, "bc_type": bc_type}
-        if resolution != (64, 32, 8) or (
-            not is_near_canonical_scenario(cfg, bc_type, tol_xy=1)
-            and not is_near_blind_scenario(cfg, bc_type, tol_xy=2)
+        if (
+            not is_near_ood_multires_scenario(resolution, cfg, bc_type, tol_xy=2)
+            and (
+                resolution != (64, 32, 8)
+                or (
+                    not is_near_canonical_scenario(cfg, bc_type, tol_xy=1)
+                    and not is_near_blind_scenario(cfg, bc_type, tol_xy=2)
+                )
+            )
         ):
             mx, my, mz = generate_bc_masks(resolution, bc_type)
             bc_masks = np.stack([mx, my, mz], axis=0).astype(np.float32)
@@ -459,25 +498,62 @@ BALANCED_FAMILY_SLOTS_V56: Tuple[str, ...] = (
 )
 
 
+# Stage 6 v5.7 bottleneck-targeted 12-slot balanced quota:
+# - 2x thick 3D nz=12 multires slots + 1x general multires slot (3/12 = 25% multires; fixes G4 data starvation!)
+# - 2x true 2-support BRIDGE_MBB (with v5.7 hollow arch-tie blueprint)
+# - 2x extreme long-span asymmetric FULL_CLAMP (S2-like corner cantilevers, strictly disjoint from S1-S6/T1)
+# - 2x asymmetric 3D eccentric RAIL_XY, 1x dual_pad_angled, 1x keepout_window, 1x corner_or_twoload
+# Strictly excludes canonical S1-S6, OOD G4 exact neighborhood, AND frozen blind test suite T1-T6.
+BALANCED_FAMILY_SLOTS_V57: Tuple[str, ...] = (
+    "multires_3d_thick",
+    "bridge_mbb",
+    "full_clamp_asym_extreme",
+    "rail_xy_asym",
+    "dual_pad_angled",
+    "multires_3d_thick",
+    "bridge_mbb",
+    "full_clamp_asym_extreme",
+    "rail_xy_asym",
+    "keepout_window",
+    "multires_3d",
+    "corner_or_twoload",
+)
+
+
 def sample_balanced_family_scenario(
     slot_index: int,
     rng: Optional[random.Random] = None,
     mode: str = "v54",
 ) -> SelfPlayScenario:
     """
-    Deterministic 12-slot balanced family sampler for Stage 6 v5.4+/v5.6 self-play so every
+    Deterministic 12-slot balanced family sampler for Stage 6 v5.4+/v5.6/v5.7 self-play so every
     generation guarantees coverage across FULL_CLAMP (centered & asymmetric), RAIL_XY
     (centered, asymmetric & 3D eccentric), BRIDGE_MBB, KEEPOUT_WINDOW, DUAL_PAD_CLAMP,
-    PARTIAL_CLAMP, multires 3D (`48x24x12` / `48x32x8` / `64x24x8`), and CORNER_L/two-point
-    loads, while strictly excluding held-out canonical `S1-S6` and frozen blind `T1-T6`.
+    PARTIAL_CLAMP, multires 3D (`48x24x12` / `56x24x12` / `48x28x12` / `48x32x8` / `64x24x8`),
+    and CORNER_L/two-point loads, while strictly excluding held-out S1-S6, G4, and blind T1-T6.
     """
     r = rng if rng is not None else random.Random()
-    slots = BALANCED_FAMILY_SLOTS_V56 if str(mode).lower() == "v56" else BALANCED_FAMILY_SLOTS
+    m = str(mode).lower()
+    if m == "v57":
+        slots = BALANCED_FAMILY_SLOTS_V57
+    elif m == "v56":
+        slots = BALANCED_FAMILY_SLOTS_V56
+    else:
+        slots = BALANCED_FAMILY_SLOTS
     slot = slots[int(slot_index) % len(slots)]
     if slot == "full_clamp_general":
         return _sample_tier0_scenario((64, 32, 8), r, tier_override=0, bc_type_override="FULL_CLAMP", asymmetric_y=False)
     if slot == "full_clamp_asym":
         return _sample_tier0_scenario((64, 32, 8), r, tier_override=0, bc_type_override="FULL_CLAMP", asymmetric_y=True)
+    if slot == "full_clamp_asym_extreme":
+        return _sample_tier0_scenario(
+            (64, 32, 8),
+            r,
+            tier_override=0,
+            bc_type_override="FULL_CLAMP",
+            asymmetric_y=True,
+            extreme_long_span=True,
+        )
     if slot == "rail_xy_general":
         return _sample_tier0_scenario((64, 32, 8), r, tier_override=0, bc_type_override="RAIL_XY", asymmetric_y=False)
     if slot == "rail_xy_asym":
@@ -490,6 +566,21 @@ def sample_balanced_family_scenario(
         return _sample_tier1_scenario((64, 32, 8), r, tier_override=1, variant_override="dual_pad_angled")
     if slot == "partial_center_3d":
         return _sample_tier1_scenario((64, 32, 8), r, tier_override=1, variant_override="partial_center_3d")
+    if slot == "multires_3d_thick":
+        # Thick 3D domains (nz=12 -> Z=3 bottleneck tokens, Wl=2 load tokens) with high eccentric-Z rate
+        thick_cycle = ((48, 24, 12), (56, 24, 12), (48, 28, 12))
+        cycle_idx = (int(slot_index) // 6) % len(thick_cycle)
+        res_choice = thick_cycle[cycle_idx]
+        bc_ov = "FULL_CLAMP" if (int(slot_index) % 3 != 0) else "RAIL_XY"
+        return _sample_tier0_scenario(
+            res_choice,
+            r,
+            tier_override=3,
+            family_prefix="multires_thick",
+            bc_type_override=bc_ov,
+            asymmetric_y=bool(int(slot_index) % 2 == 0),
+            eccentric_z_prob=0.80,
+        )
     if slot == "multires_3d":
         res_cycle = ((48, 24, 12), (48, 32, 8), (64, 24, 8))
         res_choice = res_cycle[(int(slot_index) // len(BALANCED_FAMILY_SLOTS)) % len(res_cycle)]
@@ -594,6 +685,92 @@ def build_ood_benchmark_scenarios() -> List[Dict[str, Any]]:
             "domain_mask": None,
         }
     )
+
+    return specs
+
+
+def build_proxy_validation_scenarios() -> List[Dict[str, Any]]:
+    """
+    Construct a fast 4-scenario internal rollout proxy suite `P1-P4` for checkpoint
+    selection (`best` vs `last` vs `swa`) WITHOUT peeking at canonical `S1-S6`,
+    OOD `G1-G4`, or frozen blind `T1-T6`.
+    """
+    specs: List[Dict[str, Any]] = []
+
+    # P1: Asymmetric long cantilever (disjoint from S2/T1)
+    res1 = (64, 32, 8)
+    mx1, my1, mz1 = generate_bc_masks(res1, "FULL_CLAMP")
+    bc1 = np.stack([mx1, my1, mz1], axis=0).astype(np.float32)
+    f1 = np.zeros((3, *res1), dtype=np.float32)
+    cfg1 = {"x": 57, "y": 8, "z_start": 2, "z_end": 4, "bc_type": "FULL_CLAMP"}
+    _paint_load_patch(f1, res1, cfg1, (0.0, -1.0, 0.0))
+    specs.append({
+        "id": "P1_proxy_asym_cantilever",
+        "title": "Proxy P1: Cantilever assimetrica (x=57, y=8)",
+        "resolution": res1,
+        "bc_type": "FULL_CLAMP",
+        "load_config": cfg1,
+        "bc_masks": bc1,
+        "forces": f1,
+        "domain_mask": None,
+    })
+
+    # P2: MBB Bridge shifted slightly right (disjoint from G2 x=32 and T5 x=20)
+    res2 = (64, 32, 8)
+    bc2 = np.zeros((3, *res2), dtype=np.float32)
+    bc2[:, 0, 0:6, :] = 1.0
+    bc2[1, 63, 0:6, :] = 1.0
+    f2 = np.zeros((3, *res2), dtype=np.float32)
+    cfg2 = {"x": 36, "y": 30, "z_start": 2, "z_end": 4, "bc_type": "BRIDGE_MBB"}
+    _paint_load_patch(f2, res2, cfg2, (0.0, -1.0, 0.0))
+    specs.append({
+        "id": "P2_proxy_bridge_mbb",
+        "title": "Proxy P2: Ponte MBB (pino + rolete, x=36)",
+        "resolution": res2,
+        "bc_type": "BRIDGE_MBB",
+        "load_config": cfg2,
+        "bc_masks": bc2,
+        "forces": f2,
+        "domain_mask": None,
+    })
+
+    # P3: RAIL_XY eccentric with keepout window
+    res3 = (64, 32, 8)
+    mx3, my3, mz3 = generate_bc_masks(res3, "RAIL_XY")
+    bc3 = np.stack([mx3, my3, mz3], axis=0).astype(np.float32)
+    f3 = np.zeros((3, *res3), dtype=np.float32)
+    cfg3 = {"x": 54, "y": 22, "z_start": 4, "z_end": 6, "bc_type": "RAIL_XY"}
+    _paint_load_patch(f3, res3, cfg3, (0.0, -1.0, 0.0))
+    dm3 = np.ones(res3, dtype=np.float32)
+    dm3[20:34, 11:21, :] = 0.0
+    specs.append({
+        "id": "P3_proxy_keepout_rail",
+        "title": "Proxy P3: RAIL_XY com janela proibida (x=54, y=22)",
+        "resolution": res3,
+        "bc_type": "RAIL_XY",
+        "load_config": cfg3,
+        "bc_masks": bc3,
+        "forces": f3,
+        "domain_mask": dm3,
+    })
+
+    # P4: Thick 3D multi-res (52x24x12, Z=3 bottleneck tokens, disjoint from G4 48x24x12 and T4 56x28x8)
+    res4 = (52, 24, 12)
+    mx4, my4, mz4 = generate_bc_masks(res4, "FULL_CLAMP")
+    bc4 = np.stack([mx4, my4, mz4], axis=0).astype(np.float32)
+    f4 = np.zeros((3, *res4), dtype=np.float32)
+    cfg4 = {"x": 49, "y": 10, "z_start": 8, "z_end": 10, "bc_type": "FULL_CLAMP"}
+    _paint_load_patch(f4, res4, cfg4, (0.0, -1.0, 0.0))
+    specs.append({
+        "id": "P4_proxy_thick_3d_52x24x12",
+        "title": "Proxy P4: Bloco 3D espesso (52x24x12, Z excentrico)",
+        "resolution": res4,
+        "bc_type": "FULL_CLAMP",
+        "load_config": cfg4,
+        "bc_masks": bc4,
+        "forces": f4,
+        "domain_mask": None,
+    })
 
     return specs
 
@@ -744,5 +921,91 @@ def build_blind_test_scenarios() -> List[Dict[str, Any]]:
             "domain_mask": None,
         }
     )
+
+    return specs
+
+
+def build_proxy_validation_scenarios() -> List[Dict[str, Any]]:
+    """
+    Construct a fast 4-scenario internal rollout proxy suite `P1-P4` for checkpoint
+    selection (`best` vs `last` vs `swa`) WITHOUT peeking at canonical `S1-S6`,
+    OOD `G1-G4`, or frozen blind `T1-T6`.
+    """
+    specs: List[Dict[str, Any]] = []
+
+    # P1: Asymmetric long cantilever (disjoint from S2/T1)
+    res1 = (64, 32, 8)
+    mx1, my1, mz1 = generate_bc_masks(res1, "FULL_CLAMP")
+    bc1 = np.stack([mx1, my1, mz1], axis=0).astype(np.float32)
+    f1 = np.zeros((3, *res1), dtype=np.float32)
+    cfg1 = {"x": 57, "y": 8, "z_start": 2, "z_end": 4, "bc_type": "FULL_CLAMP"}
+    _paint_load_patch(f1, res1, cfg1, (0.0, -1.0, 0.0))
+    specs.append({
+        "id": "P1_proxy_asym_cantilever",
+        "title": "Proxy P1: Cantilever assimetrica (x=57, y=8)",
+        "resolution": res1,
+        "bc_type": "FULL_CLAMP",
+        "load_config": cfg1,
+        "bc_masks": bc1,
+        "forces": f1,
+        "domain_mask": None,
+    })
+
+    # P2: MBB Bridge shifted slightly right (disjoint from G2 x=32 and T5 x=20)
+    res2 = (64, 32, 8)
+    bc2 = np.zeros((3, *res2), dtype=np.float32)
+    bc2[:, 0, 0:6, :] = 1.0
+    bc2[1, 63, 0:6, :] = 1.0
+    f2 = np.zeros((3, *res2), dtype=np.float32)
+    cfg2 = {"x": 36, "y": 30, "z_start": 2, "z_end": 4, "bc_type": "BRIDGE_MBB"}
+    _paint_load_patch(f2, res2, cfg2, (0.0, -1.0, 0.0))
+    specs.append({
+        "id": "P2_proxy_bridge_mbb",
+        "title": "Proxy P2: Ponte MBB (pino + rolete, x=36)",
+        "resolution": res2,
+        "bc_type": "BRIDGE_MBB",
+        "load_config": cfg2,
+        "bc_masks": bc2,
+        "forces": f2,
+        "domain_mask": None,
+    })
+
+    # P3: RAIL_XY eccentric with keepout window
+    res3 = (64, 32, 8)
+    mx3, my3, mz3 = generate_bc_masks(res3, "RAIL_XY")
+    bc3 = np.stack([mx3, my3, mz3], axis=0).astype(np.float32)
+    f3 = np.zeros((3, *res3), dtype=np.float32)
+    cfg3 = {"x": 54, "y": 22, "z_start": 4, "z_end": 6, "bc_type": "RAIL_XY"}
+    _paint_load_patch(f3, res3, cfg3, (0.0, -1.0, 0.0))
+    dm3 = np.ones(res3, dtype=np.float32)
+    dm3[20:34, 11:21, :] = 0.0
+    specs.append({
+        "id": "P3_proxy_keepout_rail",
+        "title": "Proxy P3: RAIL_XY com janela proibida (x=54, y=22)",
+        "resolution": res3,
+        "bc_type": "RAIL_XY",
+        "load_config": cfg3,
+        "bc_masks": bc3,
+        "forces": f3,
+        "domain_mask": dm3,
+    })
+
+    # P4: Thick 3D multi-res (52x24x12, Z=3 bottleneck tokens, disjoint from G4 48x24x12 and T4 56x28x8)
+    res4 = (52, 24, 12)
+    mx4, my4, mz4 = generate_bc_masks(res4, "FULL_CLAMP")
+    bc4 = np.stack([mx4, my4, mz4], axis=0).astype(np.float32)
+    f4 = np.zeros((3, *res4), dtype=np.float32)
+    cfg4 = {"x": 49, "y": 10, "z_start": 8, "z_end": 10, "bc_type": "FULL_CLAMP"}
+    _paint_load_patch(f4, res4, cfg4, (0.0, -1.0, 0.0))
+    specs.append({
+        "id": "P4_proxy_thick_3d_52x24x12",
+        "title": "Proxy P4: Bloco 3D espesso (52x24x12, Z excentrico)",
+        "resolution": res4,
+        "bc_type": "FULL_CLAMP",
+        "load_config": cfg4,
+        "bc_masks": bc4,
+        "forces": f4,
+        "domain_mask": None,
+    })
 
     return specs

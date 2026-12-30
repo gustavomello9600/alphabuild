@@ -120,6 +120,7 @@ def _run_worker_shard(args: argparse.Namespace) -> None:
             v55_close_truss_tournament=bool(getattr(args, "v55_close_truss_tournament", False) and not args.legacy_mcts),
             v56_arrival_sync=bool(getattr(args, "v56_arrival_sync", False) and not args.legacy_mcts),
             forbid_p1_remove=bool(getattr(args, "forbid_p1_remove", False) and not args.legacy_mcts),
+            v57_inertia_push_tournament=bool(getattr(args, "v57_inertia_push_tournament", False) and not args.legacy_mcts),
             use_best_of_episode_targets=not args.legacy_mcts,
             tier_weights=tier_weights,  # type: ignore[arg-type]
             seed=ep_seed,
@@ -324,8 +325,8 @@ def main() -> None:
         "--balanced-family-mode",
         type=str,
         default="v54",
-        choices=["v54", "v56"],
-        help="Slot schedule for --balanced-family-quota (`v56` doubles quota on asym FULL_CLAMP, asym 3D RAIL_XY, and 2-support BRIDGE_MBB)",
+        choices=["v54", "v56", "v57"],
+        help="Slot schedule for --balanced-family-quota (`v57` allocates 3/12 multires 3D with nz=12, 2/12 BRIDGE_MBB, 2/12 extreme asym FULL_CLAMP)",
     )
     parser.add_argument(
         "--v55-sync-p1-chords",
@@ -350,6 +351,12 @@ def main() -> None:
         action="store_true",
         default=False,
         help="Training-only Phase-1 REMOVE mask to prevent premature support detachment on BRIDGE_MBB/CORNER_L (never used in eval).",
+    )
+    parser.add_argument(
+        "--v57-inertia-push-tournament",
+        action="store_true",
+        default=False,
+        help="Training-only Stage 6 v5.7 2-step outer-fiber ADD + core REM counterfactual probe (100% BESO-free; never used in eval).",
     )
     parser.add_argument("--shard-offset", type=int, default=0, help="Global episode offset for --balanced-family-quota across parallel shards")
     parser.add_argument("--resume-shard", action="store_true", default=False, help="Resume worker shard from completed episodes already committed in --shard-db")
@@ -525,6 +532,8 @@ def main() -> None:
                     cmd.append("--v56-arrival-sync")
                 if getattr(args, "forbid_p1_remove", False) and not args.legacy_mcts:
                     cmd.append("--forbid-p1-remove")
+                if getattr(args, "v57_inertia_push_tournament", False) and not args.legacy_mcts:
+                    cmd.append("--v57-inertia-push-tournament")
                 if args.balanced_family_quota:
                     cmd.extend(["--balanced-family-quota", "--balanced-family-mode", str(args.balanced_family_mode)])
                 elif args.v44_mcts:

@@ -50,6 +50,7 @@ def policy_loss(
     policy_mask: Optional[torch.Tensor] = None,
     temperature: float = 1.0,
     phase: Optional[str] = None,
+    sample_weights: Optional[torch.Tensor] = None,
 ) -> torch.Tensor:
     """
     Masked joint KL-divergence / Cross-Entropy loss over legal actions (Add + Remove).
@@ -61,6 +62,7 @@ def policy_loss(
         policy_mask: Optional (B,) mask (0 on stationary final frames with no action mass)
         temperature: Softmax temperature matching MCTS expansion
         phase: Optional phase hint used only when legal_mask is None
+        sample_weights: Optional (B,) non-negative per-sample AWR/episode weights
     """
     logits_f = pred.float()
     target_f = target.float()
@@ -97,6 +99,12 @@ def policy_loss(
 
     if not valid_sample.any():
         return pred.sum() * 0.0
+
+    if sample_weights is not None:
+        w = sample_weights.float().reshape(-1)[valid_sample].clamp(min=0.0)
+        w_sum = w.sum()
+        if float(w_sum.item()) > 1e-8:
+            return (kl_per_sample[valid_sample] * w).sum() / w_sum
 
     return kl_per_sample[valid_sample].mean()
 
@@ -210,6 +218,7 @@ def op_policy_loss(
     pred_op_logits: torch.Tensor,
     target_op: torch.Tensor,
     op_mask: Optional[torch.Tensor] = None,
+    sample_weights: Optional[torch.Tensor] = None,
 ) -> torch.Tensor:
     """Masked KL-divergence loss over global operation logits [ADD, REMOVE, STOP]."""
     logits_f = pred_op_logits.float()
@@ -227,6 +236,11 @@ def op_policy_loss(
         valid = valid & (op_mask.reshape(-1) > 0.5)
     if not valid.any():
         return pred_op_logits.sum() * 0.0
+    if sample_weights is not None:
+        w = sample_weights.float().reshape(-1)[valid].clamp(min=0.0)
+        w_sum = w.sum()
+        if float(w_sum.item()) > 1e-8:
+            return (kl[valid] * w).sum() / w_sum
     return kl[valid].mean()
 
 
@@ -418,6 +432,8 @@ def compute_total_loss(
     pred_op_logits: Optional[torch.Tensor] = None,
     target_op: Optional[torch.Tensor] = None,
     op_mask: Optional[torch.Tensor] = None,
+    policy_weights: Optional[torch.Tensor] = None,
+    blueprint_weights: Optional[torch.Tensor] = None,
     lambda_policy: float = LAMBDA_POLICY,
     lambda_value: float = LAMBDA_VALUE,
     lambda_bp: float = LAMBDA_BLUEPRINT_WARMUP,
@@ -438,13 +454,19 @@ def compute_total_loss(
         target_policy,
         legal_mask=legal_mask,
         policy_mask=policy_mask,
+        sample_weights=policy_weights,
     )
     v_loss = weighted_value_loss(pred_value, target_value, w_neg=w_neg, beta=huber_beta)
     total = lambda_policy * p_loss + lambda_value * v_loss
 
     bp_val = 0.0
     if pred_blueprint is not None and target_blueprint is not None and lambda_bp > 0.0:
-        bp_loss_tensor = blueprint_loss(pred_blueprint, target_blueprint, blueprint_mask=blueprint_mask)
+        bp_loss_tensor = blueprint_loss(
+            pred_blueprint,
+            target_blueprint,
+            blueprint_mask=blueprint_mask,
+            sample_weights=blueprint_weights,
+        )
         total = total + lambda_bp * bp_loss_tensor
         bp_val = float(bp_loss_tensor.detach().item())
 
@@ -472,7 +494,9 @@ def compute_total_loss(
 
     op_val = 0.0
     if pred_op_logits is not None and target_op is not None and lambda_op > 0.0:
-        op_loss_tensor = op_policy_loss(pred_op_logits, target_op, op_mask=op_mask)
+        op_loss_tensor = op_policy_loss(
+            pred_op_logits, target_op, op_mask=op_mask, sample_weights=policy_weights
+        )
         total = total + lambda_op * op_loss_tensor
         op_val = float(op_loss_tensor.detach().item())
 

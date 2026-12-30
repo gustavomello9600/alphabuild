@@ -25,6 +25,13 @@ import torch
 from torch.utils.data import Dataset, Sampler
 
 from alphabuilder.src.logic.mcts.legal_moves import get_legal_moves
+from alphabuilder.src.logic.selfplay.v57_training import (
+    build_resolution_balanced_bucket_indices,
+    compute_awr_game_weights,
+    compute_td_lookahead_values,
+    is_stop_target_eligible,
+    stratified_train_val_game_split,
+)
 from alphabuilder.src.logic.storage import (
     deserialize_array,
     deserialize_sparse,
@@ -87,6 +94,19 @@ class SelfPlayDataset(Dataset):
         policy_min_hollow: float = 0.0,
         p1_policy_min_hollow: float = 0.0,
         require_multisup_connected: bool = False,
+        awr_beta: float = 0.0,
+        awr_clip_min: float = 0.25,
+        awr_clip_max: float = 4.0,
+        episode_len_norm: bool = False,
+        db_recency_weights: Optional[Sequence[float]] = None,
+        strict_stop_filter: bool = False,
+        stop_max_volume: float = 0.140,
+        stop_min_hollow: float = 0.20,
+        stop_max_p2_steps: int = 92,
+        stop_min_score: float = 0.45,
+        td_lookahead_alpha: float = 0.0,
+        td_lookahead_horizon: int = 4,
+        td_lookahead_gamma: float = 0.97,
     ):
         self.db_paths = [Path(p) for p in db_paths]
         self.allowed_game_ids = {str(g) for g in allowed_game_ids} if allowed_game_ids is not None else None
@@ -105,11 +125,30 @@ class SelfPlayDataset(Dataset):
         self.policy_min_hollow = float(max(0.0, policy_min_hollow))
         self.p1_policy_min_hollow = float(max(0.0, p1_policy_min_hollow))
         self.require_multisup_connected = bool(require_multisup_connected)
+        self.awr_beta = float(max(0.0, awr_beta))
+        self.awr_clip_min = float(max(0.01, awr_clip_min))
+        self.awr_clip_max = float(max(self.awr_clip_min, awr_clip_max))
+        self.episode_len_norm = bool(episode_len_norm)
+        self.db_recency_weights = (
+            [float(w) for w in db_recency_weights]
+            if db_recency_weights is not None
+            else None
+        )
+        self.strict_stop_filter = bool(strict_stop_filter)
+        self.stop_max_volume = float(stop_max_volume)
+        self.stop_min_hollow = float(stop_min_hollow)
+        self.stop_max_p2_steps = int(stop_max_p2_steps)
+        self.stop_min_score = float(stop_min_score)
+        self.td_lookahead_alpha = float(min(max(td_lookahead_alpha, 0.0), 1.0))
+        self.td_lookahead_horizon = int(max(1, td_lookahead_horizon))
+        self.td_lookahead_gamma = float(min(max(td_lookahead_gamma, 0.0), 1.0))
         self.bp_eligible_games_count: int = 0
         self.bp_eligible_by_bc: Dict[str, int] = {}
         self.p2_policy_masked_games_count: int = 0
         self.p1_policy_masked_games_count: int = 0
         self.multisup_rejected_games_count: int = 0
+        self.stop_filtered_games_count: int = 0
+        self.game_policy_weights: Dict[str, float] = {}
 
         self.games: Dict[str, dict] = {}
         self._game_idx_to_id: List[str] = []
@@ -123,6 +162,7 @@ class SelfPlayDataset(Dataset):
         self._values: np.ndarray = np.zeros((0,), dtype=np.float32)
         self._compliances: np.ndarray = np.zeros((0,), dtype=np.float32)
         self._policy_valid_flag: np.ndarray = np.zeros((0,), dtype=np.uint8)
+        self._policy_weights: np.ndarray = np.ones((0,), dtype=np.float32)
         self._is_probe: np.ndarray = np.zeros((0,), dtype=np.uint8)
 
         self._load_all()
@@ -142,10 +182,16 @@ class SelfPlayDataset(Dataset):
         gid_to_idx: Dict[str, int] = {}
         # Candidate best connected state per game for optional KataGo-style self-play Blueprint supervision
         bp_candidates: Dict[str, Tuple[float, bytes, str, Tuple[int, int, int]]] = {}
+        game_awr_records: Dict[str, Dict[str, object]] = {}
 
-        for db_path in self.db_paths:
+        for db_idx, db_path in enumerate(self.db_paths):
             if not db_path.exists():
                 continue
+            db_rec_w = (
+                float(self.db_recency_weights[db_idx])
+                if (self.db_recency_weights is not None and db_idx < len(self.db_recency_weights))
+                else 1.0
+            )
             conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
             try:
                 cur = conn.cursor()
@@ -187,6 +233,9 @@ class SelfPlayDataset(Dataset):
                             "domain_mask": dm_arr,
                             "bc_type": str(bc_type_raw or "UNKNOWN"),
                             "blueprint": None,
+                            "final_volume": None,
+                            "final_hollow": None,
+                            "n_p2_steps": 0,
                         }
 
                 if not game_meta:
@@ -245,11 +294,15 @@ class SelfPlayDataset(Dataset):
                     game_p2_hollow_ok = True
                     game_p1_hollow_ok = True
                     game_multisup_ok = True
-                    if reached_phase2 and (
+                    n_p2_steps_game = sum(1 for r_p in rows if r_p[2] == "REFINEMENT")
+                    self.games[gkey]["n_p2_steps"] = int(n_p2_steps_game)
+                    need_last_geom = bool(
                         self.policy_min_hollow > 0.0
                         or self.p1_policy_min_hollow > 0.0
                         or self.require_multisup_connected
-                    ):
+                        or self.strict_stop_filter
+                    )
+                    if reached_phase2 and need_last_geom:
                         from ..logic.selfplay.p2_control import measure_blueprint_truss_quality
                         from ..logic.selfplay.reward import check_structure_connectivity
 
@@ -260,8 +313,11 @@ class SelfPlayDataset(Dataset):
                                 break
                         if last_conn_blob is not None:
                             last_arr = deserialize_array(last_conn_blob)
-                            if self.policy_min_hollow > 0.0 or self.p1_policy_min_hollow > 0.0:
+                            last_vol = float((last_arr > 0.5).mean())
+                            self.games[gkey]["final_volume"] = last_vol
+                            if self.policy_min_hollow > 0.0 or self.p1_policy_min_hollow > 0.0 or self.strict_stop_filter:
                                 hol_fin, _ = measure_blueprint_truss_quality(last_arr > 0.5)
+                                self.games[gkey]["final_hollow"] = float(hol_fin)
                                 if self.policy_min_hollow > 0.0 and hol_fin < self.policy_min_hollow:
                                     game_p2_hollow_ok = False
                                     self.p2_policy_masked_games_count += 1
@@ -283,12 +339,11 @@ class SelfPlayDataset(Dataset):
                                     self.multisup_rejected_games_count += 1
                                     bp_candidates.pop(gkey, None)
 
-                    for i, row in enumerate(rows):
-                        _, _step, phase_str, d_blob, va_blob, vr_blob, is_conn, comp_fem, val_tgt, fem_r, fin_r, sed_blob = row
-                        if self.phase_filter and phase_str != self.phase_filter:
-                            continue
-
-                        has_visits = bool((va_blob and len(va_blob) > 0) or (vr_blob and len(vr_blob) > 0))
+                    raw_row_vals: List[float] = []
+                    row_phases: List[str] = []
+                    row_conns: List[bool] = []
+                    for row in rows:
+                        _, _step, phase_str, _d_b, _va, _vr, is_conn, _cf, val_tgt, fem_r, fin_r, _sb = row
                         if val_tgt is not None and np.isfinite(val_tgt):
                             v_val = float(val_tgt)
                         elif fem_r is not None and np.isfinite(fem_r):
@@ -299,7 +354,31 @@ class SelfPlayDataset(Dataset):
                             v_val = float(fin_score)
                         else:
                             v_val = -1.0
-                        v_val = float(np.clip(v_val, -1.0, 1.0))
+                        raw_row_vals.append(float(np.clip(v_val, -1.0, 1.0)))
+                        row_phases.append(str(phase_str))
+                        row_conns.append(bool(is_conn))
+
+                    adj_row_vals = (
+                        compute_td_lookahead_values(
+                            row_phases,
+                            row_conns,
+                            raw_row_vals,
+                            alpha=self.td_lookahead_alpha,
+                            horizon=self.td_lookahead_horizon,
+                            gamma=self.td_lookahead_gamma,
+                        )
+                        if self.td_lookahead_alpha > 0.0
+                        else raw_row_vals
+                    )
+
+                    n_pol_ok_game = 0
+                    for i, row in enumerate(rows):
+                        _, _step, phase_str, d_blob, va_blob, vr_blob, is_conn, comp_fem, val_tgt, fem_r, fin_r, sed_blob = row
+                        if self.phase_filter and phase_str != self.phase_filter:
+                            continue
+
+                        has_visits = bool((va_blob and len(va_blob) > 0) or (vr_blob and len(vr_blob) > 0))
+                        v_val = adj_row_vals[i]
 
                         pol_ok = False
                         if has_visits:
@@ -319,6 +398,8 @@ class SelfPlayDataset(Dataset):
                                 cur_ok = bool(is_conn and fem_r is not None and np.isfinite(fem_r) and float(fem_r) > -0.99)
                                 delta_ok = (next_fem is None) or (fem_r is not None and next_fem >= float(fem_r) - self.policy_delta_tol)
                                 pol_ok = cur_ok and delta_ok and game_p2_hollow_ok and game_multisup_ok
+                        if pol_ok:
+                            n_pol_ok_game += 1
 
                         d0 = len(buf)
                         buf.extend(d_blob)
@@ -346,6 +427,15 @@ class SelfPlayDataset(Dataset):
                         comp_list.append(comp_val)
                         pol_valid_list.append(1 if pol_ok else 0)
                         probe_list.append(0)
+
+                    game_awr_records[gkey] = {
+                        "game_id": gkey,
+                        "group_key": (self.games[gkey]["bc_type"], self.games[gkey]["resolution"]),
+                        "score": fin_score,
+                        "n_pol_steps": n_pol_ok_game,
+                        "recency_weight": db_rec_w,
+                        "connected": bool(reached_phase2 and game_multisup_ok and (fin_score is not None and fin_score > -0.80)),
+                    }
 
                 if self.include_probes and self.phase_filter in (None, "REFINEMENT"):
                     has_probes = cur.execute(
@@ -420,6 +510,28 @@ class SelfPlayDataset(Dataset):
         self._compliances = np.asarray(comp_list, dtype=np.float32)
         self._policy_valid_flag = np.asarray(pol_valid_list, dtype=np.uint8)
         self._is_probe = np.asarray(probe_list, dtype=np.uint8)
+
+        # Compute v5.7 family-normalized AWR + episode-length + recency policy weights
+        use_weights = bool(
+            self.awr_beta > 0.0
+            or self.episode_len_norm
+            or (self.db_recency_weights is not None and any(abs(w - 1.0) > 1e-6 for w in self.db_recency_weights))
+        )
+        if use_weights and game_awr_records:
+            self.game_policy_weights = compute_awr_game_weights(
+                list(game_awr_records.values()),
+                awr_beta=self.awr_beta,
+                episode_len_norm=self.episode_len_norm,
+                clip_min=self.awr_clip_min,
+                clip_max=self.awr_clip_max,
+            )
+            self._policy_weights = np.asarray(
+                [self.game_policy_weights.get(self._game_idx_to_id[int(gi)], 1.0) for gi in self._game_indices],
+                dtype=np.float32,
+            )
+        else:
+            self.game_policy_weights = {g: 1.0 for g in self._game_idx_to_id}
+            self._policy_weights = np.ones((len(self._game_indices),), dtype=np.float32)
 
     def get_sample_resolution(self, idx: int) -> Tuple[int, int, int]:
         gid = self._game_idx_to_id[int(self._game_indices[idx])]
@@ -553,7 +665,22 @@ class SelfPlayDataset(Dataset):
             policy_mask = 1.0
             op_target = np.array([add_mass / pol_sum, rem_mass / pol_sum, 0.0], dtype=np.float32)
             op_mask = 1.0
-        elif is_final and is_connected and (not bool(self._is_probe[idx])) and phase == "REFINEMENT" and value > -0.8:
+        elif is_stop_target_eligible(
+            is_final=is_final,
+            is_connected=is_connected,
+            is_probe=bool(self._is_probe[idx]),
+            phase=phase,
+            value=value,
+            strict_stop_filter=self.strict_stop_filter,
+            final_volume=ginfo.get("final_volume"),
+            final_hollow=ginfo.get("final_hollow"),
+            n_p2_steps=int(ginfo.get("n_p2_steps", 0)),
+            bc_type=str(ginfo.get("bc_type", "")),
+            stop_max_volume=self.stop_max_volume,
+            stop_min_hollow=self.stop_min_hollow,
+            stop_max_p2_steps=self.stop_max_p2_steps,
+            stop_min_score=self.stop_min_score,
+        ):
             policy = np.zeros_like(policy, dtype=np.float32)
             policy_mask = 0.0
             op_target = np.array([0.0, 0.0, 1.0], dtype=np.float32)
@@ -564,12 +691,15 @@ class SelfPlayDataset(Dataset):
             op_target = np.array([0.5, 0.5, 0.0], dtype=np.float32)
             op_mask = 0.0
 
+        pol_w = float(self._policy_weights[idx]) if idx < len(self._policy_weights) else 1.0
+
         return {
             "state": torch.from_numpy(np.ascontiguousarray(state)).float(),
             "domain_mask": torch.from_numpy(np.ascontiguousarray(domain_mask)).float(),
             "policy": torch.from_numpy(np.ascontiguousarray(policy)).float(),
             "legal_mask": torch.from_numpy(np.ascontiguousarray(legal_mask)).float(),
             "policy_mask": torch.tensor(policy_mask, dtype=torch.float32),
+            "policy_weight": torch.tensor(pol_w, dtype=torch.float32),
             "value": torch.tensor([value], dtype=torch.float32),
             "blueprint": torch.from_numpy(np.ascontiguousarray(blueprint)).float(),
             "blueprint_mask": torch.tensor(1.0 if bp_valid else 0.0, dtype=torch.float32),
@@ -687,6 +817,8 @@ class MixedReplayDataset(Dataset):
             sample["op_target"] = torch.tensor([0.5, 0.5, 0.0], dtype=torch.float32)
         if "op_mask" not in sample:
             sample["op_mask"] = torch.tensor(0.0, dtype=torch.float32)
+        if "policy_weight" not in sample:
+            sample["policy_weight"] = torch.tensor(1.0, dtype=torch.float32)
         return sample
 
 
@@ -694,7 +826,8 @@ class BucketedResolutionBatchSampler(Sampler[List[int]]):
     """
     Groups dataset indices by spatial `(D, H, W)` resolution before yielding batches so
     multi-resolution Tier-3 domains train cleanly alongside `(64, 32, 8)` with 0% padding.
-    Supports distributed DDP sharding (`rank`, `world_size`).
+    Supports distributed DDP sharding (`rank`, `world_size`) and optional v5.7 rare-resolution
+    temperature upsampling (`res_balance_alpha`).
     """
 
     def __init__(
@@ -706,6 +839,8 @@ class BucketedResolutionBatchSampler(Sampler[List[int]]):
         rank: int = 0,
         world_size: int = 1,
         seed: int = 42,
+        res_balance_alpha: float = 0.0,
+        max_bucket_repeat: int = 6,
     ):
         self.dataset = dataset
         self.batch_size = max(1, int(batch_size))
@@ -714,6 +849,8 @@ class BucketedResolutionBatchSampler(Sampler[List[int]]):
         self.rank = int(rank)
         self.world_size = max(1, int(world_size))
         self.seed = int(seed)
+        self.res_balance_alpha = float(min(max(res_balance_alpha, 0.0), 1.0))
+        self.max_bucket_repeat = int(max(1, max_bucket_repeat))
         self.epoch = 0
 
     def set_epoch(self, epoch: int) -> None:
@@ -728,9 +865,18 @@ class BucketedResolutionBatchSampler(Sampler[List[int]]):
             buckets.setdefault(tuple(int(v) for v in res), []).append(idx)  # type: ignore[arg-type]
 
         rng = np.random.default_rng(self.seed + self.epoch * 7919)
+        if self.res_balance_alpha > 0.0:
+            balanced = build_resolution_balanced_bucket_indices(
+                buckets,
+                res_balance_alpha=self.res_balance_alpha,
+                max_bucket_repeat=self.max_bucket_repeat,
+                rng=rng,
+            )
+        else:
+            balanced = {res: np.asarray(idxs, dtype=np.int64) for res, idxs in buckets.items()}
+
         batches: List[List[int]] = []
-        for _res, idxs in sorted(buckets.items()):
-            arr = np.asarray(idxs, dtype=np.int64)
+        for _res, arr in sorted(balanced.items()):
             if self.shuffle:
                 rng.shuffle(arr)
             for start in range(0, len(arr), self.batch_size):

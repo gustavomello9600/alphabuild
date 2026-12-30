@@ -190,6 +190,7 @@ class EpisodeConfig:
     v55_close_truss_tournament: bool = False  # Training-only Phase-2 truss closure + anti-amputation shield + post-closure trim (never used in eval)
     v56_arrival_sync: bool = False            # Training-only Stage 6 v5.6 distance-based arrival gate in P1 + 1-step bridge closure in P2 (never used in eval)
     forbid_p1_remove: bool = False            # Training-only Phase-1 REMOVE mask (prevents early bridge_mbb/corner_l detachment; never used in eval)
+    v57_inertia_push_tournament: bool = False # Training-only Stage 6 v5.7 2-step outer-fiber ADD + core REM counterfactual probe (100% BESO-free; never used in eval)
     p2_v42_batch_schedule: Tuple[int, ...] = (48, 32, 16, 8, 4)
     p2_v44_batch_schedule: Tuple[int, ...] = (48, 32, 24, 16, 12)
     p2_sed_guided_candidates: bool = False
@@ -630,6 +631,39 @@ def _build_beso_filtered_add_batch(
     sed_nbr = ndimage.maximum_filter(filt_sed, size=3)
     add_scores = sed_nbr[add_coords[:, 0], add_coords[:, 1], add_coords[:, 2]]
     add_order = np.argsort(add_scores)[::-1]
+    return [
+        (0, int(add_coords[idx, 0]), int(add_coords[idx, 1]), int(add_coords[idx, 2]))
+        for idx in add_order[: int(k_target)]
+    ]
+
+
+def _build_v57_outer_fiber_add_batch(
+    density: np.ndarray,
+    bc_tuple: Tuple[np.ndarray, np.ndarray, np.ndarray],
+    sed_map: np.ndarray,
+    k_target: int,
+    domain_mask: Optional[np.ndarray] = None,
+    sigma: float = 1.15,
+) -> List[Tuple[int, int, int, int]]:
+    """
+    Training-only Stage 6 v5.7 outer-fiber ADD candidate biased by transverse lever arm
+    `|y - y_mid| / (ny/2)` times filtered FEM SED (100% BESO-free). Used in 2-step
+    counterfactual inertia-push probing to escape heavy low-hollow local minima (e.g. S2).
+    """
+    valid_add = get_legal_add_moves(
+        density, threshold=0.5, bc_masks=bc_tuple, domain_mask=domain_mask
+    )
+    add_coords = np.argwhere(valid_add > 0)
+    if add_coords.size == 0 or k_target <= 0:
+        return []
+    ny = int(density.shape[1])
+    y_mid = 0.5 * float(ny - 1)
+    filt_sed = compute_beso_filtered_sed(density, sed_map, sigma=sigma)
+    sed_nbr = ndimage.maximum_filter(filt_sed, size=3)
+    base_scores = sed_nbr[add_coords[:, 0], add_coords[:, 1], add_coords[:, 2]].astype(np.float64)
+    lever = np.abs(add_coords[:, 1].astype(np.float64) - y_mid) / max(1.0, 0.5 * float(ny))
+    scores = base_scores * (1.0 + 1.5 * lever * lever)
+    add_order = np.argsort(scores)[::-1]
     return [
         (0, int(add_coords[idx, 0]), int(add_coords[idx, 1]), int(add_coords[idx, 2]))
         for idx in add_order[: int(k_target)]
@@ -1794,6 +1828,76 @@ def _run_episode_loop(
                     domain_mask=state.domain_mask,
                 )
                 _try_candidate("v50_beso_add", add_acts_t)
+
+            # Stage 6 v5.7 training-only 2-step inertia-push counterfactual probe (100% BESO-free):
+            # When overweight (>=11.5%) or stalled, probe outer-fiber ADD followed by core REM
+            # so Value/Pair heads see high-inertia redistribution while keeping every executed
+            # step a pure single-op ADD or REMOVE move compatible with unchanged v4.5 inference.
+            if (
+                config.v57_inertia_push_tournament
+                and not v55_needs_closure
+                and (vol_frac >= 0.115 or p2_no_improve_streak >= 2)
+            ):
+                k_push = min(int(current_config.action_batch_size), max(8, k_rem_main))
+                outer_add = _build_v57_outer_fiber_add_batch(
+                    state.density,
+                    bc_tuple,
+                    sed_map,
+                    k_target=k_push,
+                    domain_mask=state.domain_mask,
+                )
+                ev_mid = _try_candidate("v57_outer_add_probe", outer_add)
+                if ev_mid is not None and ev_mid[3]["is_connected"] and ev_mid[7] is not None:
+                    d_mid, _h_mid, _v_mid, _i_mid, _f_mid, _c_mid, _dp_mid, sed_mid, _fr_mid, _tot_mid = ev_mid
+                    rem_core_after = _build_beso_filtered_rem_batch(
+                        d_mid,
+                        bc_tuple,
+                        force_tuple,
+                        state.load_config,
+                        sed_mid,
+                        k_target=k_push,
+                        min_vol_frac=0.06,
+                        prefer_thick_interior=True,
+                        protect_mask=v55_protect_mask,
+                    )
+                    if rem_core_after:
+                        probes_run_local[0] += 1
+                        d_push = apply_micro_batch(d_mid, rem_core_after)
+                        h_push = _density_hash(d_push)
+                        if h_push not in seen_t_hashes:
+                            seen_t_hashes.add(h_push)
+                            v_push = float((d_push > 0.5).mean())
+                            i_push = analyze_structure_islands(
+                                d_push, state.load_config, threshold=0.5, bc_masks=bc_tuple, forces=force_tuple
+                            )
+                            if i_push["is_connected"]:
+                                f_push = evaluate_main_island(
+                                    d_push,
+                                    state.load_config,
+                                    i_push["main_island_mask"],
+                                    bc_type=bc_type,
+                                    backend=config.fem_backend,
+                                    bc_masks=bc_masks_arg,
+                                    forces=forces_arg,
+                                    compute_sed=config.record_sed_map,
+                                )
+                                if f_push.valid:
+                                    c_push = float(f_push.compliance)
+                                    dp_push = float(f_push.max_displacement)
+                                    fr_push = float(calculate_reward(c_push, v_push, True, dp_push))
+                                    record_fem_probe(
+                                        db_path=db_path,
+                                        game_id=state.game_id,
+                                        step=state.current_step,
+                                        probe_type="v57_inertia_push_2step",
+                                        density=d_push,
+                                        is_connected=True,
+                                        compliance_fem=c_push,
+                                        max_displacement=dp_push,
+                                        volume_fraction=v_push,
+                                        fem_reward=fr_push,
+                                        sed_map=f_push.sed_map if config.record_sed_map else None,
+                                    )
 
             probes_run += probes_run_local[0]
 

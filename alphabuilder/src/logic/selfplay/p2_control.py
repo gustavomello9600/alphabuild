@@ -863,10 +863,62 @@ def build_euler_bernoulli_blueprint(
                         skel[v] = True
         if len(sup_anchors) >= 2:
             a0, a1 = sup_anchors[0], sup_anchors[-1]
+            p_a0 = float(np.dot(np.array(a0, dtype=np.float64), arch_side))
+            p_a1 = float(np.dot(np.array(a1, dtype=np.float64), arch_side))
+            p_tie = 0.5 * (p_a0 + p_a1)
+            c_all_loads = load_pts.mean(axis=0)
+            p_top = max(float(np.dot(c_all_loads, arch_side)), p_tie + 4.0)
+            # Repel interior core between compression arch and bottom tension tie (v5.7 hollow bridge)
+            a_mid = 0.5 * (p_tie + p_top)
+            a_half = max(2.0, 0.22 * (p_top - p_tie))
+            span_x_min = min(float(a0[0]), float(a1[0]))
+            span_x_max = max(float(a0[0]), float(a1[0]))
+            x_center = 0.5 * (span_x_min + span_x_max)
+            x_half = max(4.0, 0.35 * (span_x_max - span_x_min))
+            bridge_core_void = (
+                np.exp(-0.5 * ((arch_c - a_mid) / a_half) ** 2)
+                * np.exp(-0.5 * ((gx - x_center) / x_half) ** 2)
+            )
+            # Rebuild arch legs with core repulsion so arch stays cleanly arched above the tie
+            skel[:] = False
+            for a in sup_anchors:
+                a_arr = np.array(a, dtype=np.float64)
+                for lk in range(1, n_load + 1):
+                    l_mask_k = load_lbl == lk
+                    c_lk = np.argwhere(l_mask_k).mean(axis=0)
+                    span_d = float(np.linalg.norm(c_lk - a_arr))
+                    if span_d > 1e-3:
+                        u_s = (c_lk - a_arr) / span_d
+                        s_proj = np.clip(
+                            ((gx - a[0]) * u_s[0] + (gy - a[1]) * u_s[1] + (gz - a[2]) * u_s[2]) / span_d,
+                            0.0,
+                            1.0,
+                        )
+                        a_start = float(np.dot(a_arr, arch_side))
+                        a_end = float(np.dot(c_lk, arch_side))
+                        a_env = (
+                            a_start
+                            + (a_end - a_start) * (s_proj ** 0.65)
+                            + 0.5 * (a_max - max(a_start, a_end)) * (4.0 * s_proj * (1.0 - s_proj))
+                        )
+                        a_env = np.minimum(a_max - 1.0, a_env)
+                        cost_arch = (
+                            1.0
+                            + 0.65 * np.abs(arch_c - a_env)
+                            + 0.30 * np.abs(gz - float(c_lk[2]))
+                            + 3.5 * bridge_core_void
+                        )
+                        for v in _dijkstra_3d_path(cost_arch, valid, a, l_mask_k):
+                            skel[v] = True
             goal_a1 = np.zeros(shape, dtype=bool)
             goal_a1[a1] = True
             p_a = 0.5 * (float(np.dot(a0, u_perp)) + float(np.dot(a1, u_perp)))
-            cost_tie = 1.0 + 0.60 * np.abs(perp_coord - p_a) + 0.30 * np.abs(gz - z_load_mid)
+            cost_tie = (
+                1.0
+                + 0.70 * np.abs(perp_coord - p_a)
+                + 0.30 * np.abs(gz - z_load_mid)
+                + 3.5 * bridge_core_void
+            )
             for v in _dijkstra_3d_path(cost_tie, valid, a0, goal_a1):
                 skel[v] = True
     else:
