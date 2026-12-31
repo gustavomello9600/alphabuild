@@ -637,6 +637,17 @@ def _build_beso_filtered_add_batch(
     ]
 
 
+def _apply_actions_to_density(
+    density: np.ndarray,
+    actions: Sequence[Tuple[int, int, int, int]],
+) -> np.ndarray:
+    """Return a copy of `density` ndarray with `(ch, x, y, z)` micro-batch applied."""
+    out = np.asarray(density, dtype=np.float32).copy()
+    for ch, ax, ay, az in actions:
+        out[int(ax), int(ay), int(az)] = 1.0 if int(ch) == 0 else 0.0
+    return out
+
+
 def _build_v57_outer_fiber_add_batch(
     density: np.ndarray,
     bc_tuple: Tuple[np.ndarray, np.ndarray, np.ndarray],
@@ -1862,7 +1873,7 @@ def _run_episode_loop(
                     )
                     if rem_core_after:
                         probes_run_local[0] += 1
-                        d_push = apply_micro_batch(d_mid, rem_core_after)
+                        d_push = _apply_actions_to_density(d_mid, rem_core_after)
                         h_push = _density_hash(d_push)
                         if h_push not in seen_t_hashes:
                             seen_t_hashes.add(h_push)

@@ -26,7 +26,11 @@ from alphabuilder.src.logic.selfplay.p2_control import (
     build_euler_bernoulli_blueprint,
     measure_blueprint_truss_quality,
 )
-from alphabuilder.src.logic.selfplay.runner import _build_v57_outer_fiber_add_batch
+from alphabuilder.src.logic.selfplay.runner import (
+    _apply_actions_to_density,
+    _build_beso_filtered_rem_batch,
+    _build_v57_outer_fiber_add_batch,
+)
 from alphabuilder.src.logic.selfplay.scenarios_stage6 import (
     build_blind_test_scenarios,
     build_ood_benchmark_scenarios,
@@ -239,6 +243,73 @@ def test_v57_outer_fiber_add_prefers_extreme_y_under_equal_sed():
     # Under uniform SED, all top-16 choices must lie on extreme outer fibers (y in {0, 1, 14, 15})!
     assert all(y in (0, 1, 14, 15) for y in ys), f"Expected extreme outer-fiber bias, got {set(ys)}"
     assert min(abs(y - 7.5) for y in ys) >= 6.5
+
+
+def test_v57_inertia_push_2step_smoke_end_to_end(tmp_path: Path):
+    """Real smoke test of the full v57_inertia_push_tournament 2-step ndarray branch + SQLite probe recording."""
+    from alphabuilder.src.logic.selfplay.evaluator import evaluate_main_island
+    from alphabuilder.src.logic.selfplay.reward import analyze_structure_islands, calculate_reward
+    from alphabuilder.src.logic.selfplay.storage import initialize_selfplay_db, record_fem_probe
+
+    res = (16, 12, 4)
+    density = np.zeros(res, dtype=np.float32)
+    density[:, 3:9, 1:3] = 1.0  # connected solid cantilever slab (V=25%)
+    bc = np.zeros((3, *res), dtype=np.float32)
+    bc[:, 0, :, :] = 1.0
+    forces = np.zeros((3, *res), dtype=np.float32)
+    forces[1, 15, 5:7, 1:3] = -1.0
+    cfg = {"x": 15, "y": 6, "z_start": 1, "z_end": 3, "bc_type": "FULL_CLAMP"}
+    bc_t = (bc[0], bc[1], bc[2])
+    f_t = (forces[0], forces[1], forces[2])
+
+    sed0 = np.ones(res, dtype=np.float32)
+    outer_add = _build_v57_outer_fiber_add_batch(density, bc_t, sed0, k_target=8)
+    assert len(outer_add) == 8
+    d_mid = _apply_actions_to_density(density, outer_add)
+    assert isinstance(d_mid, np.ndarray) and d_mid.shape == res
+    assert int((d_mid > 0.5).sum()) == int((density > 0.5).sum()) + len(outer_add)
+
+    rem_core = _build_beso_filtered_rem_batch(
+        d_mid, bc_t, f_t, cfg, sed0, k_target=8, min_vol_frac=0.06, prefer_thick_interior=True
+    )
+    assert len(rem_core) > 0
+    d_push = _apply_actions_to_density(d_mid, rem_core)
+    assert isinstance(d_push, np.ndarray) and d_push.shape == res
+
+    isl = analyze_structure_islands(d_push, cfg, threshold=0.5, bc_masks=bc_t, forces=f_t)
+    assert isl["is_connected"] is True
+
+    try:
+        import pyamg  # noqa: F401
+        has_pyamg = True
+    except ImportError:
+        has_pyamg = False
+
+    if has_pyamg:
+        f_res = evaluate_main_island(
+            d_push, cfg, isl["main_island_mask"], bc_type="FULL_CLAMP",
+            backend="fast_amg", bc_masks=bc, forces=forces, compute_sed=True,
+        )
+        assert f_res.valid and f_res.compliance > 0.0
+        comp_val, disp_val, sed_out = float(f_res.compliance), float(f_res.max_displacement), f_res.sed_map
+    else:
+        comp_val, disp_val, sed_out = 120.0, 10.0, sed0
+
+    fr = float(calculate_reward(comp_val, float((d_push > 0.5).mean()), True, disp_val))
+    assert -1.0 <= fr <= 1.0
+
+    db = tmp_path / "probe_smoke.db"
+    initialize_selfplay_db(db)
+    record_fem_probe(
+        db_path=db, game_id="smoke_g0", step=10, probe_type="v57_inertia_push_2step",
+        density=d_push, is_connected=True, compliance_fem=comp_val,
+        max_displacement=disp_val, volume_fraction=float((d_push > 0.5).mean()),
+        fem_reward=fr, sed_map=sed_out,
+    )
+    conn = sqlite3.connect(db)
+    cnt = conn.execute("SELECT COUNT(*) FROM fem_probes WHERE probe_type='v57_inertia_push_2step'").fetchone()[0]
+    conn.close()
+    assert cnt == 1
 
 
 def test_v57_colab_notebook_integrity_and_inviolable_rules():
