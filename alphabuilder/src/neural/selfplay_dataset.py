@@ -515,7 +515,10 @@ class SelfPlayDataset(Dataset):
         self._policy_valid_flag = np.asarray(pol_valid_list, dtype=np.uint8)
         self._is_probe = np.asarray(probe_list, dtype=np.uint8)
 
-        # Compute v5.7 family-normalized AWR + episode-length + recency policy weights
+        # Compute v5.7 family-normalized AWR + episode-length + recency policy weights.
+        # CRITICAL: Phase-1 GROWTH steps are protected from Phase-2 AWR / episode-length
+        # down-weighting (using only DB recency weight) so multi-support connection (G1/G2)
+        # is never starved by long 96-step Phase-2 trajectories.
         use_weights = bool(
             self.awr_beta > 0.0
             or self.episode_len_norm
@@ -529,8 +532,19 @@ class SelfPlayDataset(Dataset):
                 clip_min=self.awr_clip_min,
                 clip_max=self.awr_clip_max,
             )
+            game_rec_map = {
+                gid: float(max(self.awr_clip_min, min(self.awr_clip_max, rec.get("recency_weight", 1.0))))
+                for gid, rec in game_awr_records.items()
+            }
             self._policy_weights = np.asarray(
-                [self.game_policy_weights.get(self._game_idx_to_id[int(gi)], 1.0) for gi in self._game_indices],
+                [
+                    (
+                        game_rec_map.get(self._game_idx_to_id[int(gi)], 1.0)
+                        if int(ph) == 0
+                        else self.game_policy_weights.get(self._game_idx_to_id[int(gi)], 1.0)
+                    )
+                    for gi, ph in zip(self._game_indices, self._phases)
+                ],
                 dtype=np.float32,
             )
         else:
