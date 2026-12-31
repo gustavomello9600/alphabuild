@@ -1,0 +1,200 @@
+% Classic, restrained black-and-white LaTeX partial technical study for AlphaBuild Stage 6 v5.7 (Gen 15 in progress).
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{fontspec}
+\usepackage[brazilian]{babel}
+\usepackage[top=2.1cm,bottom=2.1cm,left=2.0cm,right=2.0cm,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage[most]{tcolorbox}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage[plainpages=false,pdfpagelabels=true]{hyperref}
+
+\definecolor{datablue}{HTML}{1F4E79}
+\definecolor{datasky}{HTML}{5B9BD5}
+\definecolor{datagreen}{HTML}{2E7D32}
+\definecolor{datared}{HTML}{C62828}
+\definecolor{dataslate}{HTML}{455A64}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=black!80!blue,
+  citecolor=black!75,
+  urlcolor=black!80!blue,
+  pdftitle={Relatorio Tecnico Parcial AlphaBuild Stage 6 v5.7 (R1b e Gen 15)},
+  pdfauthor={Projeto AlphaBuild / AlphaBuilder (TCC Engenharia Civil)}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\sectionmark}[1]{\markboth{#1}{}}
+\fancyhead[L]{\footnotesize\color{black!60}\textit{AlphaBuild v5.7 (Campanha Gen 15) --- Relatório Técnico Parcial}}
+\fancyhead[R]{\footnotesize\color{black!75}\nouppercase{\leftmark}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\titleformat{\section}{\normalfont\Large\bfseries\raggedright}{\thesection}{0.65em}{}
+\titlespacing*{\section}{0pt}{13pt}{5pt}
+\titleformat{\subsection}{\normalfont\large\bfseries\raggedright}{\thesubsection}{0.6em}{}
+\titlespacing*{\subsection}{0pt}{9pt}{3pt}
+
+\newtcolorbox{notaclas}{
+  enhanced, colback=white, colframe=white, frame hidden,
+  borderline west={1.2pt}{0pt}{black!35},
+  left=10pt, right=4pt, top=2pt, bottom=2pt, before skip=7pt, after skip=7pt
+}
+
+\linespread{1.04}
+\setlength{\parskip}{0.38em}
+\setlength{\parindent}{0pt}
+\emergencystretch=2.2em
+\raggedbottom
+
+\begin{document}
+
+{\raggedright
+{\LARGE\bfseries Relatório Técnico Parcial --- Campanha AlphaBuild Stage 6 v5.7 (Ablação R1b, Coleta/Treino/Proxy da Geração 15 e Estado da Avaliação)\par}
+\vspace{0.35em}
+{\normalsize\color{black!70}Snapshot: 31/12/2026 às 18:05 BRT (21:05 UTC) \quad|\quad Colab T4 \quad|\quad Commit: \texttt{f91deb7} (16/16 testes OK) \quad|\quad 100\% BESO-free\par}
+\vspace{0.35em}
+\hrule height 0.6pt
+\vspace{0.6em}
+}
+
+\begin{notaclas}
+\textbf{Aviso de status parcial:} este documento registra os resultados completos da Fase 1 (\texttt{R1b}), da coleta (\textbf{36/36 conectados}), do treino (5 épocas) e do proxy interno P1--P4 da Geração 15. A \textbf{avaliação completa \texttt{v4.5} (160 simulações)} da Geração 15 está em execução (\texttt{SWA} canônica ativa desde 17:34 BRT); portanto, \textbf{nenhuma vitória robusta ou liberação da Suíte Cega T1--T6 é declarada aqui}. O baseline campeão preservado segue sendo \texttt{v56\_gen14\_last.pt} (\texttt{Combo = +0,6220} vs.\ BESO 3D Pareto \texttt{0,6182}, 10/10 conectados).
+\end{notaclas}
+
+\tableofcontents
+\vspace{0.4em}
+\hrule height 0.4pt
+\vspace{0.6em}
+
+\section{Parte I --- Fechamento da Fase 1 (\texttt{R1b}) e correções operacionais}
+\sectionmark{Parte I --- R1b e operação}
+
+A Fase 1 (\texttt{v5.7-R1b}) realizou um re-treino rápido sobre os bancos já existentes (\texttt{gen13 + gen14}), partindo de \texttt{v56\_gen13\_best.pt}, para testar as novas perdas antes de investir na coleta da Geração 15. A Tabela 1 resume os resultados fechados em inferência \texttt{v4.5} pura (160 sims).
+
+\begin{table}[htbp]
+\centering
+\caption{Resultados completos da ablação \texttt{v5.7-R1b} (160 sims, \texttt{v4.5} pura) vs.\ baseline Gen 14.}
+\vspace{0.3em}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrcl@{}}
+\toprule
+Checkpoint & S1--S6 (EXT) & OOD (G1--G4) & Combo & $\Delta$ vs.\ BESO & Conectados & Decisão \\
+\midrule
+\texttt{R1b best} (época 2) & +0,5910 & $-0{,}2311$ & +0,1800 & $-0{,}4382$ & $<10/10$ & Reprovado (sub-treinado) \\
+\texttt{R1b last} (época 4) & \textbf{+0,6305} & $-0{,}2365$ & +0,1970 & $-0{,}4211$ & 8/10 (G1/G2 P1 stag.) & Reprovado \\
+\texttt{R1b SWA} (ep.\ 2+3+4) & +0,5901 & +0,5883 & +0,5892 & $-0{,}0289$ & \textbf{10/10} (G2 +0,7052) & Reprovado ($<$ baseline) \\
+\midrule
+\textbf{\texttt{v56\_gen14\_last} (baseline)} & \textbf{+0,6320} & \textbf{+0,6121} & \textbf{+0,6220} & \textbf{+0,0039} & \textbf{10/10} & \textbf{Mantido (\texttt{CHAMPION\_R1})} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+A ablação trouxe duas evidências causais imediatas: (i) \texttt{R1b last} igualou a canônica (\texttt{+0,6305}, 6/6) com AWR e \texttt{selfplay\_fraction = 1,0}, enquanto \texttt{R1b SWA} estabilizou 10/10 conectados (\texttt{G2 = +0,7052}); (ii) porém, o down-weighting de AWR/\texttt{episode\_len\_norm} na Fase 1 (\texttt{GROWTH}) somado ao corte antecipado na época 4 degradou \texttt{G1}/\texttt{G2}. Dois patches foram aplicados antes da coleta definitiva da Gen 15:
+\begin{itemize}
+\item \textbf{Patch \texttt{d457a18}:} blindou a Fase 1 (\texttt{GROWTH}) contra down-weighting de AWR/\texttt{episode\_len\_norm} (restringindo AWR suave \texttt{beta=0,25} à Fase 2), fixou 5 épocas completas e ajustou o \texttt{SWA} para a média das 2 últimas épocas (\texttt{4+5}).
+\item \textbf{Patch \texttt{f91deb7}:} corrigiu um \texttt{AttributeError} no branch \texttt{--v57-inertia-push-tournament} (criando \texttt{\_apply\_actions\_to\_density} sobre \texttt{np.ndarray} + teste smoke \texttt{fast\_amg}; \texttt{16 passed}).
+\end{itemize}
+
+A primeira VM T4 caiu após 16h31 ($\sim$03:24 BRT de 31/12), perdendo apenas 6 episódios parciais não sincronizados (nada de \texttt{R1b} foi perdido). Uma nova VM T4 foi alocada, atualizada para \texttt{f91deb7} e executou integralmente a coleta e o treino da Gen 15 com backup no Google Drive.
+
+\section{Parte II --- Coleta completa da Geração 15 (\texttt{v5.7}, 36/36 conectados)}
+\sectionmark{Parte II --- Coleta Gen 15}
+
+A coleta da Geração 15 (partindo de \texttt{v56\_gen14\_last.pt} com o currículo \texttt{--balanced-family-mode v57}, \texttt{--forbid-p1-remove} exclusivo de coleta, guia analítico vazado \texttt{bridge\_core\_void} e \texttt{--v57-inertia-push-tournament}) concluiu \textbf{36/36 episódios conectados (100\%)} em \texttt{selfplay\_\allowbreak v57\_\allowbreak gen15.db} (977,0 MB, 3.253 passos, 5.281 sondas FEM).
+
+\begin{table}[htbp]
+\centering
+\caption{Métricas agregadas da coleta Gen 15 (36 episódios, 100\% BESO-free, só treino).}
+\vspace{0.3em}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrl@{}}
+\toprule
+Recorte / Família & Episódios & Conectados & Score médio & $V$ / $C$ médios & Destaques \\
+\midrule
+\textbf{Total Gen 15} & \textbf{36} & \textbf{36/36} & \textbf{+0,6975} & 9,84\% / 272,4 & Mediana +0,7177; P1=31,7 / P2=57,6 passos \\
+Shard 1 (eps.\ 1--12) & 12 & 12/12 & +0,7098 & --- & \texttt{bridge\_mbb} +0,9811; \texttt{corner\_l} +0,5347 \\
+Shard 2 (eps.\ 13--24) & 12 & 12/12 & +0,7193 & --- & Pico Tier 3 multi-res +0,9314 \\
+Shard 3 (eps.\ 25--36) & 12 & 12/12 & +0,6631 & --- & Mínimo +0,3197; \texttt{bridge\_mbb} +0,8841 \\
+\midrule
+\textbf{Tier 3 multi-res (\texttt{nz=12} e afins)} & \textbf{9} & \textbf{9/9} & \textbf{+0,7496} & --- & 9$\times$ mais amostras \texttt{nz=12} que v5.6 \\
+\textbf{\texttt{BRIDGE\_MBB} (guia vazado)} & \textbf{6} & \textbf{6/6} & \textbf{+0,8405} & 10,39\% / 75,5 & Todos \texttt{MAX\_PHASE2\_STEPS}; pico $V=6{,}76\%$, $C=51{,}4$ \\
+\texttt{T1 dual\_pad} + \texttt{two\_point\_load} & 4 & 4/4 & +0,7363 & --- & 0,688; 0,773; 0,780; 0,704 \\
+\texttt{corner\_l\_support} & 2 & 2/2 & +0,5285 & --- & 0,535 e 0,522 (era 0/2 na Gen 13) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Os términos distribuíram-se em \textbf{27 \texttt{REWARD\_CONVERGENCE}}, \textbf{8 \texttt{MAX\_PHASE2\_STEPS}} (6 pontes + \texttt{corner\_l} ep.\ 12 + \texttt{full\_clamp} ep.\ 27) e \textbf{1 \texttt{MCTS\_STOP}} (ep.\ 36). \textit{Ressalva:} estes resultados refletem coleta com guias exclusivos de treino e não substituem a avaliação \texttt{v4.5} pura.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar, bar width=16pt, width=0.49\textwidth, height=4.8cm,
+  ylabel={Score médio na coleta},
+  title={\small A. Gen 15 por família-alvo (36/36 conn.)},
+  symbolic x coords={Total,MultiRes,Bridge,DualPad,CornerL}, xtick=data,
+  xticklabel style={font=\scriptsize},
+  ymin=0, ymax=1.02, grid=major, grid style={dashed,black!18}, axis lines*=left,
+  nodes near coords, nodes near coords style={font=\tiny},
+  every node near coord/.append style={/pgf/number format/fixed,/pgf/number format/precision=3}
+]
+\addplot[fill=datagreen,draw=black!60] coordinates {
+  (Total,0.6975) (MultiRes,0.7496) (Bridge,0.8405) (DualPad,0.7363) (CornerL,0.5285)
+};
+\end{axis}
+\end{tikzpicture}
+\hfill
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.47\textwidth, height=4.8cm, xlabel={Época}, ylabel={Loss},
+  title={\small B. Treino Gen 15 (5 épocas fixas, \texttt{f91deb7})},
+  xtick={1,2,3,4,5}, grid=major, grid style={dashed,black!18}, axis lines*=left,
+  legend style={font=\scriptsize,at={(0.98,0.98)},anchor=north east,fill=white,draw=black!25}
+]
+\addplot[color=datablue,mark=*,thick] coordinates {(1,1.6132) (2,1.5249) (3,1.4469) (4,1.4104) (5,1.3908)};
+\addlegendentry{Train Loss}
+\addplot[color=datared,mark=square*,thick] coordinates {(1,1.0738) (2,1.0734) (3,1.0859) (4,1.0806) (5,1.0708)};
+\addlegendentry{Comb Val Loss}
+\end{axis}
+\end{tikzpicture}
+\caption{Esquerda: desempenho por família na coleta Gen 15 (\texttt{v5.7}, 100\% conectada). Direita: convergência estável do treino Gen 15, com mínimo de validação alcançado exatamente na Época 5 (\texttt{1,0708}).}
+\end{figure}
+
+\section{Parte III --- Treino Gen 15, Proxy P1--P4 e estado da avaliação}
+\sectionmark{Parte III --- Treino, proxy e cronograma}
+
+O treino da Gen 15 encerrou às \textbf{16:01 BRT} (19:01 UTC) em 5 épocas ($\sim$544 s/época), com \texttt{train\_loss} caindo monotonicamente (\texttt{1,6132 $\to$ 1,3908}) e \texttt{val\_sp\_mae} estável (\texttt{0,0607; 0,0585; 0,0599; 0,0612; 0,0594}). Como a época 5 obteve a menor \texttt{combined\_val\_loss} (\texttt{1,0708}), \texttt{best\_model.pt} e \texttt{last\_model.pt} contêm exatamente os mesmos pesos de época 5 (hashes distintos apenas por metadados de serialização), enquanto \texttt{swa\_model.pt} combina as épocas 4 e 5.
+
+\begin{table}[htbp]
+\centering
+\caption{Proxy interno P1--P4 da Gen 15 (64 sims, disjunto de S1--S6 / G1--G4 / T1--T6).}
+\vspace{0.3em}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrccc@{}}
+\toprule
+Checkpoint & \texttt{P1} (asym) & \texttt{P2} (\texttt{bridge}) & \texttt{P3} (\texttt{keepout}) & \texttt{P4} (\texttt{52x24x12}) & Conn & Média total & Média \texttt{P1/P3/P4} \\
+\midrule
+\textbf{\texttt{SWA} (ep.\ 4+5)} & \textbf{+0,5692} (85 st) & $-1{,}0000$ (58 st) & \textbf{+0,5883} (72 st) & \textbf{+0,5570} (99 st) & 3/4 & \textbf{+0,1786} & \textbf{+0,5715} \\
+\texttt{BEST}/\texttt{LAST} (ep.\ 5) & +0,2701 (125 st) & $-1{,}0000$ (52 st) & +0,3634 (122 st) & +0,5176 (75 st) & 3/4 & +0,0378 & +0,3837 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\textbf{Leitura crítica e risco aberto:} o \texttt{SWA} (épocas 4+5) superou com folga a época 5 isolada em \texttt{P1/P3/P4} (\texttt{+0,5715} vs.\ \texttt{+0,3837}, todos convergindo por \texttt{REWARD\_CONVERGENCE}). Contudo, todos os três checkpoints ainda estagnaram em \texttt{P2\_proxy\_bridge\_mbb} sob 64 sims --- sinal claro de que devemos aguardar a avaliação completa de 160 sims em \texttt{G2\_bridge\_mbb} antes de tirar qualquer conclusão sobre robustez.
+
+\textbf{Execução em andamento e previsão (BRT):} às 17:34 BRT (20:34 UTC), o runner pós-proxy foi reordenado para priorizar \texttt{SWA $\to$ best $\to$ last} antes da janela de expiração da VM ($\sim$19:24 BRT). Às 18:04 BRT, \texttt{SWA canonical} estava ativo (DB 49 MB). Previsões: \texttt{SWA} fecha às $\sim$19:05--19:20 BRT; Gen 15 completo (em nova VM se necessário) às $\sim$21:00--22:00 BRT; se passar o gate de robustez (10/10 conectados + IC95\% positivo ou $\Delta\text{Combo}\ge +0{,}015$ com $\ge 8/10$ vitórias), a Suíte Cega \texttt{T1--T6} congelada roda na madrugada de 01/01 ($\sim$00:00--01:00 BRT); caso contrário, dispara automaticamente a Gen 16 condicional (+16--20h) em janela limpa (\texttt{gen14+gen15+gen16}).
+
+\end{document}
