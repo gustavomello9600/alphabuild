@@ -191,6 +191,7 @@ class EpisodeConfig:
     v56_arrival_sync: bool = False            # Training-only Stage 6 v5.6 distance-based arrival gate in P1 + 1-step bridge closure in P2 (never used in eval)
     forbid_p1_remove: bool = False            # Training-only Phase-1 REMOVE mask (prevents early bridge_mbb/corner_l detachment; never used in eval)
     v57_inertia_push_tournament: bool = False # Training-only Stage 6 v5.7 2-step outer-fiber ADD + core REM counterfactual probe (100% BESO-free; never used in eval)
+    v58_mbb_tie_tournament: bool = False      # Training-only Stage 6 v5.8-MBB Euler-Bernoulli tied-arch bottom tension-tie closure + P1 tie guidance (100% BESO-free; never used in eval)
     p2_v42_batch_schedule: Tuple[int, ...] = (48, 32, 16, 8, 4)
     p2_v44_batch_schedule: Tuple[int, ...] = (48, 32, 24, 16, 12)
     p2_sed_guided_candidates: bool = False
@@ -681,6 +682,144 @@ def _build_v57_outer_fiber_add_batch(
     ]
 
 
+def _build_v58_mbb_tie_add_batch(
+    density: np.ndarray,
+    bc_tuple: Tuple[np.ndarray, np.ndarray, np.ndarray],
+    bp_target: np.ndarray,
+    bp_core_void: Optional[np.ndarray],
+    k_target: int,
+    domain_mask: Optional[np.ndarray] = None,
+) -> Tuple[bool, List[Tuple[int, int, int, int]]]:
+    """
+    Training-only Stage 6 v5.8-MBB helper (100% BESO-free, pure Euler-Bernoulli statics):
+    For a top-deck two-support bridge (`BRIDGE_MBB`), detect whether the bottom tension-tie
+    chord connecting the left pin and right roller along `y <= 5` is still open across the
+    span; if so, trace a 6-connected shortest path through empty `bp_target` tie corridor
+    voxels bridging the left and right lower fronts in ONE FEM-verified counterfactual step.
+
+    Returns `(tie_is_open, add_actions)`.
+    """
+    nx, ny, nz = density.shape
+    solid = density > 0.5
+    sup_any = (bc_tuple[0] > 0.5) | (bc_tuple[1] > 0.5) | (bc_tuple[2] > 0.5)
+    sup_lbl, n_sup = ndimage.label(sup_any, structure=np.ones((3, 3, 3), dtype=int))
+    if n_sup < 2 or nx < 16 or ny < 12:
+        return False, []
+
+    tie_y_max = min(ny - 1, max(5, ny // 5))
+    x_lo = max(2, nx // 12)
+    x_hi = min(nx - 2, nx - x_lo)
+    # Check if there is a continuous bottom tension-tie strip across x in [x_lo, x_hi)
+    low_band_occ = np.any(solid[x_lo:x_hi, 0 : tie_y_max + 1, :], axis=(1, 2))
+    if bool(np.all(low_band_occ)):
+        return False, []
+
+    if k_target <= 0:
+        return True, []
+
+    # Build lower tie corridor from physics blueprint (fallback to clean bottom band y in [0..3])
+    corridor = (np.asarray(bp_target) > 0.15) & (np.arange(ny)[None, :, None] <= tie_y_max)
+    if bp_core_void is not None:
+        corridor = corridor & (~(np.asarray(bp_core_void) > 0.5))
+    if domain_mask is not None:
+        corridor = corridor & (np.asarray(domain_mask) > 0.5)
+    if int(corridor.sum()) < max(8, (x_hi - x_lo) // 2):
+        z_mid = nz // 2
+        z0, z1 = max(0, z_mid - 1), min(nz, z_mid + 1)
+        corridor = np.zeros_like(solid, dtype=bool)
+        corridor[:, 0:3, z0:z1] = True
+        if domain_mask is not None:
+            corridor = corridor & (np.asarray(domain_mask) > 0.5)
+
+    # Identify solid voxels anchored to left half vs right half in the lower tie zone
+    mid_x = nx // 2
+    left_low = solid & (np.arange(nx)[:, None, None] < mid_x) & (np.arange(ny)[None, :, None] <= tie_y_max + 1)
+    right_low = solid & (np.arange(nx)[:, None, None] >= mid_x) & (np.arange(ny)[None, :, None] <= tie_y_max + 1)
+    if not np.any(left_low):
+        left_low = sup_any & (np.arange(nx)[:, None, None] < mid_x)
+    if not np.any(right_low):
+        right_low = sup_any & (np.arange(nx)[:, None, None] >= mid_x)
+    if not (np.any(left_low) and np.any(right_low)):
+        return True, []
+
+    from collections import deque
+
+    nbrs = ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))
+    s6 = ndimage.generate_binary_structure(3, 1)
+    empty_pass = corridor & (~solid)
+    left_dil = ndimage.binary_dilation(left_low, structure=s6)
+    right_dil = ndimage.binary_dilation(right_low, structure=s6)
+    starts = np.argwhere(empty_pass & left_dil)
+    if starts.size == 0:
+        # Relax slightly to full y<=tie_y_max band so BFS always finds a legal 6-connected tie path
+        z_mid = nz // 2
+        z0, z1 = max(0, z_mid - 1), min(nz, z_mid + 2)
+        fallback_corr = np.zeros_like(solid, dtype=bool)
+        fallback_corr[:, 0 : min(4, ny), z0:z1] = True
+        if domain_mask is not None:
+            fallback_corr = fallback_corr & (np.asarray(domain_mask) > 0.5)
+        empty_pass = (corridor | fallback_corr) & (~solid)
+        starts = np.argwhere(empty_pass & left_dil)
+    if starts.size == 0:
+        return True, []
+
+    visited = np.zeros_like(solid, dtype=bool)
+    parent: Dict[Tuple[int, int, int], Optional[Tuple[int, int, int]]] = {}
+    q: deque[Tuple[int, int, int]] = deque()
+    for sx, sy, sz in starts:
+        pt = (int(sx), int(sy), int(sz))
+        visited[pt] = True
+        parent[pt] = None
+        q.append(pt)
+
+    hit: Optional[Tuple[int, int, int]] = None
+    while q and hit is None:
+        cx, cy, cz = q.popleft()
+        if right_dil[cx, cy, cz]:
+            hit = (cx, cy, cz)
+            break
+        for dx, dy, dz in nbrs:
+            xx, yy, zz = cx + dx, cy + dy, cz + dz
+            if 0 <= xx < nx and 0 <= yy < ny and 0 <= zz < nz and empty_pass[xx, yy, zz] and not visited[xx, yy, zz]:
+                visited[xx, yy, zz] = True
+                parent[(xx, yy, zz)] = (cx, cy, cz)
+                q.append((xx, yy, zz))
+
+    if hit is None:
+        return True, []
+
+    path_vox: List[Tuple[int, int, int]] = []
+    cur_p: Optional[Tuple[int, int, int]] = hit
+    while cur_p is not None:
+        path_vox.append(cur_p)
+        cur_p = parent.get(cur_p)
+    path_vox.reverse()
+
+    # Allow closing the full 1-voxel-thick bottom tie across the span in a single FEM step (cap 64)
+    k_budget = min(64, max(int(k_target), len(path_vox)))
+    chosen: List[Tuple[int, int, int]] = list(path_vox[:k_budget])
+    chosen_set = set(chosen)
+    if len(chosen) < k_budget:
+        bp_f = np.asarray(bp_target, dtype=np.float64)
+        thick_cands: List[Tuple[float, Tuple[int, int, int]]] = []
+        for px, py, pz in list(chosen):
+            for dx, dy, dz in nbrs:
+                xx, yy, zz = px + dx, py + dy, pz + dz
+                if (
+                    0 <= xx < nx
+                    and 0 <= yy < ny
+                    and 0 <= zz < nz
+                    and empty_pass[xx, yy, zz]
+                    and (xx, yy, zz) not in chosen_set
+                ):
+                    chosen_set.add((xx, yy, zz))
+                    thick_cands.append((float(bp_f[xx, yy, zz]), (xx, yy, zz)))
+        thick_cands.sort(key=lambda t: t[0], reverse=True)
+        for _, pt in thick_cands[: max(0, k_budget - len(chosen))]:
+            chosen.append(pt)
+    return True, [(0, x, y, z) for x, y, z in chosen]
+
+
 def _build_v55_close_truss_add_batch(
     density: np.ndarray,
     bc_tuple: Tuple[np.ndarray, np.ndarray, np.ndarray],
@@ -1003,7 +1142,25 @@ def _run_episode_loop(
         src_mode = str(config.v51_bp_source)
         bc_t_bp = (state.bc_masks[0], state.bc_masks[1], state.bc_masks[2])
         f_t_bp = (state.forces[0], state.forces[1], state.forces[2])
-        if src_mode == "beso_fast":
+        is_v58_top_mbb = bool(
+            config.v58_mbb_tie_tournament
+            and bc_type == "BRIDGE_MBB"
+            and int(load_config.get("y", 0)) > (state.density.shape[1] // 2)
+        )
+        if is_v58_top_mbb:
+            try:
+                bp_prob0 = build_euler_bernoulli_blueprint(
+                    bc_t_bp,
+                    f_t_bp,
+                    load_config,
+                    domain_mask=state.domain_mask,
+                    bridge_core_repulsion=2.2,
+                )
+                if bp_prob0 is not None:
+                    bp_p1_source_used = "physics_v58_mbb"
+            except Exception:
+                bp_prob0 = None
+        elif src_mode == "beso_fast":
             try:
                 from ..benchmarks.beso3d import run_beso3d
 
@@ -1104,6 +1261,15 @@ def _run_episode_loop(
                 float(config.v51_bp_policy_beta) * np.log(np.clip(bp_p1_target, 0.01, 1.0))
                 - float(config.v51_bp_core_penalty) * bp_p1_core_void.astype(np.float32)
             ).astype(np.float32)
+            if (
+                config.v58_mbb_tie_tournament
+                and bc_type == "BRIDGE_MBB"
+                and int(load_config.get("y", 0)) > (state.density.shape[1] // 2)
+            ):
+                ny_b = state.density.shape[1]
+                tie_y_lim = min(ny_b - 1, max(5, ny_b // 5))
+                tie_corr = (bp_p1_target > 0.20) & (np.arange(ny_b)[None, :, None] <= tie_y_lim)
+                bp_p1_bias_base = (bp_p1_bias_base + 1.25 * tie_corr.astype(np.float32)).astype(np.float32)
             if config.v55_sync_p1_chords or config.v55_close_truss_tournament or config.v56_arrival_sync:
                 bp_p1_branches = split_blueprint_branches(
                     bp_p1_target, bc_t_bp, f_t_bp, domain_mask=state.domain_mask
@@ -1787,6 +1953,30 @@ def _run_episode_loop(
                     if close_acts:
                         v55_closure_tried += 1
                         _try_candidate("v55_close_truss_add", close_acts)
+
+            if (
+                config.v58_mbb_tie_tournament
+                and bc_type == "BRIDGE_MBB"
+                and int(state.load_config.get("y", 0)) > (state.density.shape[1] // 2)
+                and bp_p1_valid
+                and bp_p1_target is not None
+                and phase2_steps_run < 30
+            ):
+                v58_tie_open, v58_tie_acts = _build_v58_mbb_tie_add_batch(
+                    state.density,
+                    bc_tuple,
+                    bp_p1_target,
+                    bp_p1_core_void,
+                    k_target=int(current_config.action_batch_size),
+                    domain_mask=state.domain_mask,
+                )
+                if v58_tie_open:
+                    ny_t = state.density.shape[1]
+                    tie_y_lim = min(ny_t - 1, max(5, ny_t // 5))
+                    tie_shield = (bp_p1_target > 0.25) & (np.arange(ny_t)[None, :, None] <= tie_y_lim)
+                    v55_protect_mask = tie_shield if v55_protect_mask is None else (v55_protect_mask | tie_shield)
+                    if v58_tie_acts:
+                        _try_candidate("v58_mbb_tie_add", v58_tie_acts)
 
             thick_thresh = 0.115 if (config.v55_close_truss_tournament and not v55_needs_closure) else 0.140
             rem_acts_main = _build_beso_filtered_rem_batch(

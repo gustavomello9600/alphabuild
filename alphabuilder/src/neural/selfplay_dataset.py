@@ -101,6 +101,7 @@ class SelfPlayDataset(Dataset):
         episode_len_norm: bool = False,
         db_recency_weights: Optional[Sequence[float]] = None,
         multisup_p1_weight: float = 1.0,
+        bc_policy_weights: Optional[Dict[str, float]] = None,
         strict_stop_filter: bool = False,
         stop_max_volume: float = 0.140,
         stop_min_hollow: float = 0.20,
@@ -138,6 +139,11 @@ class SelfPlayDataset(Dataset):
             else None
         )
         self.multisup_p1_weight = float(max(0.1, multisup_p1_weight))
+        self.bc_policy_weights: Dict[str, float] = {
+            str(k).strip().upper(): float(max(0.1, v))
+            for k, v in (bc_policy_weights or {}).items()
+            if str(k).strip()
+        }
         self.strict_stop_filter = bool(strict_stop_filter)
         self.stop_max_volume = float(stop_max_volume)
         self.stop_min_hollow = float(stop_min_hollow)
@@ -526,6 +532,7 @@ class SelfPlayDataset(Dataset):
             self.awr_beta > 0.0
             or self.episode_len_norm
             or abs(self.multisup_p1_weight - 1.0) > 1e-6
+            or bool(self.bc_policy_weights)
             or (self.db_recency_weights is not None and any(abs(w - 1.0) > 1e-6 for w in self.db_recency_weights))
         )
         multisup_bcs = {"BRIDGE_MBB", "DUAL_PAD_CLAMP"}
@@ -537,17 +544,30 @@ class SelfPlayDataset(Dataset):
                 clip_min=self.awr_clip_min,
                 clip_max=self.awr_clip_max,
             )
+            max_bc_mult = max(self.bc_policy_weights.values(), default=1.0)
+            p2_cap = max(self.awr_clip_max, self.awr_clip_max * max_bc_mult)
+            if self.bc_policy_weights:
+                for gid in list(self.game_policy_weights.keys()):
+                    bc_u = str(self.games[gid]["bc_type"]).upper()
+                    bc_m = self.bc_policy_weights.get(bc_u, 1.0)
+                    if abs(bc_m - 1.0) > 1e-6:
+                        self.game_policy_weights[gid] = float(
+                            min(p2_cap, max(self.awr_clip_min, self.game_policy_weights[gid] * bc_m))
+                        )
             game_rec_map = {
                 gid: float(max(self.awr_clip_min, min(self.awr_clip_max, rec.get("recency_weight", 1.0))))
                 for gid, rec in game_awr_records.items()
             }
             p1_weights_by_gid: Dict[str, float] = {}
-            p1_cap = max(self.awr_clip_max, self.multisup_p1_weight * 2.0)
+            p1_cap = max(self.awr_clip_max, self.multisup_p1_weight * max_bc_mult * 2.0)
             for gid in game_awr_records:
                 w_p1 = game_rec_map.get(gid, 1.0)
-                if str(self.games[gid]["bc_type"]).upper() in multisup_bcs:
-                    w_p1 = min(p1_cap, w_p1 * self.multisup_p1_weight)
-                p1_weights_by_gid[gid] = float(w_p1)
+                bc_u = str(self.games[gid]["bc_type"]).upper()
+                if bc_u in multisup_bcs:
+                    w_p1 = w_p1 * self.multisup_p1_weight
+                if bc_u in self.bc_policy_weights:
+                    w_p1 = w_p1 * self.bc_policy_weights[bc_u]
+                p1_weights_by_gid[gid] = float(min(p1_cap, w_p1))
             self._policy_weights = np.asarray(
                 [
                     (

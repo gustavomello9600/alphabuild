@@ -622,6 +622,7 @@ def main() -> None:
     parser.add_argument("--episode-len-norm", action="store_true", default=False, help="Normalize policy gradient weight by 1/n_pol_steps per episode (fixes 96-step heavy-episode bias)")
     parser.add_argument("--db-recency-weights", type=str, default="", help="Optional comma-separated recency multipliers aligned with --selfplay-dbs (e.g. '0.6,1.0,1.5')")
     parser.add_argument("--multisup-p1-weight", type=float, default=1.0, help="Phase-1 GROWTH policy/op loss weight multiplier for multi-support BCs (BRIDGE_MBB, DUAL_PAD_CLAMP) (v5.7b)")
+    parser.add_argument("--bc-policy-weights", type=str, default="", help="Optional comma-separated BC_TYPE:WEIGHT policy/op multipliers (e.g. 'BRIDGE_MBB:3.0') applied to both Phase 1 & Phase 2 (v5.8-MBB)")
     parser.add_argument("--strict-stop-filter", action="store_true", default=False, help="Block STOP op_target supervision on overweight/MAX_PHASE2_STEPS/low-hollow trajectories (v5.7)")
     parser.add_argument("--stop-max-volume", type=float, default=0.140)
     parser.add_argument("--stop-min-hollow", type=float, default=0.20)
@@ -681,6 +682,15 @@ def main() -> None:
     wu_bp_strats = [s.strip() for s in args.wu_bp_strategies.split(",") if s.strip()] or None
     wu_bp_muted = bool(wu_bp_strats and any(s.upper() == "NONE" for s in wu_bp_strats))
     hollow_exempt = [s.strip().upper() for s in args.sp_hollow_exempt_bcs.split(",") if s.strip()]
+    bc_pol_weights: Dict[str, float] = {}
+    for item in args.bc_policy_weights.split(","):
+        item_s = item.strip()
+        if not item_s:
+            continue
+        if ":" not in item_s:
+            raise ValueError(f"Invalid --bc-policy-weights item '{item_s}' (expected BC_TYPE:WEIGHT)")
+        k_bc, v_bc = item_s.split(":", 1)
+        bc_pol_weights[k_bc.strip().upper()] = float(v_bc.strip())
 
     sp_train = SelfPlayDataset(
         sp_paths,
@@ -703,6 +713,7 @@ def main() -> None:
         episode_len_norm=args.episode_len_norm,
         db_recency_weights=db_rec_weights,
         multisup_p1_weight=args.multisup_p1_weight,
+        bc_policy_weights=bc_pol_weights or None,
         strict_stop_filter=args.strict_stop_filter,
         stop_max_volume=args.stop_max_volume,
         stop_min_hollow=args.stop_min_hollow,

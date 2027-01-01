@@ -542,21 +542,44 @@ BALANCED_FAMILY_SLOTS_V57B: Tuple[str, ...] = (
 )
 
 
+# Stage 6 v5.8-MBB surgical 12-slot balanced quota (100% BESO-free, strictly disjoint from G2 x=32 & T5 x=20):
+# - 8/12 = 66.7% top-deck BRIDGE_MBB (`ly = ny - 2 = 30`, `lx in [24..30] U [34..40]`, |lx - 32| >= 2)
+#   to saturate tied-arch Phase-1/Phase-2 policy, value, logC, and hollow blueprint supervision
+# - 4/12 = 33.3% anti-forgetting anchors across canonical & OOD families (extreme FULL_CLAMP, RAIL_XY,
+#   thick 3D nz=12 multires, and dual_pad_angled/keepout_window) to protect 10/10 connectivity & Combo.
+BALANCED_FAMILY_SLOTS_V58_MBB: Tuple[str, ...] = (
+    "bridge_mbb_top",
+    "bridge_mbb_top",
+    "full_clamp_asym_extreme",
+    "bridge_mbb_top",
+    "bridge_mbb_top",
+    "multires_3d_thick",
+    "bridge_mbb_top",
+    "bridge_mbb_top",
+    "rail_xy_asym",
+    "bridge_mbb_top",
+    "bridge_mbb_top",
+    "dual_pad_angled",
+)
+
+
 def sample_balanced_family_scenario(
     slot_index: int,
     rng: Optional[random.Random] = None,
     mode: str = "v54",
 ) -> SelfPlayScenario:
     """
-    Deterministic 12-slot balanced family sampler for Stage 6 v5.4+/v5.6/v5.7/v5.7b self-play so every
+    Deterministic 12-slot balanced family sampler for Stage 6 v5.4+/v5.6/v5.7/v5.7b/v5.8-MBB self-play so every
     generation guarantees coverage across FULL_CLAMP (centered & asymmetric), RAIL_XY
     (centered, asymmetric & 3D eccentric), BRIDGE_MBB, KEEPOUT_WINDOW, DUAL_PAD_CLAMP,
     PARTIAL_CLAMP, multires 3D (`48x24x12` / `56x24x12` / `48x28x12` / `48x32x8` / `64x24x8`),
-    and CORNER_L/two-point loads, while strictly excluding held-out S1-S6, G4, and blind T1-T6.
+    and CORNER_L/two-point loads, while strictly excluding held-out S1-S6, G2 (exact), G4, and blind T1-T6.
     """
     r = rng if rng is not None else random.Random()
     m = str(mode).lower()
-    if m == "v57b":
+    if m == "v58_mbb":
+        slots = BALANCED_FAMILY_SLOTS_V58_MBB
+    elif m == "v57b":
         slots = BALANCED_FAMILY_SLOTS_V57B
     elif m == "v57":
         slots = BALANCED_FAMILY_SLOTS_V57
@@ -565,6 +588,32 @@ def sample_balanced_family_scenario(
     else:
         slots = BALANCED_FAMILY_SLOTS
     slot = slots[int(slot_index) % len(slots)]
+    if slot == "bridge_mbb_top":
+        res = (64, 32, 8)
+        nx, ny, nz = res
+        bc_masks = np.zeros((3, *res), dtype=np.float32)
+        forces = np.zeros((3, *res), dtype=np.float32)
+        pad_y = max(4, ny // 6)
+        bc_masks[:, 0, 0:pad_y, :] = 1.0
+        bc_masks[1, nx - 1, 0:pad_y, :] = 1.0
+        # Strictly exclude G2 exact neighborhood (|lx - 32| <= 1) AND blind T5 (lx = 20)
+        allowed_lx = [x for x in range(24, 41) if abs(x - (nx // 2)) >= 2]
+        lx = int(r.choice(allowed_lx))
+        ly = ny - 2
+        zs, ze = _sample_z_band(nz, r, eccentric_prob=0.45)
+        cfg = {"x": lx, "y": ly, "z_start": zs, "z_end": ze, "bc_type": "BRIDGE_MBB"}
+        _paint_load_patch(forces, res, cfg, (0.0, -1.0, 0.0))
+        return SelfPlayScenario(
+            scenario_id=f"T2_bridgeTop_{nx}x{ny}x{nz}_x{lx}y{ly}_z{zs}",
+            tier=2,
+            family="bridge_mbb_top",
+            resolution=res,
+            bc_type="BRIDGE_MBB",
+            bc_masks=bc_masks,
+            forces=forces,
+            domain_mask=None,
+            load_config=cfg,
+        )
     if slot == "full_clamp_general":
         return _sample_tier0_scenario((64, 32, 8), r, tier_override=0, bc_type_override="FULL_CLAMP", asymmetric_y=False)
     if slot == "full_clamp_asym":

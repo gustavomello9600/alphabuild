@@ -121,6 +121,7 @@ def _run_worker_shard(args: argparse.Namespace) -> None:
             v56_arrival_sync=bool(getattr(args, "v56_arrival_sync", False) and not args.legacy_mcts),
             forbid_p1_remove=bool(getattr(args, "forbid_p1_remove", False) and not args.legacy_mcts),
             v57_inertia_push_tournament=bool(getattr(args, "v57_inertia_push_tournament", False) and not args.legacy_mcts),
+            v58_mbb_tie_tournament=bool(getattr(args, "v58_mbb_tie_tournament", False) and not args.legacy_mcts),
             use_best_of_episode_targets=not args.legacy_mcts,
             tier_weights=tier_weights,  # type: ignore[arg-type]
             seed=ep_seed,
@@ -325,8 +326,8 @@ def main() -> None:
         "--balanced-family-mode",
         type=str,
         default="v54",
-        choices=["v54", "v56", "v57", "v57b"],
-        help="Slot schedule for --balanced-family-quota (`v57b` allocates 3/12 BRIDGE_MBB, 2/12 thick nz=12 multires, 2/12 extreme asym FULL_CLAMP)",
+        choices=["v54", "v56", "v57", "v57b", "v58_mbb"],
+        help="Slot schedule for --balanced-family-quota (`v58_mbb` allocates 8/12 top-deck BRIDGE_MBB disjoint from G2 + 4/12 anchors)",
     )
     parser.add_argument(
         "--v55-sync-p1-chords",
@@ -357,6 +358,12 @@ def main() -> None:
         action="store_true",
         default=False,
         help="Training-only Stage 6 v5.7 2-step outer-fiber ADD + core REM counterfactual probe (100% BESO-free; never used in eval).",
+    )
+    parser.add_argument(
+        "--v58-mbb-tie-tournament",
+        action="store_true",
+        default=False,
+        help="Training-only Stage 6 v5.8-MBB Euler-Bernoulli tied-arch bottom tension-tie closure + P1 tie guidance (100% BESO-free; never used in eval).",
     )
     parser.add_argument("--shard-offset", type=int, default=0, help="Global episode offset for --balanced-family-quota across parallel shards")
     parser.add_argument("--resume-shard", action="store_true", default=False, help="Resume worker shard from completed episodes already committed in --shard-db")
@@ -534,6 +541,8 @@ def main() -> None:
                     cmd.append("--forbid-p1-remove")
                 if getattr(args, "v57_inertia_push_tournament", False) and not args.legacy_mcts:
                     cmd.append("--v57-inertia-push-tournament")
+                if getattr(args, "v58_mbb_tie_tournament", False) and not args.legacy_mcts:
+                    cmd.append("--v58-mbb-tie-tournament")
                 if args.balanced_family_quota:
                     cmd.extend(["--balanced-family-quota", "--balanced-family-mode", str(args.balanced_family_mode)])
                 elif args.v44_mcts:
