@@ -225,11 +225,28 @@ body.mobile-mold #btn-prev { order: 1; }
 body.mobile-mold #btn-grid { order: 2; }
 body.mobile-mold #btn-next { order: 3; background: rgba(0, 240, 255, 0.14); border-color: rgba(0, 240, 255, 0.40); color: var(--cyan); }
 body.mobile-mold .mobile-bottom-hint {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  background: rgba(0, 240, 255, 0.08);
+  border: 1px solid rgba(0, 240, 255, 0.24);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 500;
+  color: #cffafe;
   text-align: center;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  color: rgba(148, 163, 184, 0.72);
+  flex-shrink: 0;
+}
+body.mobile-mold .mobile-bottom-hint svg {
+  width: 15px;
+  height: 15px;
+  stroke: var(--cyan);
+  fill: none;
+  stroke-width: 1.8;
+  flex-shrink: 0;
 }
 
 /* External Scene Sub-Controls Strip (outside 16:9 mold on mobile portrait) */
@@ -475,6 +492,7 @@ body.mobile-mold .floating-caption { bottom: 28px; }
   width: 100%;
   height: 100%;
   display: block;
+  touch-action: none;
 }
 
 /* Floating quiet UI controls over 3D stages */
@@ -1694,6 +1712,12 @@ body.mobile-mold .floating-caption { bottom: 28px; }
     </div>
   </div>
 
+  <!-- Interactive 3D touch notice cleanly OUTSIDE the 16:9 mold on mobile -->
+  <div class="mobile-bottom-hint" id="mobile-touch-hint">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M17 3h4v4"/><path d="M14 10l7-7"/></svg>
+    <span id="mobile-touch-text">3D interativo: passe o dedo no palco para rotacionar (gire o celular para ampliar)</span>
+  </div>
+
   <!-- External Scene Sub-Controls mirrored cleanly OUTSIDE the 16:9 mold on mobile -->
   <div class="mobile-scene-controls" id="mobile-scene-controls" aria-label="Controles da cena atual"></div>
 
@@ -1720,7 +1744,6 @@ body.mobile-mold .floating-caption { bottom: 28px; }
       </button>
     </div>
   </footer>
-  <div class="mobile-bottom-hint">Palco travado em 16:9 — gire o celular para ampliar</div>
 </div>
 
 <!-- Storyboard Grid Overview -->
@@ -2063,28 +2086,61 @@ const sceneDescriptions = [
 ];
 
 let currentScene = 0;
+let currentBeat = 0;
 let transitionTl = null;
 const sceneLifecycle = {};
+const sceneBeats = {}; // sceneIdx -> { count, apply(beatIdx) }
+
+const mobileHintEl = document.getElementById('mobile-touch-text');
+const mobileSceneHints = [
+  '3D interativo: arraste o dedo sobre a treliça para girar (use Próxima para avançar cada etapa)',
+  'Interativo: toque em Próxima para disparar a retirada do apoio e girar o relevo 3D com o dedo',
+  'Xadrez 3D interativo: passe o dedo no tabuleiro para rotacionar e dê zoom com dois dedos',
+  'Diagrama 3D interativo: passe o dedo para orbitar as camadas da Phys-UViT 3D',
+  'Carrossel 3D interativo: arraste o dedo na peça central para girar ou toque nas abas laterais',
+  'AlphaBuilder Studio ao vivo: passe o dedo na malha 3D para rotacionar e testar o corte A–A\'',
+  'Gráfico interativo: toque nos pontos da curva para ver os detalhes de cada geração'
+];
+
+function updateBarReadout() {
+  const b = sceneBeats[currentScene];
+  const totalB = b ? b.count : 1;
+  const sStr = `${String(currentScene + 1).padStart(2, '0')} / ${String(scenes.length).padStart(2, '0')}`;
+  barCounter.textContent = totalB > 1 ? `${sStr}  (${currentBeat + 1}/${totalB})` : sStr;
+  barName.textContent = scenes[currentScene].dataset.name;
+  if (mobileHintEl) mobileHintEl.textContent = mobileSceneHints[currentScene] || '';
+}
 
 scenes.forEach((el, i) => {
   const dash = document.createElement('button');
   dash.className = 'prog-dash' + (i === 0 ? ' active' : '');
   dash.title = el.dataset.name;
-  dash.addEventListener('click', () => goToScene(i));
+  dash.addEventListener('click', () => goToScene(i, { beat: 0 }));
   barProg.appendChild(dash);
 
   const tile = document.createElement('button');
   tile.className = 'grid-tile' + (i === 0 ? ' current' : '');
   tile.innerHTML = `<small>Cena ${String(i + 1).padStart(2, '0')}</small><strong>${el.dataset.name}</strong><p>${sceneDescriptions[i]}</p>`;
-  tile.addEventListener('click', () => { gridOverlay.classList.remove('open'); goToScene(i); });
+  tile.addEventListener('click', () => { gridOverlay.classList.remove('open'); goToScene(i, { beat: 0 }); });
   gridTiles.appendChild(tile);
 });
 
 function goToScene(nextIdx, opts = {}) {
   const target = (nextIdx + scenes.length) % scenes.length;
-  if (target === currentScene) return;
+  const beatCfg = sceneBeats[target];
+  const targetBeat = opts.beat === 'last' && beatCfg ? beatCfg.count - 1 : (opts.beat ?? 0);
+
+  if (target === currentScene) {
+    if (beatCfg && targetBeat !== currentBeat) {
+      currentBeat = targetBeat;
+      beatCfg.apply(currentBeat);
+      updateBarReadout();
+      syncMobileSubControls(currentScene);
+    }
+    return;
+  }
   const prev = currentScene;
-  const dir = (nextIdx > prev || (prev === scenes.length - 1 && target === 0)) ? 1 : -1;
+  const dir = opts.dir ?? ((nextIdx > prev || (prev === scenes.length - 1 && target === 0)) ? 1 : -1);
   const useIris = !opts.instant && ((prev === 0 && target === 1) || (prev === scenes.length - 1 && target === 0));
 
   if (transitionTl) transitionTl.kill();
@@ -2094,18 +2150,19 @@ function goToScene(nextIdx, opts = {}) {
     scenes[target].classList.add('active');
     gsap.set(scenes[prev], { clearProps: 'transform,opacity' });
     currentScene = target;
+    currentBeat = targetBeat;
     const theme = scenes[target].dataset.theme;
     const isLight = theme === 'light';
     stageBar.classList.toggle('is-light', isLight);
     stageBar.classList.toggle('is-dark', !isLight);
     regMarks.classList.toggle('is-light', isLight);
     regMarks.classList.toggle('is-dark', !isLight);
-    barCounter.textContent = `${String(target + 1).padStart(2, '0')} / ${String(scenes.length).padStart(2, '0')}`;
-    barName.textContent = scenes[target].dataset.name;
     barProg.querySelectorAll('.prog-dash').forEach((d, i) => d.classList.toggle('active', i === target));
     gridTiles.querySelectorAll('.grid-tile').forEach((t, i) => t.classList.toggle('current', i === target));
     window.dispatchEvent(new Event('resize'));
-    sceneLifecycle[target]?.onEnter?.();
+    if (sceneBeats[target]) sceneBeats[target].apply(currentBeat);
+    sceneLifecycle[target]?.onEnter?.(currentBeat);
+    updateBarReadout();
     syncMobileSubControls(target);
   };
 
@@ -2132,16 +2189,40 @@ function goToScene(nextIdx, opts = {}) {
   }
 }
 
-document.getElementById('btn-prev').addEventListener('click', () => goToScene(currentScene - 1));
-document.getElementById('btn-next').addEventListener('click', () => goToScene(currentScene + 1));
+function stepForward() {
+  const b = sceneBeats[currentScene];
+  if (b && currentBeat < b.count - 1) {
+    currentBeat++;
+    b.apply(currentBeat);
+    updateBarReadout();
+    syncMobileSubControls(currentScene);
+  } else {
+    goToScene(currentScene + 1, { beat: 0, dir: 1 });
+  }
+}
+
+function stepBackward() {
+  const b = sceneBeats[currentScene];
+  if (b && currentBeat > 0) {
+    currentBeat--;
+    b.apply(currentBeat);
+    updateBarReadout();
+    syncMobileSubControls(currentScene);
+  } else {
+    goToScene(currentScene - 1, { beat: 'last', dir: -1 });
+  }
+}
+
+document.getElementById('btn-prev').addEventListener('click', stepBackward);
+document.getElementById('btn-next').addEventListener('click', stepForward);
 document.getElementById('btn-grid').addEventListener('click', () => gridOverlay.classList.toggle('open'));
 document.getElementById('btn-close-grid').addEventListener('click', () => gridOverlay.classList.remove('open'));
 window.addEventListener('keydown', (e) => {
   if (e.key === 'g' || e.key === 'G') { gridOverlay.classList.toggle('open'); return; }
   if (e.key === 'Escape') { gridOverlay.classList.remove('open'); return; }
   if (gridOverlay.classList.contains('open')) return;
-  if (e.key === 'ArrowRight' || e.key === 'PageDown') goToScene(currentScene + 1);
-  if (e.key === 'ArrowLeft' || e.key === 'PageUp') goToScene(currentScene - 1);
+  if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); stepForward(); }
+  if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); stepBackward(); }
 });
 
 const initParam = new URLSearchParams(window.location.search).get('scene');
@@ -2168,17 +2249,37 @@ function renderMotivDiagram(step) {
   drawTopologyPreview2D(motivCanvas, decoded.S1, REAL_GEOMETRIES.S1.dims, { light: true, blueprintStage: step });
 }
 document.querySelectorAll('#motiv-step-tabs button').forEach((b) => {
-  b.addEventListener('click', () => renderMotivDiagram(Number(b.dataset.mstep)));
+  b.addEventListener('click', () => {
+    const s = Number(b.dataset.mstep);
+    renderMotivDiagram(s);
+    if (currentScene === 0) { currentBeat = s + 1; updateBarReadout(); }
+  });
 });
 s1BtnCover.addEventListener('click', () => {
   s1BtnCover.classList.add('active'); s1BtnMotiv.classList.remove('active');
   s1MotivLayer.classList.remove('open');
+  if (currentScene === 0) { currentBeat = 0; updateBarReadout(); }
 });
 s1BtnMotiv.addEventListener('click', () => {
   s1BtnMotiv.classList.add('active'); s1BtnCover.classList.remove('active');
   s1MotivLayer.classList.add('open');
   requestAnimationFrame(() => renderMotivDiagram(curMotivStep));
+  if (currentScene === 0) { currentBeat = curMotivStep + 1; updateBarReadout(); }
 });
+
+sceneBeats[0] = {
+  count: 4,
+  apply(b) {
+    if (b === 0) {
+      s1BtnCover.classList.add('active'); s1BtnMotiv.classList.remove('active');
+      s1MotivLayer.classList.remove('open');
+    } else {
+      s1BtnMotiv.classList.add('active'); s1BtnCover.classList.remove('active');
+      s1MotivLayer.classList.add('open');
+      requestAnimationFrame(() => renderMotivDiagram(b - 1));
+    }
+  }
+};
 
 (function initS1() {
   const canvas = document.getElementById('canvas-s1');
@@ -2289,25 +2390,44 @@ function setS2Sub(mode) {
   window.dispatchEvent(new Event('resize'));
   if (isH1) triggerH1Pulse();
 }
-s2Tab1.addEventListener('click', () => setS2Sub('h1'));
-s2Tab2.addEventListener('click', () => setS2Sub('h2'));
+function setH2Mode(isNeural) {
+  h2Target = isNeural ? 1 : 0;
+  s2Action.textContent = isNeural ? 'Voltar ao espaço físico direto' : 'Alternar para espaço neural (4,9M)';
+  document.getElementById('h2-cap-title').textContent = isNeural
+    ? 'Espaço neural (4,9M parâmetros): passagens por pontos de sela'
+    : 'Espaço físico direto: terreno acidentado';
+  document.getElementById('h2-cap-body').textContent = isNeural
+    ? 'Em alta dimensão, mínimos ruins ficam raros e pontos de sela abrem trajetórias até soluções mais rígidas e leves.'
+    : 'Otimizar blocos 0/1 diretamente cria barreiras altas que prendem o método local em vales rasos.';
+}
+s2Tab1.addEventListener('click', () => { setS2Sub('h1'); if (currentScene === 1) { currentBeat = 0; updateBarReadout(); } });
+s2Tab2.addEventListener('click', () => { setS2Sub('h2'); if (currentScene === 1) { currentBeat = h2Target >= 0.5 ? 2 : 1; updateBarReadout(); } });
 s2Action.addEventListener('click', () => {
   if (s2Sub === 'h1') {
     triggerH1Pulse();
   } else {
-    h2Target = h2Target < 0.5 ? 1 : 0;
-    s2Action.textContent = h2Target < 0.5 ? 'Alternar para espaço neural (4,9M)' : 'Voltar ao espaço físico direto';
-    document.getElementById('h2-cap-title').textContent = h2Target < 0.5
-      ? 'Espaço físico direto: terreno acidentado'
-      : 'Espaço neural (4,9M parâmetros): passagens por pontos de sela';
-    document.getElementById('h2-cap-body').textContent = h2Target < 0.5
-      ? 'Otimizar blocos 0/1 diretamente cria barreiras altas que prendem o método local em vales rasos.'
-      : 'Em alta dimensão, mínimos ruins ficam raros e pontos de sela abrem trajetórias até soluções mais rígidas e leves.';
+    setH2Mode(h2Target < 0.5);
+    if (currentScene === 1) { currentBeat = h2Target >= 0.5 ? 2 : 1; updateBarReadout(); }
   }
 });
 
+sceneBeats[1] = {
+  count: 3,
+  apply(b) {
+    if (b === 0) {
+      setS2Sub('h1');
+    } else if (b === 1) {
+      setS2Sub('h2');
+      setH2Mode(false);
+    } else {
+      setS2Sub('h2');
+      setH2Mode(true);
+    }
+  }
+};
+
 sceneLifecycle[1] = {
-  onEnter: () => { if (s2Sub === 'h1') setTimeout(triggerH1Pulse, 400); }
+  onEnter: (b) => { if (b === 0) setTimeout(triggerH1Pulse, 380); }
 };
 
 (function initS2H1() {
@@ -2797,7 +2917,12 @@ sceneLifecycle[1] = {
       });
     }
   }
-  document.querySelectorAll('[data-chess]').forEach((b) => b.addEventListener('click', () => setBeat(Number(b.dataset.chess))));
+  document.querySelectorAll('[data-chess]').forEach((b) => b.addEventListener('click', () => {
+    const n = Number(b.dataset.chess);
+    setBeat(n);
+    if (currentScene === 2) { currentBeat = n; updateBarReadout(); }
+  }));
+  sceneBeats[2] = { count: 4, apply: (b) => setBeat(b) };
 
   function resize() {
     const w = canvas.clientWidth || 800, h = canvas.clientHeight || 600;
@@ -2943,12 +3068,11 @@ sceneLifecycle[1] = {
     document.getElementById('arch-cap-t').textContent = info[i].t;
     document.getElementById('arch-cap-p').textContent = info[i].p;
   }
-  document.querySelectorAll('[data-arch]').forEach((b) => b.addEventListener('click', () => pickStage(Number(b.dataset.arch))));
-  document.getElementById('btn-swin').addEventListener('click', (e) => {
-    swinOn = !swinOn;
+  function setSwin(on) {
+    swinOn = on;
     swinCage.visible = swinOn;
     swinPinEl.classList.toggle('is-hidden', !swinOn);
-    e.currentTarget.style.background = swinOn ? 'rgba(255,36,102,0.22)' : '';
+    document.getElementById('btn-swin').style.background = swinOn ? 'rgba(255,36,102,0.22)' : '';
     if (swinOn) {
       gsap.to(controls.target, { x: -3.2, y: 0, duration: 0.72, ease: 'power3.out' });
       document.getElementById('arch-h2').textContent = 'Por que desistimos da Swin-UNETR em 2026.';
@@ -2956,11 +3080,30 @@ sceneLifecycle[1] = {
       document.getElementById('arch-cap-p').textContent = 'Por exigir divisor 32, a placa fina 64×32×8 infla para 64×32×32, levando cada passo de MCTS de ~5s para 17–20s.';
     } else {
       document.getElementById('arch-h2').textContent = 'Phys-UViT 3D: atenção global sem desperdício em Z.';
-      pickStage(0, false);
-      gsap.to(controls.target, { x: 0, y: 0, duration: 0.65, ease: 'power3.out' });
     }
+  }
+  document.querySelectorAll('[data-arch]').forEach((b) => b.addEventListener('click', () => {
+    const n = Number(b.dataset.arch);
+    setSwin(false);
+    pickStage(n);
+    if (currentScene === 3) { currentBeat = n === 0 ? 0 : n + 1; updateBarReadout(); }
+  }));
+  document.getElementById('btn-swin').addEventListener('click', () => {
+    setSwin(!swinOn);
+    if (!swinOn) { pickStage(0, false); gsap.to(controls.target, { x: 0, y: 0, duration: 0.65, ease: 'power3.out' }); }
+    if (currentScene === 3) { currentBeat = swinOn ? 1 : 0; updateBarReadout(); }
   });
   pickStage(0, false);
+
+  // Beat progression: Entrada -> Swin-UNETR (75% padding) -> Encoder -> Transformer -> Valor -> Decoder
+  sceneBeats[3] = {
+    count: 6,
+    apply(b) {
+      if (b === 0) { setSwin(false); pickStage(0, false); gsap.to(controls.target, { x: 0, y: 0, duration: 0.6, ease: 'power3.out' }); }
+      else if (b === 1) { pickStage(0, false); setSwin(true); }
+      else { setSwin(false); pickStage(b - 1, true); }
+    }
+  };
 
   function resize() {
     const w = canvas.clientWidth || 800, h = canvas.clientHeight || 600;
@@ -3097,11 +3240,30 @@ sceneLifecycle[1] = {
     });
   });
   document.querySelectorAll('#cf-crumbs button').forEach((b) => {
-    b.addEventListener('click', () => { const n = Number(b.dataset.cf); renderCf(n, n >= idx ? 1 : -1); });
+    b.addEventListener('click', () => {
+      const n = Number(b.dataset.cf);
+      renderCf(n, n >= idx ? 1 : -1);
+      if (currentScene === 4) { currentBeat = n; updateBarReadout(); }
+    });
   });
-  elLeft.addEventListener('click', () => renderCf(idx - 1, -1));
-  elRight.addEventListener('click', () => renderCf(idx + 1, 1));
-  renderCf(3, 1);
+  elLeft.addEventListener('click', () => {
+    const n = (idx - 1 + cfData.length) % cfData.length;
+    renderCf(n, -1);
+    if (currentScene === 4) { currentBeat = n; updateBarReadout(); }
+  });
+  elRight.addEventListener('click', () => {
+    const n = (idx + 1) % cfData.length;
+    renderCf(n, 1);
+    if (currentScene === 4) { currentBeat = n; updateBarReadout(); }
+  });
+  renderCf(0, 1);
+
+  sceneBeats[4] = {
+    count: cfData.length,
+    apply(b) {
+      if (b !== idx) renderCf(b, b >= idx ? 1 : -1);
+    }
+  };
 
   sceneLifecycle[4] = {
     onEnter: () => {
@@ -3255,6 +3417,28 @@ sceneLifecycle[1] = {
       list.querySelectorAll('.st-scen-btn').forEach((x) => x.classList.remove('active'));
       b.classList.add('active');
       rebuild();
+
+  function setStudioPreset(scenKey, lensKey, clipVal) {
+    st.scen = scenKey;
+    st.lens = lensKey;
+    st.clip = clipVal;
+    st.compare = false;
+    document.getElementById('st-compare-btn').classList.remove('active');
+    document.getElementById('st-clip').value = Math.round(clipVal * 100);
+    document.getElementById('st-clip-val').textContent = `${Math.round(clipVal * 100)}%`;
+    list.querySelectorAll('.st-scen-btn').forEach((x, k) => x.classList.toggle('active', Object.keys(REAL_GEOMETRIES)[k] === scenKey));
+    document.querySelectorAll('#st-lens-bar button').forEach((x) => x.classList.toggle('active', x.dataset.lens === lensKey));
+    rebuild();
+  }
+  sceneBeats[5] = {
+    count: 4,
+    apply(b) {
+      if (b === 0) setStudioPreset('S1', 'structure', 1.0);
+      else if (b === 1) setStudioPreset('S1', 'sed', 1.0);
+      else if (b === 2) setStudioPreset('S1', 'sed', 0.56);
+      else setStudioPreset('G2', 'sed', 1.0);
+    }
+  };
     });
     list.appendChild(b);
   });
@@ -3265,6 +3449,28 @@ sceneLifecycle[1] = {
       document.querySelectorAll('#st-lens-bar button').forEach((x) => x.classList.remove('active'));
       b.classList.add('active');
       rebuild();
+
+  function setStudioPreset(scenKey, lensKey, clipVal) {
+    st.scen = scenKey;
+    st.lens = lensKey;
+    st.clip = clipVal;
+    st.compare = false;
+    document.getElementById('st-compare-btn').classList.remove('active');
+    document.getElementById('st-clip').value = Math.round(clipVal * 100);
+    document.getElementById('st-clip-val').textContent = `${Math.round(clipVal * 100)}%`;
+    list.querySelectorAll('.st-scen-btn').forEach((x, k) => x.classList.toggle('active', Object.keys(REAL_GEOMETRIES)[k] === scenKey));
+    document.querySelectorAll('#st-lens-bar button').forEach((x) => x.classList.toggle('active', x.dataset.lens === lensKey));
+    rebuild();
+  }
+  sceneBeats[5] = {
+    count: 4,
+    apply(b) {
+      if (b === 0) setStudioPreset('S1', 'structure', 1.0);
+      else if (b === 1) setStudioPreset('S1', 'sed', 1.0);
+      else if (b === 2) setStudioPreset('S1', 'sed', 0.56);
+      else setStudioPreset('G2', 'sed', 1.0);
+    }
+  };
     });
   });
   document.getElementById('st-compare-btn').addEventListener('click', (e) => {
@@ -3278,11 +3484,55 @@ sceneLifecycle[1] = {
     st.clip = Number(e.target.value)/100;
     document.getElementById('st-clip-val').textContent = `${e.target.value}%`;
     rebuild();
+
+  function setStudioPreset(scenKey, lensKey, clipVal) {
+    st.scen = scenKey;
+    st.lens = lensKey;
+    st.clip = clipVal;
+    st.compare = false;
+    document.getElementById('st-compare-btn').classList.remove('active');
+    document.getElementById('st-clip').value = Math.round(clipVal * 100);
+    document.getElementById('st-clip-val').textContent = `${Math.round(clipVal * 100)}%`;
+    list.querySelectorAll('.st-scen-btn').forEach((x, k) => x.classList.toggle('active', Object.keys(REAL_GEOMETRIES)[k] === scenKey));
+    document.querySelectorAll('#st-lens-bar button').forEach((x) => x.classList.toggle('active', x.dataset.lens === lensKey));
+    rebuild();
+  }
+  sceneBeats[5] = {
+    count: 4,
+    apply(b) {
+      if (b === 0) setStudioPreset('S1', 'structure', 1.0);
+      else if (b === 1) setStudioPreset('S1', 'sed', 1.0);
+      else if (b === 2) setStudioPreset('S1', 'sed', 0.56);
+      else setStudioPreset('G2', 'sed', 1.0);
+    }
+  };
   });
   document.getElementById('st-step').addEventListener('input', (e) => {
     st.step = Number(e.target.value)/100;
     document.getElementById('st-step-val').textContent = e.target.value == 100 ? 'Final' : `${e.target.value}%`;
     rebuild();
+
+  function setStudioPreset(scenKey, lensKey, clipVal) {
+    st.scen = scenKey;
+    st.lens = lensKey;
+    st.clip = clipVal;
+    st.compare = false;
+    document.getElementById('st-compare-btn').classList.remove('active');
+    document.getElementById('st-clip').value = Math.round(clipVal * 100);
+    document.getElementById('st-clip-val').textContent = `${Math.round(clipVal * 100)}%`;
+    list.querySelectorAll('.st-scen-btn').forEach((x, k) => x.classList.toggle('active', Object.keys(REAL_GEOMETRIES)[k] === scenKey));
+    document.querySelectorAll('#st-lens-bar button').forEach((x) => x.classList.toggle('active', x.dataset.lens === lensKey));
+    rebuild();
+  }
+  sceneBeats[5] = {
+    count: 4,
+    apply(b) {
+      if (b === 0) setStudioPreset('S1', 'structure', 1.0);
+      else if (b === 1) setStudioPreset('S1', 'sed', 1.0);
+      else if (b === 2) setStudioPreset('S1', 'sed', 0.56);
+      else setStudioPreset('G2', 'sed', 1.0);
+    }
+  };
   });
   const btnPlay = document.getElementById('st-play');
   btnPlay.addEventListener('click', () => {
@@ -3295,11 +3545,55 @@ sceneLifecycle[1] = {
       document.getElementById('st-step').value = pct;
       document.getElementById('st-step-val').textContent = pct >= 100 ? 'Final' : `${pct}%`;
       rebuild();
+
+  function setStudioPreset(scenKey, lensKey, clipVal) {
+    st.scen = scenKey;
+    st.lens = lensKey;
+    st.clip = clipVal;
+    st.compare = false;
+    document.getElementById('st-compare-btn').classList.remove('active');
+    document.getElementById('st-clip').value = Math.round(clipVal * 100);
+    document.getElementById('st-clip-val').textContent = `${Math.round(clipVal * 100)}%`;
+    list.querySelectorAll('.st-scen-btn').forEach((x, k) => x.classList.toggle('active', Object.keys(REAL_GEOMETRIES)[k] === scenKey));
+    document.querySelectorAll('#st-lens-bar button').forEach((x) => x.classList.toggle('active', x.dataset.lens === lensKey));
+    rebuild();
+  }
+  sceneBeats[5] = {
+    count: 4,
+    apply(b) {
+      if (b === 0) setStudioPreset('S1', 'structure', 1.0);
+      else if (b === 1) setStudioPreset('S1', 'sed', 1.0);
+      else if (b === 2) setStudioPreset('S1', 'sed', 0.56);
+      else setStudioPreset('G2', 'sed', 1.0);
+    }
+  };
       if (st.step >= 1) { clearInterval(st.play); st.play = null; btnPlay.textContent = 'Construir'; }
     }, 90);
   });
 
   rebuild();
+
+  function setStudioPreset(scenKey, lensKey, clipVal) {
+    st.scen = scenKey;
+    st.lens = lensKey;
+    st.clip = clipVal;
+    st.compare = false;
+    document.getElementById('st-compare-btn').classList.remove('active');
+    document.getElementById('st-clip').value = Math.round(clipVal * 100);
+    document.getElementById('st-clip-val').textContent = `${Math.round(clipVal * 100)}%`;
+    list.querySelectorAll('.st-scen-btn').forEach((x, k) => x.classList.toggle('active', Object.keys(REAL_GEOMETRIES)[k] === scenKey));
+    document.querySelectorAll('#st-lens-bar button').forEach((x) => x.classList.toggle('active', x.dataset.lens === lensKey));
+    rebuild();
+  }
+  sceneBeats[5] = {
+    count: 4,
+    apply(b) {
+      if (b === 0) setStudioPreset('S1', 'structure', 1.0);
+      else if (b === 1) setStudioPreset('S1', 'sed', 1.0);
+      else if (b === 2) setStudioPreset('S1', 'sed', 0.56);
+      else setStudioPreset('G2', 'sed', 1.0);
+    }
+  };
   function resize() {
     const w = canvas.clientWidth || 800, h = canvas.clientHeight || 600;
     renderer.setSize(w, h, false);
@@ -3370,15 +3664,17 @@ function drawS7Chart() {
   const len = path.getTotalLength();
   gsap.fromTo(path, { strokeDasharray: len, strokeDashoffset: len }, { strokeDashoffset: 0, duration: 1.15, ease: 'power3.out' });
 }
+sceneBeats[6] = { count: 1, apply() {} };
 sceneLifecycle[6] = { onEnter: drawS7Chart };
 drawS7Chart();
 
 if (initParam !== null) {
   const n = Number(initParam);
   if (Number.isInteger(n) && n >= 0 && n < scenes.length && n !== 0) {
-    goToScene(n, { instant: true });
+    goToScene(n, { instant: true, beat: 0 });
   }
 }
+updateBarReadout();
 syncMobileSubControls(currentScene);
 </script>
 </body>
