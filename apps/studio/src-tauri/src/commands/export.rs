@@ -178,7 +178,43 @@ pub async fn export_png_bytes(
 
 #[cfg(test)]
 mod tests {
-    use super::decode_base64;
+    use super::*;
+    use crate::contracts::{LoadConfig, LoadPatch};
+
+    #[test]
+    fn studio_voxel_state_exports_stl_obj_and_vti() {
+        let state = StudioVoxelState {
+            resolution: [4, 2, 2],
+            bc_type: "FULL_CLAMP".to_string(),
+            load_config: LoadConfig {
+                x: 3.0,
+                y: 1.0,
+                z_start: 0.0,
+                z_end: 1.0,
+                bc_type: Some("FULL_CLAMP".to_string()),
+            },
+            load_patches: vec![LoadPatch {
+                x: 3.0,
+                y: 1.0,
+                z_start: 0.0,
+                z_end: 1.0,
+                fx: 0.0,
+                fy: -1.0,
+                fz: 0.0,
+            }],
+            keepout_boxes: vec![],
+            custom_supports: None,
+            custom_forces: None,
+            solid_voxels: vec![0, 1, 4, 5],
+        };
+        let data = data_from_studio(&state).expect("studio frame data");
+        let stl = export_frame(&data, "stl").expect("binary STL from studio");
+        assert!(stl.len() > 84);
+        let obj = export_frame(&data, "obj").expect("OBJ from studio");
+        assert!(std::str::from_utf8(&obj).unwrap().contains("v "));
+        let vti = export_frame(&data, "vti").expect("VTI from studio");
+        assert!(std::str::from_utf8(&vti).unwrap().contains("<VTKFile"));
+    }
 
     #[test]
     fn base64_png_round_trip_prefix() {

@@ -247,6 +247,7 @@ fn base_metadata(
     load_config: &LoadConfig,
     load_patches: &[LoadPatch],
     keepout_boxes: &[KeepoutBox],
+    real_scale_factor: f64,
 ) -> Value {
     let reward = reward_json(
         compliance,
@@ -263,6 +264,7 @@ fn base_metadata(
         "fem_reward": fem_reward,
         "compliance_fem": compliance,
         "max_displacement": max_disp,
+        "real_scale_factor": real_scale_factor,
         "volume_fraction": volume,
         "is_connected": connected,
         "n_islands": n_islands,
@@ -449,6 +451,7 @@ fn harvest_frame_data(
         &load_config,
         &[],
         &[],
+        500_000.0,
     );
     let mut data = FrameData::new(dims);
     data.density = density;
@@ -493,6 +496,9 @@ fn selfplay_frame_data(
         .ok_or_else(|| format!("Step {step} not found for {entry_id}"))?;
     let bc_type = parse_bc_type_text(&game);
     let load_config = parse_load_config(&game);
+    let real_scale = value_f64(game.get("initial_cantilever_problem_real_scale_factor"))
+        .filter(|s| s.is_finite() && *s > 0.0)
+        .unwrap_or(500_000.0);
     let (masks, forces, domain_mask) = masks_and_forces(reader, &game, dims);
     let keepout_boxes = domain_mask
         .as_deref()
@@ -605,6 +611,7 @@ fn selfplay_frame_data(
         &load_config,
         &[],
         &keepout_boxes,
+        real_scale,
     );
     let mut data = FrameData::new(dims);
     data.density = density;
@@ -1512,17 +1519,13 @@ async fn load_comparison_frame(
     }
 }
 
-#[tauri::command(rename_all = "snake_case")]
-pub async fn compute_ab_comparison(
-    state: State<'_, AppState>,
-    a: FrameRef,
-    b: FrameRef,
-) -> Result<ComparisonMetrics, String> {
-    let options = MeshOptions::default();
-    let app_state = state.inner();
-    let (density_a, meta_a) = load_comparison_frame(app_state, &a, &options).await?;
-    let (density_b, meta_b) = load_comparison_frame(app_state, &b, &options).await?;
-    let iou = ab_core::topology::compute_iou_3d(&density_a, &density_b, 0.5);
+fn compute_comparison_metrics(
+    density_a: &[f32],
+    meta_a: &Value,
+    density_b: &[f32],
+    meta_b: &Value,
+) -> ComparisonMetrics {
+    let iou = ab_core::topology::compute_iou_3d(density_a, density_b, 0.5);
     let compliance_a = meta_a.get("compliance_fem").and_then(Value::as_f64);
     let compliance_b = meta_b.get("compliance_fem").and_then(Value::as_f64);
     let volume_a = meta_a.get("volume_fraction").and_then(Value::as_f64);
@@ -1537,15 +1540,25 @@ pub async fn compute_ab_comparison(
         .and_then(Value::as_f64);
     let disp_a = meta_a.get("max_displacement").and_then(Value::as_f64);
     let disp_b = meta_b.get("max_displacement").and_then(Value::as_f64);
+    let scale_a = meta_a
+        .get("real_scale_factor")
+        .and_then(Value::as_f64)
+        .filter(|s| s.is_finite() && *s > 0.0)
+        .unwrap_or(500_000.0);
+    let scale_b = meta_b
+        .get("real_scale_factor")
+        .and_then(Value::as_f64)
+        .filter(|s| s.is_finite() && *s > 0.0)
+        .unwrap_or(500_000.0);
     let delta_compliance = match (compliance_a, compliance_b) {
         (Some(a), Some(b)) => Some(a - b),
         _ => None,
     };
-    let delta_compliance_pct = match (compliance_a, delta_compliance) {
-        (Some(a), Some(delta)) if a.abs() > 1e-12 => Some(delta / a * 100.0),
+    let delta_compliance_pct = match (compliance_b, delta_compliance) {
+        (Some(b), Some(delta)) if b.abs() > 1e-12 => Some(delta / b * 100.0),
         _ => None,
     };
-    Ok(ComparisonMetrics {
+    ComparisonMetrics {
         iou_3d: iou,
         delta_compliance,
         delta_compliance_pct,
@@ -1561,9 +1574,28 @@ pub async fn compute_ab_comparison(
             (Some(a), Some(b)) => Some(a - b),
             _ => None,
         },
+        delta_max_displacement_m: match (disp_a, disp_b) {
+            (Some(a), Some(b)) => Some(a / scale_a - b / scale_b),
+            _ => None,
+        },
         delta_steps: meta_a.get("step").and_then(Value::as_i64).unwrap_or(0)
             - meta_b.get("step").and_then(Value::as_i64).unwrap_or(0),
-    })
+    }
+}
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn compute_ab_comparison(
+    state: State<'_, AppState>,
+    a: FrameRef,
+    b: FrameRef,
+) -> Result<ComparisonMetrics, String> {
+    let options = MeshOptions::default();
+    let app_state = state.inner();
+    let (density_a, meta_a) = load_comparison_frame(app_state, &a, &options).await?;
+    let (density_b, meta_b) = load_comparison_frame(app_state, &b, &options).await?;
+    Ok(compute_comparison_metrics(
+        &density_a, &meta_a, &density_b, &meta_b,
+    ))
 }
 
 #[cfg(test)]
@@ -1706,5 +1738,50 @@ mod tests {
         assert_eq!((boxes[0].x0, boxes[0].x1), (1, 2));
         assert_eq!((boxes[0].y0, boxes[0].y1), (0, 1));
         assert_eq!((boxes[0].z0, boxes[0].z1), (0, 1));
+    }
+
+    #[test]
+    fn comparison_uses_baseline_b_denominator_and_physical_displacement_scales() {
+        let density_a = vec![1.0_f32, 1.0, 0.0, 0.0];
+        let density_b = vec![1.0_f32, 0.0, 1.0, 0.0];
+        let meta_a = json!({
+            "step": 77,
+            "compliance_fem": 387.93,
+            "volume_fraction": 0.0913,
+            "max_displacement": 49.94,
+            "real_scale_factor": 500_000.0,
+            "reward_v33": { "total_reward": 0.6157 }
+        });
+        let meta_b = json!({
+            "step": 0,
+            "compliance_fem": 289.59,
+            "volume_fraction": 0.1283,
+            "max_displacement": 206.42,
+            "real_scale_factor": 500_000.0,
+            "reward_v33": { "total_reward": 0.5676 }
+        });
+        let metrics = compute_comparison_metrics(&density_a, &meta_a, &density_b, &meta_b);
+        assert!((metrics.iou_3d - 1.0 / 3.0).abs() < 1e-6);
+        assert!((metrics.delta_compliance.unwrap() - 98.34).abs() < 1e-6);
+        // (387.93 - 289.59) / 289.59 * 100 = +33.958355% (relative to baseline B)
+        assert!((metrics.delta_compliance_pct.unwrap() - 33.9583549).abs() < 1e-4);
+        assert!((metrics.delta_max_displacement.unwrap() - (-156.48)).abs() < 1e-6);
+        assert!(
+            (metrics.delta_max_displacement_m.unwrap() - (49.94 / 500_000.0 - 206.42 / 500_000.0))
+                .abs()
+                < 1e-12
+        );
+
+        // Distinct real_scale_factor per slot converts each slot before subtracting
+        let meta_b_diff_scale = json!({
+            "step": 0,
+            "compliance_fem": 0.0,
+            "max_displacement": 100.0,
+            "real_scale_factor": 1_000_000.0
+        });
+        let zero_b = compute_comparison_metrics(&density_a, &meta_a, &density_b, &meta_b_diff_scale);
+        assert!(zero_b.delta_compliance_pct.is_none());
+        let expected_m = 49.94 / 500_000.0 - 100.0 / 1_000_000.0;
+        assert!((zero_b.delta_max_displacement_m.unwrap() - expected_m).abs() < 1e-12);
     }
 }

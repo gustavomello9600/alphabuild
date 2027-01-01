@@ -31,8 +31,27 @@ export function formatMaxDisplacement(
 ): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return DASH;
   const meters = value / scale;
-  if (meters >= 0.01 && meters < 1000) return `${meters.toFixed(2)} m`;
+  if (Math.abs(meters) >= 0.01 && Math.abs(meters) < 1000) return `${meters.toFixed(2)} m`;
   return `${formatScientific(meters, 2)} m`;
+}
+
+export function formatSignedMeters(meters: number | null | undefined): string {
+  if (meters === null || meters === undefined || !Number.isFinite(meters)) return DASH;
+  if (meters === 0) return "0 m";
+  const sign = meters > 0 ? "+" : "-";
+  const abs = Math.abs(meters);
+  if (abs >= 0.01 && abs < 1000) return `${sign}${abs.toFixed(2)} m`;
+  return `${sign}${formatScientific(abs, 2)} m`;
+}
+
+export function formatSignedPercentagePoints(
+  value: number | null | undefined,
+  digits = 2,
+): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return DASH;
+  const pp = value * 100;
+  const sign = pp > 0 ? "+" : "";
+  return `${sign}${pp.toFixed(digits)} p.p.`;
 }
 
 export function formatMilliseconds(value: number | null | undefined): string {

@@ -15,7 +15,7 @@ import type {
   SupportVoxel,
 } from "../types/contracts";
 import { studioAnalyzeLocal } from "../lib/ipc";
-import { buildBoundaryPreview, buildForces, defaultKeepoutBoxes } from "../lib/boundaryPresets";
+import { buildBoundaryPreview, buildForces } from "../lib/boundaryPresets";
 
 export type StudioTool = "paint" | "erase" | "load" | "support";
 
@@ -177,6 +177,98 @@ function patchFromConfig(config: LoadConfig): LoadPatch {
   };
 }
 
+function clampInt(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, Math.round(value)));
+}
+
+export function clampLoadPatches(
+  [nx, ny, nz]: [number, number, number],
+  patches: LoadPatch[],
+): LoadPatch[] {
+  const maxX = Math.max(0, nx - 1);
+  const maxY = Math.max(0, ny - 1);
+  const maxZ = Math.max(0, nz - 1);
+  return patches.map((patch) => {
+    const zStart = clampInt(patch.z_start, 0, maxZ);
+    const zEnd = clampInt(patch.z_end, zStart, maxZ);
+    return {
+      ...patch,
+      x: clampInt(patch.x, 0, maxX),
+      y: clampInt(patch.y, 0, maxY),
+      z_start: zStart,
+      z_end: zEnd,
+    };
+  });
+}
+
+export function clampKeepoutBoxes(
+  [nx, ny, nz]: [number, number, number],
+  boxes: KeepoutBox[],
+): KeepoutBox[] {
+  const maxX = Math.max(0, nx - 1);
+  const maxY = Math.max(0, ny - 1);
+  const maxZ = Math.max(0, nz - 1);
+  return boxes.map((box) => {
+    const x0 = clampInt(box.x0, 0, maxX);
+    const x1 = clampInt(box.x1, x0, maxX);
+    const y0 = clampInt(box.y0, 0, maxY);
+    const y1 = clampInt(box.y1, y0, maxY);
+    const z0 = clampInt(box.z0, 0, maxZ);
+    const z1 = clampInt(box.z1, z0, maxZ);
+    return { x0, x1, y0, y1, z0, z1 };
+  });
+}
+
+function sameKeepoutBox(a: KeepoutBox, b: KeepoutBox): boolean {
+  return (
+    a.x0 === b.x0 &&
+    a.x1 === b.x1 &&
+    a.y0 === b.y0 &&
+    a.y1 === b.y1 &&
+    a.z0 === b.z0 &&
+    a.z1 === b.z1
+  );
+}
+
+function nextDistinctKeepoutBox(
+  candidate: KeepoutBox,
+  existing: KeepoutBox[],
+  [nx, ny, nz]: [number, number, number],
+): KeepoutBox {
+  if (!existing.some((item) => sameKeepoutBox(item, candidate))) return candidate;
+  const maxX = Math.max(1, nx - 2);
+  const maxY = Math.max(1, ny - 2);
+  const width = Math.max(1, candidate.x1 - candidate.x0);
+  const height = Math.max(1, candidate.y1 - candidate.y0);
+  const offsets: Array<[number, number]> = [
+    [Math.max(4, Math.floor(width / 2) + 2), 0],
+    [-Math.max(4, Math.floor(width / 2) + 2), 0],
+    [0, Math.max(3, Math.floor(height / 2) + 2)],
+    [0, -Math.max(3, Math.floor(height / 2) + 2)],
+  ];
+  for (let mult = 1; mult <= 4; mult += 1) {
+    for (const [dx, dy] of offsets) {
+      const x0 = clampInt(candidate.x0 + dx * mult, 1, Math.max(1, maxX - width));
+      const y0 = clampInt(candidate.y0 + dy * mult, 1, Math.max(1, maxY - height));
+      const shifted: KeepoutBox = {
+        x0,
+        x1: Math.min(maxX, x0 + width),
+        y0,
+        y1: Math.min(maxY, y0 + height),
+        z0: clampInt(candidate.z0, 0, Math.max(0, nz - 1)),
+        z1: clampInt(candidate.z1, 0, Math.max(0, nz - 1)),
+      };
+      if (!existing.some((item) => sameKeepoutBox(item, shifted))) return shifted;
+    }
+  }
+  const shiftedX = clampInt(candidate.x0 + existing.length, 1, maxX);
+  return {
+    ...candidate,
+    x0: shiftedX,
+    x1: Math.min(maxX, Math.max(shiftedX, candidate.x1)),
+  };
+}
+
 export const useStudioStore = create<StudioStore>((set, get) => ({
   resolution: [64, 32, 8],
   bcType: "FULL_CLAMP",
@@ -207,13 +299,38 @@ export const useStudioStore = create<StudioStore>((set, get) => ({
   sessionError: null,
   setResolution: (resolution) => {
     const state = get();
-    const preview = buildBoundaryPreview(state.bcType, resolution, state.loadPatches);
+    const basePatches = state.loadPatches.length
+      ? state.loadPatches
+      : [patchFromConfig(state.loadConfig)];
+    const clampedPatches = clampLoadPatches(resolution, basePatches);
+    const first = clampedPatches[0];
+    const nextLoadConfig: LoadConfig = first
+      ? {
+          ...state.loadConfig,
+          x: first.x,
+          y: first.y,
+          z_start: first.z_start,
+          z_end: first.z_end,
+        }
+      : {
+          ...state.loadConfig,
+          x: clampInt(state.loadConfig.x, 0, Math.max(0, resolution[0] - 1)),
+          y: clampInt(state.loadConfig.y, 0, Math.max(0, resolution[1] - 1)),
+          z_start: clampInt(state.loadConfig.z_start, 0, Math.max(0, resolution[2] - 1)),
+          z_end: clampInt(state.loadConfig.z_end, 0, Math.max(0, resolution[2] - 1)),
+        };
+    const preview = buildBoundaryPreview(state.bcType, resolution, clampedPatches);
     set({
       resolution,
+      loadConfig: nextLoadConfig,
+      loadPatches: clampedPatches,
       solidVoxels: new Set(),
       customSupports: state.bcType === "CUSTOM" ? null : preview.supports,
       customForces: preview.forces,
-      keepoutBoxes: state.bcType === "CUSTOM" ? state.keepoutBoxes : preview.keepout_boxes,
+      keepoutBoxes:
+        state.bcType === "CUSTOM"
+          ? clampKeepoutBoxes(resolution, state.keepoutBoxes)
+          : preview.keepout_boxes,
     });
   },
   setBcType: (bcType) => get().applyBcPreset(bcType),
@@ -305,8 +422,8 @@ export const useStudioStore = create<StudioStore>((set, get) => ({
   },
   addKeepoutBox: () => {
     const state = get();
-    const defaults = defaultKeepoutBoxes("KEEPOUT_WINDOW", state.resolution, state.loadPatches);
-    const fallback: KeepoutBox = defaults[0] ?? {
+    const preview = buildBoundaryPreview("KEEPOUT_WINDOW", state.resolution, state.loadPatches);
+    const fallback: KeepoutBox = preview.keepout_boxes[0] ?? {
       x0: 1,
       x1: Math.max(2, state.resolution[0] - 2),
       y0: 1,
@@ -314,7 +431,16 @@ export const useStudioStore = create<StudioStore>((set, get) => ({
       z0: 0,
       z1: state.resolution[2] - 1,
     };
-    set({ keepoutBoxes: [...state.keepoutBoxes, fallback], bcType: "KEEPOUT_WINDOW" });
+    const nextBox = nextDistinctKeepoutBox(fallback, state.keepoutBoxes, state.resolution);
+    const switchedPreset = state.bcType !== "KEEPOUT_WINDOW";
+    set({
+      bcType: "KEEPOUT_WINDOW",
+      keepoutBoxes: [...state.keepoutBoxes, nextBox],
+      customSupports: switchedPreset
+        ? preview.supports
+        : (state.customSupports ?? preview.supports),
+      customForces: preview.forces,
+    });
   },
   removeKeepoutBox: (index) =>
     set({ keepoutBoxes: get().keepoutBoxes.filter((_, i) => i !== index) }),

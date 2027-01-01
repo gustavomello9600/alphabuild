@@ -9,6 +9,8 @@ import {
   formatReward,
   formatScientific,
   formatSigned,
+  formatSignedMeters,
+  formatSignedPercentagePoints,
   formatVolume,
   lerp,
   safeRatio,
@@ -35,6 +37,13 @@ describe("scientific formatters", () => {
     expect(formatMaxDisplacement(500_000, 500_000)).toBe("1.00 m");
     expect(formatMaxDisplacement(41.2)).toMatch(/m$/);
     expect(formatMaxDisplacement(null)).toBe("—");
+    expect(formatSignedMeters(-156.48 / 500_000)).toBe("-3.13e-4 m");
+    expect(formatSignedMeters(0.25)).toBe("+0.25 m");
+    expect(formatSignedMeters(0)).toBe("0 m");
+    expect(formatSignedMeters(null)).toBe("—");
+    expect(formatSignedPercentagePoints(0.0044)).toBe("+0.44 p.p.");
+    expect(formatSignedPercentagePoints(-0.037)).toBe("-3.70 p.p.");
+    expect(formatSignedPercentagePoints(null)).toBe("—");
   });
 
   it("formats latency, percentages, volume and counts", () => {

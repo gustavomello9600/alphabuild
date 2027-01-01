@@ -8,7 +8,14 @@ import {
   isTauriRuntime,
   pickSavePath,
 } from "../lib/ipc";
-import { formatNumber, formatPercent, formatReward, formatSigned } from "../lib/formatters";
+import {
+  formatNumber,
+  formatPercent,
+  formatReward,
+  formatSigned,
+  formatSignedMeters,
+  formatSignedPercentagePoints,
+} from "../lib/formatters";
 import { useAppStore } from "../store/useAppStore";
 import { useCompareStore } from "../store/useCompareStore";
 import { BrandMark } from "./BrandMark";
@@ -288,6 +295,7 @@ export function CompareView() {
               <Metric
                 label="Δ compliance"
                 value={formatNumber(store.metrics.delta_compliance, 2)}
+                title="Diferença absoluta de compliance (A − B); menor indica maior rigidez."
               />
               <Metric
                 label="Δ compliance %"
@@ -296,12 +304,26 @@ export function CompareView() {
                     ? "—"
                     : `${formatSigned(store.metrics.delta_compliance_pct, 2)}%`
                 }
+                title="Variação percentual de compliance relativa ao baseline B: (A − B) / B × 100%."
               />
-              <Metric label="Δ volume" value={formatPercent(store.metrics.delta_volume)} />
+              <Metric
+                label="Δ volume"
+                value={formatSignedPercentagePoints(store.metrics.delta_volume)}
+                title="Diferença de fração volumétrica (A − B) em pontos percentuais (p.p.)."
+              />
               <Metric label="Δ reward" value={formatSigned(store.metrics.delta_reward, 4)} />
               <Metric
                 label="Δ desloc. máx"
-                value={formatNumber(store.metrics.delta_max_displacement, 2)}
+                value={formatSignedMeters(
+                  store.metrics.delta_max_displacement_m ??
+                    (store.metrics.delta_max_displacement !== null
+                      ? store.metrics.delta_max_displacement /
+                        ((store.slotA?.metadata.real_scale_factor ?? 0) > 0
+                          ? store.slotA!.metadata.real_scale_factor
+                          : 500_000)
+                      : null),
+                )}
+                title="Diferença de deslocamento físico máximo (u_A/escala_A − u_B/escala_B) em metros."
               />
               <Metric label="Δ passos" value={String(store.metrics.delta_steps)} />
             </div>
@@ -458,9 +480,9 @@ function ComparePane(props: {
   );
 }
 
-function Metric(props: { label: string; value: string; tone?: "accent" }) {
+function Metric(props: { label: string; value: string; tone?: "accent"; title?: string }) {
   return (
-    <div className="stat-card">
+    <div className="stat-card" title={props.title}>
       <div className="stat-card__label">{props.label}</div>
       <div
         className="stat-card__value"

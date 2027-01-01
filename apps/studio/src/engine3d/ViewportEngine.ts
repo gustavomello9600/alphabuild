@@ -84,6 +84,7 @@ export class ViewportEngine {
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(canvas);
     this.resize();
+    this.rig.setPreset("iso");
     canvas.addEventListener("pointermove", this.handlePointerMove);
     canvas.addEventListener("pointerleave", this.handlePointerLeave);
     this.animate();
@@ -93,9 +94,14 @@ export class ViewportEngine {
     if (this.disposed) return;
     const width = this.canvas.clientWidth || 1;
     const height = this.canvas.clientHeight || 1;
+    const nextAspect = width / height;
+    const aspectChanged = Math.abs(this.camera.aspect - nextAspect) > 1e-3;
     this.renderer.setSize(width, height, false);
-    this.camera.aspect = width / height;
+    this.camera.aspect = nextAspect;
     this.camera.updateProjectionMatrix();
+    if (aspectChanged && this.frame && !this.rig.hasUserAdjusted()) {
+      this.rig.setPreset(this.cameraPreset);
+    }
   }
 
   private animate = (): void => {
@@ -167,6 +173,7 @@ export class ViewportEngine {
     if (firstFrame || changedDims) {
       this.clip = [frame.dims[0], frame.dims[1], frame.dims[2]];
       this.applyClip();
+      this.resize();
       this.rig.setPreset(this.cameraPreset);
     }
     this.applyColorMode();
@@ -271,15 +278,20 @@ export class ViewportEngine {
     const previousSize = new THREE.Vector2();
     this.renderer.getSize(previousSize);
     const previousRatio = this.renderer.getPixelRatio();
+    const previousAspect = this.camera.aspect;
     const previousClear = this.renderer.getClearColor(new THREE.Color());
     const previousAlpha = this.renderer.getClearAlpha();
     this.renderer.setPixelRatio(1);
     this.renderer.setSize(width, height, false);
+    this.camera.aspect = width / Math.max(1, height);
+    this.camera.updateProjectionMatrix();
     this.renderer.setClearColor(transparentBg ? 0x000000 : this.background, transparentBg ? 0 : 1);
     this.renderer.render(this.scene, this.camera);
     const data = this.canvas.toDataURL("image/png");
     this.renderer.setPixelRatio(previousRatio);
     this.renderer.setSize(previousSize.x, previousSize.y, false);
+    this.camera.aspect = previousAspect;
+    this.camera.updateProjectionMatrix();
     this.renderer.setClearColor(previousClear, previousAlpha);
     return data;
   }

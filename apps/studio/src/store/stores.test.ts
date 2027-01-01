@@ -373,6 +373,51 @@ describe("studio store", () => {
       })?.connected_load_fraction,
     ).toBe(1);
   });
+
+  it("QA-02: clamps loadPatches and loadConfig inside the domain when resolution shrinks", () => {
+    const store = useStudioStore.getState();
+    store.setLoadPatches([{ x: 63, y: 31, z_start: 6, z_end: 7, fx: 0, fy: -1, fz: 0 }]);
+    store.setResolution([48, 24, 12]);
+    const next = useStudioStore.getState();
+    const first = next.loadPatches[0]!;
+    expect(first.x).toBe(47);
+    expect(next.loadConfig.x).toBe(47);
+    expect(first.y).toBe(23);
+    expect(next.loadConfig.y).toBe(23);
+    expect(first.z_start).toBe(6);
+    expect(first.z_end).toBe(7);
+
+    // Shrink Z below current z_start/z_end too
+    store.setResolution([32, 16, 4]);
+    const smaller = useStudioStore.getState();
+    const firstSmall = smaller.loadPatches[0]!;
+    expect(firstSmall.x).toBeLessThanOrEqual(31);
+    expect(firstSmall.y).toBeLessThanOrEqual(15);
+    expect(firstSmall.z_start).toBeLessThanOrEqual(3);
+    expect(firstSmall.z_end).toBeLessThanOrEqual(3);
+    expect(smaller.loadConfig.x).toBe(firstSmall.x);
+    expect(smaller.loadConfig.z_end).toBe(firstSmall.z_end);
+  });
+
+  it("QA-03: rebuilds KEEPOUT_WINDOW supports when adding a keepout box from another preset and avoids duplicates", () => {
+    const store = useStudioStore.getState();
+    store.applyBcPreset("BRIDGE_MBB");
+    expect(useStudioStore.getState().bcType).toBe("BRIDGE_MBB");
+    expect(useStudioStore.getState().customSupports?.length).toBe(80);
+
+    store.addKeepoutBox();
+    const afterFirst = useStudioStore.getState();
+    expect(afterFirst.bcType).toBe("KEEPOUT_WINDOW");
+    expect(afterFirst.customSupports?.length).toBe(256);
+    expect(afterFirst.keepoutBoxes.length).toBe(1);
+
+    // Second click adds a distinct box rather than duplicating the default box
+    store.addKeepoutBox();
+    const afterSecond = useStudioStore.getState();
+    expect(afterSecond.keepoutBoxes.length).toBe(2);
+    expect(afterSecond.keepoutBoxes[1]).not.toEqual(afterSecond.keepoutBoxes[0]);
+    expect(afterSecond.customSupports?.length).toBe(256);
+  });
 });
 
 describe("compare store", () => {

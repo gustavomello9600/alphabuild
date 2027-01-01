@@ -282,6 +282,7 @@ export interface ComparisonMetrics {
   delta_volume: number | null;
   delta_reward: number | null;
   delta_max_displacement: number | null;
+  delta_max_displacement_m?: number | null;
   delta_steps: number;
 }
 

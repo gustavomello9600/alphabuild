@@ -239,6 +239,7 @@ pub struct ComparisonMetrics {
     pub delta_volume: Option<f64>,
     pub delta_reward: Option<f64>,
     pub delta_max_displacement: Option<f64>,
+    pub delta_max_displacement_m: Option<f64>,
     pub delta_steps: i64,
 }
 

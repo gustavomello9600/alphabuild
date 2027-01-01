@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Box, Camera, Download, FileCode2, X } from "lucide-react";
 import { useAppStore } from "../store/useAppStore";
 import { useInspectorStore } from "../store/useInspectorStore";
+import { useStudioStore } from "../store/useStudioStore";
 import { exportGeometry, exportPngBytes, isTauriRuntime, pickSavePath } from "../lib/ipc";
 import { getActiveEngine } from "../lib/engineBus";
 
@@ -31,6 +32,13 @@ export function ExportModal() {
   const [result, setResult] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (open) {
+      setResult(null);
+      setError(null);
+    }
+  }, [open]);
+
   if (!open) return null;
 
   const hasData = mode === "studio" ? true : Boolean(source && entryId);
@@ -55,6 +63,23 @@ export function ExportModal() {
         );
         if (!path) return;
         const saved = await exportPngBytes(dataUrl, path);
+        setResult(`${saved.bytes_written.toLocaleString("en-US")} bytes → ${saved.output_path}`);
+        return;
+      }
+      if (mode === "studio") {
+        const studioState = useStudioStore.getState().voxelState();
+        const dimsTag = studioState.resolution.join("x");
+        const path = await pickSavePath(
+          `alphabuilder_studio_${dimsTag}.${format}`,
+          format.toUpperCase(),
+          format,
+        );
+        if (!path) return;
+        const saved = await exportGeometry(
+          { kind: "studio", state: studioState },
+          format,
+          path,
+        );
         setResult(`${saved.bytes_written.toLocaleString("en-US")} bytes → ${saved.output_path}`);
         return;
       }
