@@ -301,6 +301,21 @@ def main() -> None:
     if not found_prior_dbs:
         raise FileNotFoundError(f"No Gen14/15/16 selfplay DBs found across {roots}")
 
+    # Kaggle /kaggle/input is read-only; SQLite quick_check and training need writable copies.
+    input_cache = args.work_dir / "input_cache"
+    input_cache.mkdir(parents=True, exist_ok=True)
+    def _cache_input(src: Path) -> Path:
+        dst = input_cache / src.name
+        if not dst.exists() or dst.stat().st_size != src.stat().st_size:
+            print(f"[CACHE-INPUT] copying {src} -> {dst} ({src.stat().st_size / 1e9:.2f} GB)...", flush=True)
+            shutil.copy2(src, dst)
+        return dst
+    init_ckpt = _cache_input(init_ckpt)
+    warmup_db = _cache_input(warmup_db)
+    if split_json is not None and split_json.exists():
+        split_json = _cache_input(split_json)
+    found_prior_dbs = [(tag, _cache_input(p), w) for tag, p, w in found_prior_dbs]
+
     init_sha = sha256_file(init_ckpt)
     db_audits = {tag: audit_db_mbb(p) for tag, p, _ in found_prior_dbs}
     audit_payload = {
