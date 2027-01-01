@@ -1,10 +1,10 @@
 {
-  "generated_at_utc": "2027-01-01T17:16:07.478688+00:00",
+  "generated_at_utc": "2027-01-01T18:14:25.744337+00:00",
   "sources": {
     "alphaBuild": "eval_v57_gen16_best_canonical.db + eval_v57_gen16_best_ood.db (Gen16 best v5.7b)",
     "beso": "beso3d_pareto_showcase.db convertido de beso3d_geometries.npz + beso3d_benchmark_results.json",
     "metrics": "metricas_oficiais.json = compare_beso_v57_gen16_best.json 2027-01-01T15:36:17Z",
-    "app": "AlphaBuilder Studio HEAD v4.3.0 (commit 87f763d), binário nativo x86_64 compilado localmente, SQLite/WebGL reais"
+    "app": "AlphaBuilder Studio HEAD v4.3.0 no commit e212bb2 (correções QA c02fedb + e212bb2), binário nativo x86_64 compilado localmente, SQLite/WebGL reais"
   },
   "sets": {
     "capturas_studio": [
@@ -13,80 +13,80 @@
         "width": 1702,
         "height": 1362,
         "mode": "RGB",
-        "bytes": 291590,
-        "sha256": "50de848b9bbd2c011c9870a8f70466eda8632e491b8ee23d4eb446e245e6f146"
+        "bytes": 261143,
+        "sha256": "5351c7c8773e52173796a0966c1b6625845e600fcd4da80702b947be747b9bea"
       },
       {
         "file": "capturas_studio/G2_alphabuild_vs_beso_pareto_compare.png",
         "width": 1702,
         "height": 1362,
         "mode": "RGB",
-        "bytes": 295001,
-        "sha256": "517ab163604bac4557bf6577e2d5843f376a5d32943e9a41627c17edec3543e8"
+        "bytes": 263670,
+        "sha256": "6cf4b6e1faafeb089723c9603626669cd30c84a7a2d07a6771a435578c60582a"
       },
       {
         "file": "capturas_studio/G3_alphabuild_vs_beso_pareto_compare.png",
         "width": 1702,
         "height": 1362,
         "mode": "RGB",
-        "bytes": 281471,
-        "sha256": "45084f7965aabb150a70cf52b6ce91df23e0e7f72dbd95ca1586eeff60778908"
+        "bytes": 260506,
+        "sha256": "bb1162220350e0132af18dc102c3195879897323bd72124fd269264316795397"
       },
       {
         "file": "capturas_studio/G4_alphabuild_vs_beso_pareto_compare.png",
         "width": 1702,
         "height": 1362,
         "mode": "RGB",
-        "bytes": 272960,
-        "sha256": "e1a82808ea0649f26090e4c51b8b9d3ad7f43a71857dabd3703d79d7c8cb5ccf"
+        "bytes": 281553,
+        "sha256": "cd54f23a2007fe31574908ebf0a407a94205bdf0bb33b3ae9e3f05c4bdd4e5db"
       },
       {
         "file": "capturas_studio/S1_alphabuild_vs_beso_pareto_compare.png",
         "width": 1702,
         "height": 1362,
         "mode": "RGB",
-        "bytes": 295812,
-        "sha256": "b453c8ef8042f56154adab509514bf12064ea1ba710394c8a92f790d8efe8e69"
+        "bytes": 270090,
+        "sha256": "a6f3479e55c0a9e19833f08d8fb74aaf01735ec7344971ff248e5e77f260dd52"
       },
       {
         "file": "capturas_studio/S2_alphabuild_vs_beso_pareto_compare.png",
         "width": 1702,
         "height": 1362,
         "mode": "RGB",
-        "bytes": 307476,
-        "sha256": "e7359699c97a1c56324b775ff16a324992594f4148be1c0d9d8dcb3f7fcb8e4e"
+        "bytes": 273210,
+        "sha256": "00fb6c3363429e1a680e57be42aed2d2ba046c8355c4b6189ba581fc5b3f2983"
       },
       {
         "file": "capturas_studio/S3_alphabuild_vs_beso_pareto_compare.png",
         "width": 1702,
         "height": 1362,
         "mode": "RGB",
-        "bytes": 271602,
-        "sha256": "79fc9e68c5bb7f9bb06e2723104dfa2cc9edfe89de68de0781447b9e9b3c1505"
+        "bytes": 246492,
+        "sha256": "546cc71f3df27cd3eb22b019fe81ad2fbb66a627a132d6a0ce228e6c623ef931"
       },
       {
         "file": "capturas_studio/S4_alphabuild_vs_beso_pareto_compare.png",
         "width": 1702,
         "height": 1362,
         "mode": "RGB",
-        "bytes": 306108,
-        "sha256": "d717320bae8948b9ad606a4b3e0b9f0502cd4a1794d842a225e95a25f8b440e0"
+        "bytes": 272148,
+        "sha256": "c225a99e4826e440114bc368a284c43be7ab89c9a68f281d03e209a105d14869"
       },
       {
         "file": "capturas_studio/S5_alphabuild_vs_beso_pareto_compare.png",
         "width": 1702,
         "height": 1362,
         "mode": "RGB",
-        "bytes": 298111,
-        "sha256": "1865e3d5364b09de625c1c4fee3ceb3fa75f1dc0229a54a7841d7035df777ecf"
+        "bytes": 266908,
+        "sha256": "a91c52a9c615c8283294a926dee3a5e87bb5f79321a178d1b37f077a3bb8c6e7"
       },
       {
         "file": "capturas_studio/S6_alphabuild_vs_beso_pareto_compare.png",
         "width": 1702,
         "height": 1362,
         "mode": "RGB",
-        "bytes": 255521,
-        "sha256": "e4409a7f1c83bb6d354849b41e270e11b65efd823764f5bc936b297f1ea5b2fe"
+        "bytes": 236897,
+        "sha256": "3be9cd6fe27085d08a38e1e44f8e0d3f2529b22bf5159a18ba291ce78f47fe23"
       }
     ],
     "export_4k": [
@@ -95,19 +95,19 @@
         "width": 3840,
         "height": 2160,
         "mode": "RGBA",
-        "bytes": 566338,
-        "sha256": "ce9fa0fd2a04e9a32dbe5dc19050466bb8b0933f9db5d8f0b19f0c2c7a968f21",
+        "bytes": 528646,
+        "sha256": "1e26a08a4798e135b2db11b5854cd047d7183650511a7a720fb6fd865402e399",
         "margins_px_pane_L": [
-          239,
-          225,
-          616,
-          838
+          512,
+          518,
+          687,
+          879
         ],
         "margins_px_pane_R": [
-          239,
-          119,
-          616,
-          680
+          512,
+          453,
+          687,
+          756
         ]
       },
       {
@@ -115,19 +115,19 @@
         "width": 3840,
         "height": 2160,
         "mode": "RGBA",
-        "bytes": 578101,
-        "sha256": "266e188907249c54aafc2fe5ac9acb94bd2e3933fce2d6b9c8de3a32294243f3",
+        "bytes": 543634,
+        "sha256": "e7d7a682d17b7a1e58fa4860c5d4363c54b77b3ec50e6df9a384a6969cccfe5e",
         "margins_px_pane_L": [
-          290,
-          112,
-          740,
-          498
+          538,
+          447,
+          799,
+          607
         ],
         "margins_px_pane_R": [
-          290,
-          112,
-          723,
-          498
+          538,
+          447,
+          784,
+          607
         ]
       },
       {
@@ -135,19 +135,19 @@
         "width": 3840,
         "height": 2160,
         "mode": "RGBA",
-        "bytes": 550642,
-        "sha256": "4773731ae3dc873f109f7bff456c712f438ffdb98f05b7a99984ff821c6dfd45",
+        "bytes": 523996,
+        "sha256": "09029a49ad58e934e7c0af9c5bde228b370ed8058bd0d2bef2d9a83dcf22c31e",
         "margins_px_pane_L": [
-          239,
-          167,
-          616,
-          821
+          512,
+          484,
+          687,
+          870
         ],
         "margins_px_pane_R": [
-          239,
-          67,
-          616,
-          741
+          512,
+          425,
+          687,
+          805
         ]
       },
       {
@@ -155,19 +155,19 @@
         "width": 3840,
         "height": 2160,
         "mode": "RGBA",
-        "bytes": 576870,
-        "sha256": "3f7c1a691c65d14dff947efea957a2b3f8241010d062b2789757c905cc9ac2d5",
+        "bytes": 571048,
+        "sha256": "d9ae96d0533d19cde9860593f601ec3f8da3b1378fe6fed35a89d826fc8f3fc8",
         "margins_px_pane_L": [
-          310,
-          213,
-          688,
-          874
+          494,
+          427,
+          699,
+          881
         ],
         "margins_px_pane_R": [
-          310,
-          213,
-          688,
-          802
+          494,
+          427,
+          699,
+          811
         ]
       },
       {
@@ -175,19 +175,19 @@
         "width": 3840,
         "height": 2160,
         "mode": "RGBA",
-        "bytes": 596938,
-        "sha256": "5db3042194ea4fb2e44876456e3c44d43dad95054da5a8b257a388f5052f9e56",
+        "bytes": 551155,
+        "sha256": "a23884a743f68f9f5962b07aa59a90004317beda9c4ebaa2d273f91d26fb4c4f",
         "margins_px_pane_L": [
-          239,
-          89,
-          616,
-          785
+          512,
+          438,
+          687,
+          841
         ],
         "margins_px_pane_R": [
-          239,
-          54,
-          616,
-          722
+          512,
+          419,
+          687,
+          782
         ]
       },
       {
@@ -195,19 +195,19 @@
         "width": 3840,
         "height": 2160,
         "mode": "RGBA",
-        "bytes": 599719,
-        "sha256": "c8e365f98f48d2b1163cac8d44fd5cf8e9e5a3d8417e4fb680ee9b07f5c31bc7",
+        "bytes": 559329,
+        "sha256": "8ff0e2fd8f1922baac16137dda8cd0af7711c39ddee542a394e32c22ce4aff29",
         "margins_px_pane_L": [
-          239,
-          136,
-          616,
-          579
+          512,
+          463,
+          687,
+          673
         ],
         "margins_px_pane_R": [
-          239,
-          138,
-          616,
-          499
+          512,
+          465,
+          687,
+          607
         ]
       },
       {
@@ -215,19 +215,19 @@
         "width": 3840,
         "height": 2160,
         "mode": "RGBA",
-        "bytes": 517900,
-        "sha256": "8680e94b151b73a132438d2abd8301007b990ed88570ea1d193f2585ed3cba2a",
+        "bytes": 490219,
+        "sha256": "55fc511a55e826be7a2fd3add6274d0e904573c589274da103f9a62ed7ff3e44",
         "margins_px_pane_L": [
-          239,
-          587,
-          616,
-          902
+          512,
+          734,
+          687,
+          929
         ],
         "margins_px_pane_R": [
-          239,
-          570,
-          616,
-          911
+          512,
+          723,
+          687,
+          938
         ]
       },
       {
@@ -235,19 +235,19 @@
         "width": 3840,
         "height": 2160,
         "mode": "RGBA",
-        "bytes": 591313,
-        "sha256": "ddf3ac6f2095b9e47422a7be38ff52c78ad802fb85b757df528e0c82d8bf31a5",
+        "bytes": 551305,
+        "sha256": "965fd30b5c63820c46fb14219bb15807b2a1c5dee9eb197d6aab67640a78273f",
         "margins_px_pane_L": [
-          239,
-          213,
-          616,
-          830
+          512,
+          512,
+          687,
+          876
         ],
         "margins_px_pane_R": [
-          239,
-          123,
-          616,
-          681
+          512,
+          462,
+          687,
+          757
         ]
       },
       {
@@ -255,19 +255,19 @@
         "width": 3840,
         "height": 2160,
         "mode": "RGBA",
-        "bytes": 584443,
-        "sha256": "687fe1a3b650945ce22339fa6140ae5c9e2db34b9e6787a0da6d30e354a2e653",
+        "bytes": 538809,
+        "sha256": "a1da99133fef8b2f68702b1385e34c48ce8088d9747385011b37ae80a9de40b3",
         "margins_px_pane_L": [
-          239,
-          357,
-          616,
-          796
+          512,
+          594,
+          687,
+          846
         ],
         "margins_px_pane_R": [
-          239,
-          314,
-          616,
-          734
+          512,
+          568,
+          687,
+          795
         ]
       },
       {
@@ -275,19 +275,19 @@
         "width": 3840,
         "height": 2160,
         "mode": "RGBA",
-        "bytes": 482313,
-        "sha256": "1ba316e581066ac434292a92ba727b3e12dd32ddfe060f7c56cec67c155ce136",
+        "bytes": 467256,
+        "sha256": "706ff24092e7769b2c5fdd1402bcd5d6f81ca4f5dc2b5ce2e04a1a824bdb8512",
         "margins_px_pane_L": [
-          239,
-          788,
-          616,
-          916
+          512,
+          854,
+          687,
+          941
         ],
         "margins_px_pane_R": [
-          239,
-          775,
-          616,
-          933
+          512,
+          847,
+          687,
+          955
         ]
       }
     ],
@@ -297,8 +297,8 @@
         "width": 2480,
         "height": 3508,
         "mode": "RGB",
-        "bytes": 422114,
-        "sha256": "1f4c0628e5883bd7b58b4e78e8502b62f92d20b5373250fb6c33218f75e52cb7",
+        "bytes": 416061,
+        "sha256": "74b5fc4a1eede27cefdfc7324c25d262766da004504f41f5a013453fb9742523",
         "dpi": [
           300.0,
           300.0
@@ -309,8 +309,8 @@
         "width": 2480,
         "height": 3508,
         "mode": "RGB",
-        "bytes": 726208,
-        "sha256": "52fa19bdad5d474351eb01f1e23cb468b8a139a7268959ada4ba4f5afa96bb57",
+        "bytes": 811606,
+        "sha256": "824cdf13ea4db75b2a24d70b57d15938c176af3065d6675a6793ebce073cb556",
         "dpi": [
           300.0,
           300.0
@@ -321,8 +321,8 @@
         "width": 2480,
         "height": 3508,
         "mode": "RGB",
-        "bytes": 763548,
-        "sha256": "9302e11223c37c5dc9ad911f09ef716821293cf4435abdc7e72e0a56de36ae1d",
+        "bytes": 836876,
+        "sha256": "487cb5dd90827c2a7f45bf4bc4341bab990f4d2979dbf48f36eeba4efd530875",
         "dpi": [
           300.0,
           300.0
@@ -333,8 +333,8 @@
         "width": 2480,
         "height": 3508,
         "mode": "RGB",
-        "bytes": 811678,
-        "sha256": "b5aae0a31c347486a22ec494450cf04d7b893a33e623a8627e59181092991e92",
+        "bytes": 879902,
+        "sha256": "730a9c373ea2061b45024b24f2471ac8a2949d81e4f7feed48ae79cdc233b246",
         "dpi": [
           300.0,
           300.0
@@ -345,8 +345,8 @@
         "width": 2480,
         "height": 3508,
         "mode": "RGB",
-        "bytes": 738305,
-        "sha256": "8ca243cf44e16c80890f572ee69f297a68cad87c29cc01c68df0f8c7474687eb",
+        "bytes": 813778,
+        "sha256": "1cb4a5b72100f819709a2f30ef85d7d7e6dc9d127b98564555a38440a742d320",
         "dpi": [
           300.0,
           300.0
@@ -357,8 +357,8 @@
         "width": 2480,
         "height": 3508,
         "mode": "RGB",
-        "bytes": 775548,
-        "sha256": "914f5054038224cc58125e806802c2ff073d840c3f28f6d812f4fad0b1c0dca6",
+        "bytes": 841320,
+        "sha256": "9b729adef25580b75e8072a69b048783f89c52443711005027c7afd0a562a19a",
         "dpi": [
           300.0,
           300.0
@@ -369,8 +369,8 @@
         "width": 2480,
         "height": 3508,
         "mode": "RGB",
-        "bytes": 849036,
-        "sha256": "94ddc5c035d769a0570cabc44441c52f072e453bf778658fa230343d64591264",
+        "bytes": 869459,
+        "sha256": "f4ff77a43b0c7b64de5af1af6d5013eeb691a0ddb2579527f09956d1a3084106",
         "dpi": [
           300.0,
           300.0
@@ -381,8 +381,8 @@
         "width": 2480,
         "height": 3508,
         "mode": "RGB",
-        "bytes": 705529,
-        "sha256": "3a0ffaec3a397d18adb7f806ce01d0dae90bcbbfab8b6c8dab67f69caf3cd4a2",
+        "bytes": 767222,
+        "sha256": "ca5c0efd48bd8f9f5b4587c74aaeca0ac16e3c6ec399d97eeeabaca89298ccac",
         "dpi": [
           300.0,
           300.0
@@ -393,8 +393,8 @@
         "width": 2480,
         "height": 3508,
         "mode": "RGB",
-        "bytes": 693906,
-        "sha256": "286e1772bcf9bd35fff68f3bbb703cf070387f461495b28908b46cd3b1362cfd",
+        "bytes": 752368,
+        "sha256": "5ff528023dc7e1f678f1817ae426ebe270164ceb0a9d6c57878d05c86f6e1c4a",
         "dpi": [
           300.0,
           300.0
@@ -405,8 +405,8 @@
         "width": 2480,
         "height": 3508,
         "mode": "RGB",
-        "bytes": 741091,
-        "sha256": "7b601c69b0ac8ffb60e6ede15c919998c7cafeba8b4e2c10c5ce587b61b5d005",
+        "bytes": 823042,
+        "sha256": "2a0c32baab89d46581b93a3eee53514002ec1df61f116549fa013cbb9b4c8f3c",
         "dpi": [
           300.0,
           300.0
@@ -417,8 +417,8 @@
         "width": 2480,
         "height": 3508,
         "mode": "RGB",
-        "bytes": 769038,
-        "sha256": "50552a8237876d8b14ffc1e5a0c836e5825a27dec7a234c74d4e03739279c4e1",
+        "bytes": 860439,
+        "sha256": "03268939eb963b5fd50083efc00056e4296cde748a65dc8228c2bb9c874a9e4e",
         "dpi": [
           300.0,
           300.0
@@ -428,7 +428,7 @@
   },
   "pdf": {
     "file": "laminas_A4/laminas_TCC_Gen16_best_vs_BESO_A4.pdf",
-    "bytes": 5703569,
-    "sha256": "c7000d9331a5c4ee9dc023e539f7fcf3c1b732749cf09f0cf3b883dbb5d7a982"
+    "bytes": 5752547,
+    "sha256": "fa708652d3746d93c6b4e834305939b38d494a8f1003f1033ef8b277a0abd6ba"
   }
 }

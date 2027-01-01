@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2027-01-01T17:02:10.827Z",
+  "generatedAt": "2027-01-01T18:17:31.092Z",
   "target": "http://127.0.0.1:1420",
   "browser": "/usr/bin/google-chrome",
   "totals": {
     "cases": 64,
-    "passed": 52,
+    "passed": 63,
     "informational": 1,
-    "knownDefectsReproduced": 11,
+    "knownDefectsReproduced": 0,
     "unexpectedFailures": 0
   },
   "defects": [
@@ -15,11 +15,22 @@
       "severity": "P1",
       "area": "Exportação",
       "title": "Estúdio não exporta geometria (STL/OBJ/VTI): modal anuncia escultura, código exige episódio do Inspetor",
-      "reproducedByAutomatedSuite": true,
+      "fixedBy": "c02fedb",
+      "status": "fixed-verified-by-regression",
+      "reproducedByAutomatedSuite": false,
+      "fixedVerifiedByAutomatedSuite": true,
+      "fixedVerifiedNative": false,
+      "nativeEvidence": null,
       "evidence": [
         {
           "case": "F02",
-          "detail": "sem Inspetor carregado: modal mostrou ' Estúdio exporta a escultura atual. A geometria é reconstruída no Rust a partir do grid esparso. Abra um episódio para exportar geometria. Cancelar Exportar STL'; export_geometry chamado 0×"
+          "status": "passed",
+          "detail": {
+            "modal": "isplacement · strain · blueprint O Estúdio exporta a escultura atual. A geometria é reconstruída no Rust a partir do grid esparso. 123,456 bytes → /tmp/qa_exports/alphabuilder_studio_64x32x8.stl.stl Cancelar Exportar STL",
+            "calls": [
+              "export_geometry"
+            ]
+          }
         }
       ]
     },
@@ -28,11 +39,50 @@
       "severity": "P1",
       "area": "Estúdio / integridade",
       "title": "Trocar resolução não limita/atualiza loadConfig e loadPatches; inputs ficam com x fora do novo domínio",
-      "reproducedByAutomatedSuite": true,
+      "fixedBy": "c02fedb",
+      "status": "fixed-verified-by-regression",
+      "reproducedByAutomatedSuite": false,
+      "fixedVerifiedByAutomatedSuite": true,
+      "fixedVerifiedNative": false,
+      "nativeEvidence": null,
       "evidence": [
         {
           "case": "E07",
-          "detail": "após 64×32×8→48×24×12: load_patch.x=63 > max 47; load_config.x=63; inputs antes=[{\"v\":\"63\",\"max\":\"63\"},{\"v\":\"16\",\"max\":\"31\"},{\"v\":\"3\",\"max\":\"7\"},{\"v\":\"5\",\"max\":\"7\"},{\"v\":\"0\",\"max\":\"1\"},{\"v\":\"-1\",\"max\":\"1\"},{\"v\":\"0\",\"max\":\"1\"}]"
+          "status": "passed",
+          "detail": {
+            "beforeInputs": [
+              {
+                "v": "63",
+                "max": "63"
+              },
+              {
+                "v": "16",
+                "max": "31"
+              },
+              {
+                "v": "3",
+                "max": "7"
+              },
+              {
+                "v": "5",
+                "max": "7"
+              },
+              {
+                "v": "0",
+                "max": "1"
+              },
+              {
+                "v": "-1",
+                "max": "1"
+              },
+              {
+                "v": "0",
+                "max": "1"
+              }
+            ],
+            "x": 47,
+            "max": 47
+          }
         }
       ]
     },
@@ -41,11 +91,17 @@
       "severity": "P1",
       "area": "Estúdio / contorno",
       "title": "“+ caixa” muda bcType para KEEPOUT_WINDOW sem recalcular apoios do preset",
-      "reproducedByAutomatedSuite": true,
+      "fixedBy": "c02fedb",
+      "status": "fixed-verified-by-regression",
+      "reproducedByAutomatedSuite": false,
+      "fixedVerifiedByAutomatedSuite": true,
+      "fixedVerifiedNative": false,
+      "nativeEvidence": null,
       "evidence": [
         {
           "case": "E06",
-          "detail": "após + caixa: bc_type=KEEPOUT_WINDOW, custom_supports=80 (preset KEEPOUT_WINDOW exige 256), keepout_boxes=1; antes BRIDGE_MBB=80 apoios"
+          "status": "passed",
+          "detail": null
         }
       ]
     },
@@ -54,11 +110,21 @@
       "severity": "P1",
       "area": "Comparador / métricas",
       "title": "Δ compliance % usa AlphaBuild (A) como denominador; referência não declarada e diferente do baseline B",
-      "reproducedByAutomatedSuite": true,
+      "fixedBy": "c02fedb",
+      "status": "fixed-verified-by-regression",
+      "reproducedByAutomatedSuite": false,
+      "fixedVerifiedByAutomatedSuite": true,
+      "fixedVerifiedNative": false,
+      "nativeEvidence": null,
       "evidence": [
         {
           "case": "D04",
-          "detail": "Δ%=87.06% (delta=337.7); relativo ao baseline B deveria ser ≈672.71%. Backend usa denominador A: 87.06%"
+          "status": "passed",
+          "detail": {
+            "delta": 337.7,
+            "pct": 672.71,
+            "expectedVsBaseline": 672.7091633466135
+          }
         }
       ]
     },
@@ -67,7 +133,12 @@
       "severity": "P1",
       "area": "Comparador / unidades",
       "title": "Δ desloc. máx exibe unidade interna bruta, enquanto Inspetor converte para metros (fator de escala)",
+      "fixedBy": "c02fedb",
+      "status": "fixed-verified-native",
       "reproducedByAutomatedSuite": false,
+      "fixedVerifiedByAutomatedSuite": false,
+      "fixedVerifiedNative": true,
+      "nativeEvidence": "evidence/native/posfix_S1_metrics_fit_100.png (Δ desloc. −3.13e−4 m) e posfix_G4_autofit_metrics_100.png (4.08e−4 m)",
       "evidence": []
     },
     {
@@ -75,7 +146,12 @@
       "severity": "P1",
       "area": "Comparador / visual",
       "title": "Enquadramento inicial corta geometrias nas bordas; G4 48×24×12 exige zoom manual e fica severamente cortado por padrão",
+      "fixedBy": "c02fedb",
+      "status": "fixed-verified-native",
       "reproducedByAutomatedSuite": false,
+      "fixedVerifiedByAutomatedSuite": false,
+      "fixedVerifiedNative": true,
+      "nativeEvidence": "evidence/native/posfix_S1_metrics_fit_100.png e posfix_G4_autofit_metrics_100.png (auto-fit completo, G4 sem zoom manual)",
       "evidence": []
     },
     {
@@ -83,11 +159,20 @@
       "severity": "P2",
       "area": "Biblioteca",
       "title": "Sem paginação: banco com 137 episódios renderiza só os 80 primeiros (busca encontra ocultos)",
-      "reproducedByAutomatedSuite": true,
+      "fixedBy": "e212bb2",
+      "status": "fixed-verified-by-regression",
+      "reproducedByAutomatedSuite": false,
+      "fixedVerifiedByAutomatedSuite": true,
+      "fixedVerifiedNative": false,
+      "nativeEvidence": null,
       "evidence": [
         {
           "case": "B06",
-          "detail": "total=EPISÓDIOS / PARTIDAS 137; renderizados=80; sem controles de próxima página/carregar mais"
+          "status": "passed",
+          "detail": {
+            "rows": 80,
+            "header": "EPISÓDIOS / PARTIDAS 137"
+          }
         }
       ]
     },
@@ -96,11 +181,17 @@
       "severity": "P2",
       "area": "Biblioteca / recuperação",
       "title": "Após erro de list_entries, “Atualizar biblioteca” não recarrega episódios e UI mostra erro + estado vazio enganoso",
-      "reproducedByAutomatedSuite": true,
+      "fixedBy": "e212bb2",
+      "status": "fixed-verified-by-regression",
+      "reproducedByAutomatedSuite": false,
+      "fixedVerifiedByAutomatedSuite": true,
+      "fixedVerifiedNative": false,
+      "nativeEvidence": null,
       "evidence": [
         {
           "case": "B07",
-          "detail": "após recuperar backend e clicar Atualizar, linhas=0; erro=false; emptyStateEnganoso=true"
+          "status": "passed",
+          "detail": null
         }
       ]
     },
@@ -109,11 +200,28 @@
       "severity": "P2",
       "area": "Inspetor / replay",
       "title": "Velocidade 8× é limitada por Math.max(40,160/speed): 8× e 4× têm a mesma cadência",
-      "reproducedByAutomatedSuite": true,
+      "fixedBy": "e212bb2",
+      "status": "fixed-verified-by-regression",
+      "reproducedByAutomatedSuite": false,
+      "fixedVerifiedByAutomatedSuite": true,
+      "fixedVerifiedNative": false,
+      "nativeEvidence": null,
       "evidence": [
         {
           "case": "C06",
-          "detail": "8× levou 1404 ms e 4× levou 1391 ms (razão 1.009; esperado ~0,5). Intervalo efetivo 8×=40 ms = 4×"
+          "status": "passed",
+          "detail": {
+            "x8": {
+              "speed": 8,
+              "elapsedMs": 625,
+              "reached": 27
+            },
+            "x4": {
+              "speed": 4,
+              "elapsedMs": 1161,
+              "reached": 27
+            }
+          }
         }
       ]
     },
@@ -122,11 +230,17 @@
       "severity": "P2",
       "area": "Command Palette / Comparador",
       "title": "Comandos de lente da paleta alteram apenas o store do Inspetor mesmo no modo Comparador",
-      "reproducedByAutomatedSuite": true,
+      "fixedBy": "e212bb2",
+      "status": "fixed-verified-by-regression",
+      "reproducedByAutomatedSuite": false,
+      "fixedVerifiedByAutomatedSuite": true,
+      "fixedVerifiedNative": false,
+      "nativeEvidence": null,
       "evidence": [
         {
           "case": "D06",
-          "detail": "lente visível continua 'policy' (o comando mutou apenas useInspectorStore, invisível no Comparador)"
+          "status": "passed",
+          "detail": null
         }
       ]
     },
@@ -135,11 +249,17 @@
       "severity": "P2",
       "area": "Atalhos",
       "title": "Hints Home/End na Command Palette não correspondem a atalhos globais implementados",
-      "reproducedByAutomatedSuite": true,
+      "fixedBy": "e212bb2",
+      "status": "fixed-verified-by-regression",
+      "reproducedByAutomatedSuite": false,
+      "fixedVerifiedByAutomatedSuite": true,
+      "fixedVerifiedNative": false,
+      "nativeEvidence": null,
       "evidence": [
         {
           "case": "C02",
-          "detail": "End ficou em 0/27; Home ficou em 0; hints Home/End existem na paleta"
+          "status": "passed",
+          "detail": null
         }
       ]
     },
@@ -148,11 +268,21 @@
       "severity": "P2",
       "area": "Comparador / sincronização",
       "title": "Alternar para Normalizado não ressincroniza a fração até o usuário mover o slider",
-      "reproducedByAutomatedSuite": true,
+      "fixedBy": "e212bb2",
+      "status": "fixed-verified-by-regression",
+      "reproducedByAutomatedSuite": false,
+      "fixedVerifiedByAutomatedSuite": true,
+      "fixedVerifiedNative": false,
+      "nativeEvidence": null,
       "evidence": [
         {
           "case": "D07",
-          "detail": "após Índice no fim (A/B SYNC Passo A 27 Passo B 19 índice), alternar Normalizado mostrou slider=0 e cabeçalho='A/B SYNC Passo A 27 Passo B 19 0.00%'"
+          "status": "passed",
+          "detail": {
+            "before": "A/B SYNC Passo A 27 Passo B 19 índice",
+            "after": "A/B SYNC Passo A 27 Passo B 19 100.00%",
+            "val": "1000"
+          }
         }
       ]
     },
@@ -161,11 +291,51 @@
       "severity": "P2",
       "area": "Inspetor / responsividade A4",
       "title": "Em 1280×720 os valores do filmstrip quebram em várias linhas dentro do cartão temporal",
-      "reproducedByAutomatedSuite": true,
+      "fixedBy": "e212bb2",
+      "status": "fixed-verified-by-regression",
+      "reproducedByAutomatedSuite": false,
+      "fixedVerifiedByAutomatedSuite": true,
+      "fixedVerifiedNative": false,
+      "nativeEvidence": null,
       "evidence": [
         {
           "case": "C07",
-          "detail": "métricas quebradas em múltiplas linhas: [{\"text\":\"Passo 9 / 27\",\"height\":29,\"top\":608},{\"text\":\"R +0.6656\",\"height\":29,\"top\":608},{\"text\":\"V 6.00%\",\"height\":29,\"top\":608},{\"text\":\"C 716.7\",\"height\":29,\"top\":608}]"
+          "status": "passed",
+          "detail": {
+            "metrics": [
+              {
+                "text": "FASE 2 · REFINEMENT",
+                "height": 18,
+                "top": 619
+              },
+              {
+                "text": "Passo 9 / 27",
+                "height": 15,
+                "top": 621
+              },
+              {
+                "text": "R +0.6656",
+                "height": 15,
+                "top": 621
+              },
+              {
+                "text": "V 6.00%",
+                "height": 15,
+                "top": 621
+              },
+              {
+                "text": "C 716.7",
+                "height": 15,
+                "top": 621
+              }
+            ],
+            "card": {
+              "x": 300,
+              "y": 572,
+              "width": 628,
+              "height": 134
+            }
+          }
         }
       ]
     },
@@ -174,13 +344,17 @@
       "severity": "P1",
       "area": "Release / empacotamento",
       "title": "AppImage público v4.0.8 está defasado do HEAD v4.3.0 (novos contornos/OOD e UI atual ausentes)",
+      "status": "open-release-tracking",
       "reproducedByAutomatedSuite": false,
+      "fixedVerifiedByAutomatedSuite": false,
+      "fixedVerifiedNative": false,
+      "nativeEvidence": null,
       "evidence": []
     }
   ],
   "gates": {
     "note": "Ver docs/QA_STUDIO_RELATORIO.md; frontend HEAD v4.3.0 validado também em build nativo x86_64 com SQLite/WebGL reais.",
-    "unitTests": "29 passed (5 arquivos)",
+    "unitTests": "40 passed (6 arquivos) no commit e212bb2; baseline inicial 29 passed (5 arquivos)",
     "typecheck": "tsc --noEmit rc=0",
     "build": "vite build rc=0; aviso chunk index ~914.89 kB > 500 kB"
   },
@@ -190,6 +364,8 @@
       "title": "Estado vazio inicial exibe card, marca, CTAs e versão 4.3.0",
       "area": "Shell",
       "status": "passed",
+      "knownIssue": null,
+      "regressionCase": false,
       "detail": null
     },
     {
@@ -197,6 +373,8 @@
       "title": "Ctrl+K abre paleta, busca sem resultado informa, Escape fecha",
       "area": "Command Palette",
       "status": "passed",
+      "knownIssue": null,
+      "regressionCase": false,
       "detail": null
     },
     {
@@ -204,6 +382,8 @@
       "title": "Enter na paleta executa comando filtrado (abrir Exportação)",
       "area": "Command Palette",
       "status": "passed",
+      "knownIssue": null,
+      "regressionCase": false,
       "detail": null
     },
     {
@@ -211,6 +391,8 @@
       "title": "Tema alterna dark ↔ tcc-light e atualiza rótulo do controle",
       "area": "Tema",
       "status": "passed",
+      "knownIssue": null,
+      "regressionCase": false,
       "detail": null
     },
     {
@@ -218,6 +400,8 @@
       "title": "P entra/sai do Modo Figura TCC; overlays ficam ocultos e botão de saída aparece",
       "area": "Modo TCC",
       "status": "passed",
+      "knownIssue": null,
+      "regressionCase": false,
       "detail": null
     },
     {
@@ -225,6 +409,8 @@
       "title": "L abre Biblioteca; Escape fecha; botão Atualizar presente",
       "area": "Biblioteca",
       "status": "passed",
+      "knownIssue": null,
+      "regressionCase": false,
       "detail": null
     },
     {
@@ -232,6 +418,8 @@
       "title": "Empty state não gera erros de página/console",
       "area": "Shell",
       "status": "passed",
+      "knownIssue": null,
+      "regressionCase": false,
       "detail": null
     },
     {
@@ -239,6 +427,8 @@
       "title": "Biblioteca lista bancos locais e abre banco selfplay com metadados",
       "area": "Biblioteca",
       "status": "passed",
+      "knownIssue": null,
+      "regressionCase": false,
       "detail": null
     },
     {
@@ -246,6 +436,8 @@
       "title": "Ordenar por Reward ↓ / Compliance ↑ / Seed ↑ altera primeiro episódio",
       "area": "Biblioteca",
       "status": "passed",
+      "knownIssue": null,
+      "regressionCase": false,
       "detail": null
     },
     {
@@ -253,6 +445,8 @@
       "title": "Busca filtra por ID e estado sem resultado é informado",
       "area": "Biblioteca",
       "status": "passed",
+      "knownIssue": null,
+      "regressionCase": false,
       "detail": null
     },
     {
@@ -260,6 +454,8 @@
       "title": "Abrir episódio da Biblioteca carrega Inspetor com telemetria e frame 3D",
       "area": "Biblioteca→Inspetor",
       "status": "passed",
+      "knownIssue": null,
+      "regressionCase": false,
       "detail": null
     },
     {
@@ -267,47 +463,56 @@
       "title": "Banco grande: busca alcança episódio além dos 80 primeiros",
       "area": "Biblioteca",
       "status": "passed",
+      "knownIssue": null,
+      "regressionCase": false,
       "detail": null
     },
     {
       "id": "B06",
       "title": "Banco com 137 episódios oferece acesso aos 137 (paginação ou lista completa)",
-      "area": "Biblioteca",
-      "status": "known_defect_reproduced",
+      "area": null,
+      "status": "passed",
       "knownIssue": "QA-07",
-      "severity": "P2",
-      "detail": "total=EPISÓDIOS / PARTIDAS 137; renderizados=80; sem controles de próxima página/carregar mais"
+      "regressionCase": true,
+      "detail": {
+        "rows": 80,
+        "header": "EPISÓDIOS / PARTIDAS 137"
+      }
     },
     {
       "id": "B07",
       "title": "Erro de list_entries mostra mensagem; atualizar deve recuperar lista de episódios",
-      "area": "Biblioteca / recuperação",
-      "status": "known_defect_reproduced",
+      "area": null,
+      "status": "passed",
       "knownIssue": "QA-08",
-      "severity": "P2",
-      "detail": "após recuperar backend e clicar Atualizar, linhas=0; erro=false; emptyStateEnganoso=true"
+      "regressionCase": true,
+      "detail": null
     },
     {
       "id": "C01",
       "title": "Replay por teclado: →, Shift+→ (+10), [ e ] (refutações) e clamping",
       "area": "Inspetor / teclado",
       "status": "passed",
+      "knownIssue": null,
+      "regressionCase": false,
       "detail": null
     },
     {
       "id": "C02",
       "title": "Setas Home/End anunciadas como hints da paleta funcionam no Inspetor",
-      "area": "Atalhos",
-      "status": "known_defect_reproduced",
+      "area": null,
+      "status": "passed",
       "knownIssue": "QA-11",
-      "severity": "P2",
-      "detail": "End ficou em 0/27; Home ficou em 0; hints Home/End existem na paleta"
+      "regressionCase": true,
+      "detail": null
     },
     {
       "id": "C03",
       "title": "Lentes 1–7, D, S e B atualizam estado/pressed corretamente",
       "area": "Inspetor / lentes",
       "status": "passed",
+      "knownIssue": null,
+      "regressionCase": false,
       "detail": null
     },
     {
@@ -315,6 +520,8 @@
       "title": "Abas MCTS & PV / Blueprint / Física alternam conteúdo",
       "area": "Inspetor / telemetria",
       "status": "passed",
+      "knownIssue": null,
+      "regressionCase": false,
       "detail": null
     },
     {
@@ -322,33 +529,82 @@
       "title": "Docks colapsam/reexpandem; telemetria pode ser reaberta",
       "area": "Inspetor / docks",
       "status": "passed",
+      "knownIssue": null,
+      "regressionCase": false,
       "detail": null
     },
     {
       "id": "C06",
       "title": "Velocidade 8× é ≈2× mais rápida que 4× no replay",
-      "area": "Inspetor / replay",
-      "status": "known_defect_reproduced",
+      "area": null,
+      "status": "passed",
       "knownIssue": "QA-09",
-      "severity": "P2",
-      "detail": "8× levou 1404 ms e 4× levou 1391 ms (razão 1.009; esperado ~0,5). Intervalo efetivo 8×=40 ms = 4×"
+      "regressionCase": true,
+      "detail": {
+        "x8": {
+          "speed": 8,
+          "elapsedMs": 625,
+          "reached": 27
+        },
+        "x4": {
+          "speed": 4,
+          "elapsedMs": 1161,
+          "reached": 27
+        }
+      }
     },
     {
       "id": "C07",
       "title": "Cartão temporal 1280×720 mantém cada métrica em uma linha (sem quebra vertical)",
-      "area": "Inspetor / responsividade A4",
-      "status": "known_defect_reproduced",
+      "area": null,
+      "status": "passed",
       "knownIssue": "QA-14",
-      "severity": "P2",
-      "detail": "métricas quebradas em múltiplas linhas: [{\"text\":\"Passo 9 / 27\",\"height\":29,\"top\":608},{\"text\":\"R +0.6656\",\"height\":29,\"top\":608},{\"text\":\"V 6.00%\",\"height\":29,\"top\":608},{\"text\":\"C 716.7\",\"height\":29,\"top\":608}]"
+      "regressionCase": true,
+      "detail": {
+        "metrics": [
+          {
+            "text": "FASE 2 · REFINEMENT",
+            "height": 18,
+            "top": 619
+          },
+          {
+            "text": "Passo 9 / 27",
+            "height": 15,
+            "top": 621
+          },
+          {
+            "text": "R +0.6656",
+            "height": 15,
+            "top": 621
+          },
+          {
+            "text": "V 6.00%",
+            "height": 15,
+            "top": 621
+          },
+          {
+            "text": "C 716.7",
+            "height": 15,
+            "top": 621
+          }
+        ],
+        "card": {
+          "x": 300,
+          "y": 572,
+          "width": 628,
+          "height": 134
+        }
+      }
     },
     {
       "id": "C08",
       "title": "Frame atual e telemetria acompanham o passo sem erros",
       "area": "Inspetor",
       "status": "passed",
+      "knownIssue": null,
+      "regressionCase": false,
       "detail": {
-        "meshCalls": 64
+        "meshCalls": 42
       }
     },
     {
@@ -356,6 +612,8 @@
       "title": "Modo Comparador cria dois viewports; episódio do Inspetor vira Slot A",
       "area": "Comparador",
       "status": "passed",
+      "knownIssue": null,
+      "regressionCase": false,
       "detail": null
     },
     {
@@ -363,6 +621,8 @@
       "title": "Biblioteca em modo Comparador identifica SLOT B e carrega banco BESO",
       "area": "Comparador / Biblioteca",
       "status": "passed",
+      "knownIssue": null,
+      "regressionCase": false,
       "detail": null
     },
     {
@@ -370,49 +630,63 @@
       "title": "Métricas A/B reais do frontend: IoU, deltas e passos calculados via IPC",
       "area": "Comparador",
       "status": "passed",
+      "knownIssue": null,
+      "regressionCase": false,
       "detail": {
-        "text": "A/B SYNC Passo A 0 Passo B 0 índice IoU 3D 0.6130 Δ compliance 337.70 Δ compliance % +87.06% Δ volume -4.10% Δ reward -0.2035 Δ desloc. máx 0.00 Δ passos 8"
+        "text": "A/B SYNC Passo A 0 Passo B 0 índice IoU 3D 0.6130 Δ compliance 337.70 Δ compliance % +672.71% Δ volume -4.10 p.p. Δ reward -0.2035 Δ desloc. máx 0 m Δ passos 8"
       }
     },
     {
       "id": "D04",
       "title": "Referência do Δ compliance % é o baseline B (BESO), não A",
-      "area": "Comparador / métricas",
-      "status": "known_defect_reproduced",
+      "area": null,
+      "status": "passed",
       "knownIssue": "QA-04",
-      "severity": "P1",
-      "detail": "Δ%=87.06% (delta=337.7); relativo ao baseline B deveria ser ≈672.71%. Backend usa denominador A: 87.06%"
+      "regressionCase": true,
+      "detail": {
+        "delta": 337.7,
+        "pct": 672.71,
+        "expectedVsBaseline": 672.7091633466135
+      }
     },
     {
       "id": "D05",
       "title": "Lentes do Comparador: tecla 2 muda lente compartilhada para policy",
       "area": "Comparador / lentes",
       "status": "passed",
+      "knownIssue": null,
+      "regressionCase": false,
       "detail": null
     },
     {
       "id": "D06",
       "title": "Command Palette no Comparador altera a lente compartilhada visível",
-      "area": "Command Palette / Comparador",
-      "status": "known_defect_reproduced",
+      "area": null,
+      "status": "passed",
       "knownIssue": "QA-10",
-      "severity": "P2",
-      "detail": "lente visível continua 'policy' (o comando mutou apenas useInspectorStore, invisível no Comparador)"
+      "regressionCase": true,
+      "detail": null
     },
     {
       "id": "D07",
       "title": "Sincronização Normalizado inicia coerente com o passo atual ao alternar de Índice",
-      "area": "Comparador / sincronização",
-      "status": "known_defect_reproduced",
+      "area": null,
+      "status": "passed",
       "knownIssue": "QA-12",
-      "severity": "P2",
-      "detail": "após Índice no fim (A/B SYNC Passo A 27 Passo B 19 índice), alternar Normalizado mostrou slider=0 e cabeçalho='A/B SYNC Passo A 27 Passo B 19 0.00%'"
+      "regressionCase": true,
+      "detail": {
+        "before": "A/B SYNC Passo A 27 Passo B 19 índice",
+        "after": "A/B SYNC Passo A 27 Passo B 19 100.00%",
+        "val": "1000"
+      }
     },
     {
       "id": "D08",
       "title": "Slider Normalizado cobre 0–100% e Home/End levam ambos os slots aos extremos",
       "area": "Comparador / sincronização",
       "status": "passed",
+      "knownIssue": null,
+      "regressionCase": false,
       "detail": null
     },
     {
@@ -420,6 +694,8 @@
       "title": "Sync câmera, Reset e lentes adicionais alternam sem erro",
       "area": "Comparador",
       "status": "passed",
+      "knownIssue": null,
+      "regressionCase": false,
       "detail": null
     },
     {
@@ -427,6 +703,8 @@
       "title": "Exportar PNG A/B 4K compõe e grava via ponte Tauri (mock)",
       "area": "Comparador / exportação",
       "status": "passed",
+      "knownIssue": null,
+      "regressionCase": false,
       "detail": {
         "calls": [
           "plugin:dialog|save",
@@ -439,6 +717,8 @@
       "title": "Erro do backend no cálculo A/B é exibido sem travar a UI",
       "area": "Comparador / erros",
       "status": "passed",
+      "knownIssue": null,
+      "regressionCase": false,
       "detail": null
     },
     {
@@ -446,6 +726,8 @@
       "title": "Tela Estúdio carrega templates, 10 presets v4.3, resoluções, cargas, keepout e física",
       "area": "Estúdio",
       "status": "passed",
+      "knownIssue": null,
+      "regressionCase": false,
       "detail": null
     },
     {
@@ -453,6 +735,8 @@
       "title": "Viga cria template, topologia Rust local e bounding boundaries; sem erros",
       "area": "Estúdio",
       "status": "passed",
+      "knownIssue": null,
+      "regressionCase": false,
       "detail": null
     },
     {
@@ -460,11 +744,13 @@
       "title": "Pintar/remover voxels e orbitar: clique edita, arraste apenas rotaciona (não altera grid)",
       "area": "Estúdio / interação 3D",
       "status": "passed",
+      "knownIssue": null,
+      "regressionCase": false,
       "detail": {
         "n0": 576,
         "n1": 577,
         "n2": 577,
-        "visualBytesDiff": 95840
+        "visualBytesDiff": 96583
       }
     },
     {
@@ -472,6 +758,8 @@
       "title": "Ferramentas Carga e Suporte editam respectivamente patch e apoios customizados",
       "area": "Estúdio / ferramentas",
       "status": "passed",
+      "knownIssue": null,
+      "regressionCase": false,
       "detail": {
         "supports": 256,
         "load_patch": {
@@ -490,6 +778,8 @@
       "title": "Todos os 10 presets de contorno são aplicáveis sem erro; presets v4.3 produzem contagens esperadas",
       "area": "Estúdio / contornos v4.3",
       "status": "passed",
+      "knownIssue": null,
+      "regressionCase": false,
       "detail": {
         "Engaste total": 256,
         "Trilho XY": 256,
@@ -505,26 +795,61 @@
     {
       "id": "E06",
       "title": "Adicionar keepout a um preset estrutural mantém apoios coerentes com o bcType resultante",
-      "area": "Estúdio / contorno",
-      "status": "known_defect_reproduced",
+      "area": null,
+      "status": "passed",
       "knownIssue": "QA-03",
-      "severity": "P1",
-      "detail": "após + caixa: bc_type=KEEPOUT_WINDOW, custom_supports=80 (preset KEEPOUT_WINDOW exige 256), keepout_boxes=1; antes BRIDGE_MBB=80 apoios"
+      "regressionCase": true,
+      "detail": null
     },
     {
       "id": "E07",
       "title": "Reduzir resolução atualiza/reclampa coordenadas de cargas e mantém estado dentro do domínio",
-      "area": "Estúdio / integridade",
-      "status": "known_defect_reproduced",
+      "area": null,
+      "status": "passed",
       "knownIssue": "QA-02",
-      "severity": "P1",
-      "detail": "após 64×32×8→48×24×12: load_patch.x=63 > max 47; load_config.x=63; inputs antes=[{\"v\":\"63\",\"max\":\"63\"},{\"v\":\"16\",\"max\":\"31\"},{\"v\":\"3\",\"max\":\"7\"},{\"v\":\"5\",\"max\":\"7\"},{\"v\":\"0\",\"max\":\"1\"},{\"v\":\"-1\",\"max\":\"1\"},{\"v\":\"0\",\"max\":\"1\"}]"
+      "regressionCase": true,
+      "detail": {
+        "beforeInputs": [
+          {
+            "v": "63",
+            "max": "63"
+          },
+          {
+            "v": "16",
+            "max": "31"
+          },
+          {
+            "v": "3",
+            "max": "7"
+          },
+          {
+            "v": "5",
+            "max": "7"
+          },
+          {
+            "v": "0",
+            "max": "1"
+          },
+          {
+            "v": "-1",
+            "max": "1"
+          },
+          {
+            "v": "0",
+            "max": "1"
+          }
+        ],
+        "x": 47,
+        "max": 47
+      }
     },
     {
       "id": "E08",
       "title": "Erros de pré-condição offline: Otimizar sem Compute e Inferir sem modelo são explicados",
       "area": "Estúdio / erros",
       "status": "passed",
+      "knownIssue": null,
+      "regressionCase": false,
       "detail": null
     },
     {
@@ -532,6 +857,8 @@
       "title": "Compute: ativar perfil, carregar modelo, sidecar e Harvest atualizam estado",
       "area": "Compute",
       "status": "passed",
+      "knownIssue": null,
+      "regressionCase": false,
       "detail": null
     },
     {
@@ -539,6 +866,8 @@
       "title": "Raio-X Neural, FEM e MCTS ao vivo usam o estado da escultura e evoluem a sessão",
       "area": "Estúdio / IA",
       "status": "passed",
+      "knownIssue": null,
+      "regressionCase": false,
       "detail": null
     },
     {
@@ -546,6 +875,8 @@
       "title": "Sessão ao vivo: eventos constroem filmstrip, pausa, edição e retomada enviam comandos corretos",
       "area": "Estúdio / IA",
       "status": "passed",
+      "knownIssue": null,
+      "regressionCase": false,
       "detail": {
         "cmds": [
           "pause",
@@ -560,6 +891,8 @@
       "title": "Falha de comando na sessão é exibida e não derruba o Estúdio",
       "area": "Estúdio / erros",
       "status": "passed",
+      "knownIssue": null,
+      "regressionCase": false,
       "detail": null
     },
     {
@@ -567,22 +900,31 @@
       "title": "Modal de Exportação lista PNG4K, STL, OBJ, VTI e descreve exportação da escultura no Estúdio",
       "area": "Exportação",
       "status": "passed",
+      "knownIssue": null,
+      "regressionCase": false,
       "detail": null
     },
     {
       "id": "F02",
       "title": "Estúdio → Exportar STL/OBJ/VTI envia geometria da escultura atual e grava arquivo",
-      "area": "Exportação",
-      "status": "known_defect_reproduced",
+      "area": null,
+      "status": "passed",
       "knownIssue": "QA-01",
-      "severity": "P1",
-      "detail": "sem Inspetor carregado: modal mostrou ' Estúdio exporta a escultura atual. A geometria é reconstruída no Rust a partir do grid esparso. Abra um episódio para exportar geometria. Cancelar Exportar STL'; export_geometry chamado 0×"
+      "regressionCase": true,
+      "detail": {
+        "modal": "isplacement · strain · blueprint O Estúdio exporta a escultura atual. A geometria é reconstruída no Rust a partir do grid esparso. 123,456 bytes → /tmp/qa_exports/alphabuilder_studio_64x32x8.stl.stl Cancelar Exportar STL",
+        "calls": [
+          "export_geometry"
+        ]
+      }
     },
     {
       "id": "F03",
       "title": "Estúdio → PNG 4K funciona e retorna caminho/bytes",
       "area": "Exportação",
       "status": "passed",
+      "knownIssue": null,
+      "regressionCase": false,
       "detail": {
         "result": "xporta a escultura atual. A geometria é reconstruída no Rust a partir do grid esparso. 54,321 bytes → /tmp/qa_exports/alphabuilder_step_0000.png.png Cancelar Exportar PNG"
       }
@@ -592,6 +934,8 @@
       "title": "Exportação de geometria funciona no Inspetor para STL, OBJ e VTI com source.kind=frame",
       "area": "Exportação",
       "status": "passed",
+      "knownIssue": null,
+      "regressionCase": false,
       "detail": {
         "formats": [
           "STL",
@@ -610,6 +954,8 @@
       "title": "Cancelar diálogo de salvar não grava nem exibe sucesso/erro",
       "area": null,
       "status": "passed",
+      "knownIssue": "QA-16",
+      "regressionCase": true,
       "detail": null
     },
     {
@@ -617,6 +963,8 @@
       "title": "Falha de escrita do backend é exibida no modal e botão volta a ficar operável",
       "area": "Exportação",
       "status": "passed",
+      "knownIssue": null,
+      "regressionCase": false,
       "detail": null
     },
     {
@@ -624,6 +972,8 @@
       "title": "Inspetor 1920×1080: sem overflow horizontal do documento nem controles essenciais fora da viewport",
       "area": "Responsividade",
       "status": "passed",
+      "knownIssue": null,
+      "regressionCase": false,
       "detail": null
     },
     {
@@ -631,6 +981,8 @@
       "title": "Comparador 1920×1080: toolbar/métricas cabem ou rolam internamente sem overflow do documento",
       "area": "Responsividade",
       "status": "passed",
+      "knownIssue": null,
+      "regressionCase": false,
       "detail": null
     },
     {
@@ -638,6 +990,8 @@
       "title": "Estúdio 1920×1080: painel, timeline e controles críticos dentro da viewport",
       "area": "Responsividade",
       "status": "passed",
+      "knownIssue": null,
+      "regressionCase": false,
       "detail": null
     },
     {
@@ -645,6 +999,8 @@
       "title": "Inspetor 1366×768: sem overflow horizontal do documento nem controles essenciais fora da viewport",
       "area": "Responsividade",
       "status": "passed",
+      "knownIssue": null,
+      "regressionCase": false,
       "detail": null
     },
     {
@@ -652,6 +1008,8 @@
       "title": "Comparador 1366×768: toolbar/métricas cabem ou rolam internamente sem overflow do documento",
       "area": "Responsividade",
       "status": "passed",
+      "knownIssue": null,
+      "regressionCase": false,
       "detail": null
     },
     {
@@ -659,6 +1017,8 @@
       "title": "Estúdio 1366×768: painel, timeline e controles críticos dentro da viewport",
       "area": "Responsividade",
       "status": "passed",
+      "knownIssue": null,
+      "regressionCase": false,
       "detail": null
     },
     {
@@ -666,6 +1026,8 @@
       "title": "Inspetor 1280×720: sem overflow horizontal do documento nem controles essenciais fora da viewport",
       "area": "Responsividade",
       "status": "passed",
+      "knownIssue": null,
+      "regressionCase": false,
       "detail": null
     },
     {
@@ -673,6 +1035,8 @@
       "title": "Comparador 1280×720: toolbar/métricas cabem ou rolam internamente sem overflow do documento",
       "area": "Responsividade",
       "status": "passed",
+      "knownIssue": null,
+      "regressionCase": false,
       "detail": null
     },
     {
@@ -680,6 +1044,8 @@
       "title": "Estúdio 1280×720: painel, timeline e controles críticos dentro da viewport",
       "area": "Responsividade",
       "status": "passed",
+      "knownIssue": null,
+      "regressionCase": false,
       "detail": null
     },
     {
@@ -687,6 +1053,8 @@
       "title": "Inspetor 1024×680: sem overflow horizontal do documento nem controles essenciais fora da viewport",
       "area": "Responsividade",
       "status": "passed",
+      "knownIssue": null,
+      "regressionCase": false,
       "detail": null
     },
     {
@@ -694,6 +1062,8 @@
       "title": "Comparador 1024×680: toolbar/métricas cabem ou rolam internamente sem overflow do documento",
       "area": "Responsividade",
       "status": "passed",
+      "knownIssue": null,
+      "regressionCase": false,
       "detail": null
     },
     {
@@ -701,6 +1071,8 @@
       "title": "Estúdio 1024×680: painel, timeline e controles críticos dentro da viewport",
       "area": "Responsividade",
       "status": "passed",
+      "knownIssue": null,
+      "regressionCase": false,
       "detail": null
     },
     {

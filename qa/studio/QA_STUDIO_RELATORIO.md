@@ -1,9 +1,9 @@
 # Relatório de QA — AlphaBuilder Studio v4.3.0
 
-**Data:** 2027-01-01 (UTC)  
-**Objeto:** `apps/studio` HEAD `v4.3.0` no commit de código `8b4a3f9` (branch `feat/stage6-v44-gate-a`; documentação posterior `87f763d` não altera o app).  
-**Escopo:** QA funcional, visual, responsivo e de integração percebida do Studio, com uso real do binário nativo, dados reais de avaliação Gen16 best e BESO, além de suíte E2E reproduzível no frontend real.  
-**Natureza:** auditoria e evidências. Os defeitos estão catalogados; correções de produto não foram aplicadas nesta entrega.
+**Data:** 2027-01-01 (UTC) — auditoria inicial sobre `8b4a3f9`; **fechamento pós-correções sobre `e212bb2`**.  
+**Objeto:** `apps/studio` `v4.3.0`, branch `feat/stage6-v44-gate-a`. Auditoria inicial em `8b4a3f9`; correções de produto em **`c02fedb`** (QA-01…QA-06) e **`e212bb2`** (QA-07…QA-12 e QA-14).  
+**Escopo:** QA funcional, visual, responsivo e de integração percebida do Studio, com uso real do binário nativo, dados reais de avaliação Gen16 best e BESO, suíte E2E reproduzível no frontend real e reverificação independente após os fixes.  
+**Natureza:** auditoria, evidências e verificação de regressão. O relatório preserva a reprodução histórica dos defeitos no código pré-fix e registra abaixo o estado corrigido.
 
 ---
 
@@ -11,13 +11,22 @@
 
 | Camada | Método | Resultado |
 |---|---|---|
-| A — Gates estáticos | `npm run typecheck`, `npm test`, `npm run build` no HEAD | **RC 0 / 0 / 0** · 29/29 testes Vitest (5 arquivos) · build OK · aviso: chunk JS principal 914,89 kB > 500 kB |
-| B — E2E frontend real + IPC Tauri mockado | `qa/studio/run_qa.mjs`, 64 casos em Chromium/Playwright com WebGL SwiftShader | **52 passed · 1 informativo · 11 defeitos conhecidos reproduzidos · 0 falhas inesperadas** |
-| C — Nativo x86_64 real | Binário Studio HEAD compilado localmente, WebKitGTK + SQLite reais; AppImage público v4.0.8 como smoke anterior | Abertura/decodificação/renderização de S1 e comparação A/B real; 10 cenários do Gen16 capturados e exportados em 4K; problemas visuais e de métricas confirmados no backend real |
-| D — Figuras TCC | 10 capturas UI + 10 PNGs A/B 4K + 11 lâminas A4 300 DPI + PDF | margens de geometria positivas em todos os 4K finais; ver `qa/studio_prints_tcc/` |
+| A — Gates estáticos | `tsc --noEmit`, Vitest, Vite build no HEAD final `e212bb2` | **RC 0 / 0 / 0** · **40/40 testes Vitest (6 arquivos)** · build OK · aviso não bloqueante: chunk JS principal 914,89 kB > 500 kB |
+| B — E2E pós-fix | `qa/studio/run_qa.mjs`, 64 casos no frontend real com IPC mockado | **63 passed · 1 informativo · 0 defeitos conhecidos reproduzidos · 0 falhas inesperadas** |
+| B0 — Baseline pré-fix | mesma suíte em `8b4a3f9` | 52 passed · 1 informativo · **11 defeitos reproduzidos** · 0 falhas inesperadas |
+| C — Nativo x86_64 pós-fix | Binário corrigido `e212bb2` recompilado, WebKitGTK + SQLite/WebGL reais | STL real do Estúdio validado (78.684 B, 1.572 triângulos); S1/G4 completos sem zoom manual; Δ% baseline B, `p.p.` e metros confirmados; 10 cenários recapturados/exportados 4K |
+| D — Figuras TCC pós-fix | 10 capturas UI + 10 PNGs A/B 4K + 11 lâminas A4 300 DPI + PDF | todas regeneradas no app corrigido; margens positivas auditadas nos 4K; PDF A4 11 páginas |
 
-**Produto:** 14 achados catalogados — **7 P1** e **7 P2**. Desses, 14 têm evidência; 11 são reproduzidos automaticamente e 3 têm evidência nativa (QA-05, QA-06 e QA-15).  
-**Recomendação de liberação:** **não promover o build atual como release científico/TCC sem corrigir QA-01 a QA-06**, em particular exportação de geometria do Estúdio, integridade de estado ao alterar resolução/keepout e comunicação das métricas A/B. Os gates de renderização, replay, Compute e A/B funcional são majoritariamente saudáveis.
+**Produto:** 14 achados catalogados — **7 P1** e **7 P2**. **13 estão corrigidos e verificados** (11 por regressão automatizada + QA-05/QA-06 por smoke nativo). Permanece aberto apenas **QA-15 (release/empacotamento)**: o AppImage público ainda é v4.0.8; o código e as figuras já usam o HEAD corrigido `e212bb2`.  
+**Recomendação de liberação:** o código auditado está apto para as figuras científicas e para gerar um novo release a partir de `e212bb2`; **não distribuir ainda o AppImage antigo v4.0.8 como entrega científica**. Publicar novo AppImage/instalador do HEAD corrigido antes da distribuição final.
+
+### Status pós-correções — verificação independente
+
+- **`c02fedb` — P1:** QA-01 exporta `{kind:"studio", state}` para STL/OBJ/VTI; QA-02 reclampa cargas/config; QA-03 normaliza o preset ao adicionar keepout; QA-04 usa `(A−B)/B·100` (ou nulo se B zero); QA-05 converte cada deslocamento pela sua escala e entrega `delta_max_displacement_m`; QA-06 aplica fit sensível ao aspecto. Também corrigiu sinal `+` e unidade `p.p.` no Δ volume.
+- **`e212bb2` — P2:** paginação/“carregar mais” na Biblioteca, refresh de episódios e empty-state só sem erro, ritmo real de 8×, paleta de lentes ciente do modo ativo, Home/End, ressincronização de Normalizado e filmstrip sem quebra em 1280×720.
+- **Regressão independente local:** após `git reset --hard e212bb2`, `npm run typecheck` RC0, `npm test` 40/40, `npm run build` RC0; `node run_qa.mjs` → 64 casos, 63 passed + 1 informativo, RC0. `report.json` marca os 11 defeitos automatizados como `fixed-verified-by-regression`, QA-05/06 como `fixed-verified-native`, QA-15 como `open-release-tracking`.
+- **Smoke nativo real pós-fix:** binário `alphabuilder-studio` 16.550.976 B recompilado. Exportação Viga→STL produziu arquivo binário de 78.684 B com 1.572 triângulos (`84 + 50×1572 = 78.684`). S1 mostrou `Δ compliance % +33.95%`, `Δ volume −3.70 p.p.`, `Δ desloc. máx −3.13e−4 m`. G4 `48×24×12` carregou completo nos dois painéis sem qualquer zoom manual e mostrou `Δ compliance % −17.18%`, `Δ volume +0.44 p.p.`, `Δ desloc. −4.08e−4 m`. Evidências: `evidence/native/posfix_*.png`.
+- **Figuras:** `qa/studio_prints_tcc/` foi regenerado no binário corrigido (README/manifest atualizados). As antigas capturas pré-fix ficam apenas como evidência histórica em `evidence/native/compare_inicial_cortado_*.png` e `inspector_S1_final_desloc_metros.png`.
 
 ### Fundamentos do produto que passaram
 
@@ -79,6 +88,8 @@ Legenda: **P1** fluxo quebrado, integridade/validade científica ou obstrução 
 ---
 
 ## 4. Detalhamento dos achados
+
+> As subseções abaixo documentam a **reprodução histórica no baseline `8b4a3f9`**. Todas as correções foram aplicadas em `c02fedb`/`e212bb2` e verificadas conforme a seção de status pós-correções; QA-15 permanece como pendência de empacotamento/release.
 
 ### QA-01 — Exportação de geometria do Estúdio quebrada (P1)
 
@@ -146,7 +157,7 @@ Em 1280×720, passo 9 de S1 no tema TCC claro, quatro itens de `.timeline-meta` 
 
 ### QA-15 — AppImage público defasado (P1 de release)
 
-O AppImage `v4.0.8` x86_64 foi baixado e executado com sucesso como smoke real (Biblioteca/diálogo GTK), porém a UI/contrato é anterior aos novos `bc_type` de G1–G4 e à UI v4.3.0. O código atual compilou localmente (Rust 1.101 + WebKitGTK headers em sysroot) e gerou binário nativo v4.3.0 que abriu os bancos reais. Não publicar v4.0.8 como entrega científica do estado atual; gerar AppImage/instalador do HEAD.
+O AppImage `v4.0.8` x86_64 foi baixado e executado com sucesso como smoke real (Biblioteca/diálogo GTK), porém a UI/contrato é anterior aos novos `bc_type` de G1–G4 e à UI v4.3.0. O código atual compilou localmente (Rust 1.101 + WebKitGTK headers em sysroot) e gerou binário nativo v4.3.0 que abriu os bancos reais; o binário corrigido `e212bb2` foi recompilado e revalidado. Não publicar v4.0.8 como entrega científica do estado atual; gerar AppImage/instalador do HEAD corrigido. Este é o único achado ainda aberto após a verificação pós-fix.
 
 ---
 

@@ -153,7 +153,7 @@
       case 'prefetch_frames': return null;
       case 'compute_ab_comparison': {
         const a = metaFor(args.a.source, args.a.entry_id), b = metaFor(args.b.source, args.b.entry_id);
-        return { iou_3d: 0.613, delta_compliance: (a.final_compliance ?? 0) - (b.final_compliance ?? 0), delta_compliance_pct: ((a.final_compliance ?? 0) - (b.final_compliance ?? 0)) / (a.final_compliance || 1) * 100, delta_volume: (a.final_volume ?? 0) - (b.final_volume ?? 0), delta_reward: (a.final_score ?? 0) - (b.final_score ?? 0), delta_max_displacement: (a.final_max_displacement ?? 0) - (b.final_max_displacement ?? 0), delta_steps: a.total_steps - b.total_steps };
+        return { iou_3d: 0.613, delta_compliance: (a.final_compliance ?? 0) - (b.final_compliance ?? 0), delta_compliance_pct: b.final_compliance ? ((a.final_compliance ?? 0) - (b.final_compliance ?? 0)) / b.final_compliance * 100 : null, delta_volume: (a.final_volume ?? 0) - (b.final_volume ?? 0), delta_reward: (a.final_score ?? 0) - (b.final_score ?? 0), delta_max_displacement: (a.final_max_displacement ?? 0) - (b.final_max_displacement ?? 0), delta_max_displacement_m: ((a.final_max_displacement ?? 0) - (b.final_max_displacement ?? 0)) / 500000, delta_steps: a.total_steps - b.total_steps };
       }
       case 'studio_analyze_local': {
         const st = args.state; const n = st?.solid_voxels?.length || 0;

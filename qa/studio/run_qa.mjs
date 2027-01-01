@@ -26,22 +26,27 @@ await fs.mkdir(SHOTS, { recursive: true });
 
 // Catálogo de defeitos confirmados (os casos de regressão correspondentes falham enquanto o bug existir).
 const DEFECTS = {
-  'QA-01': { severity: 'P1', area: 'Exportação', title: 'Estúdio não exporta geometria (STL/OBJ/VTI): modal anuncia escultura, código exige episódio do Inspetor' },
-  'QA-02': { severity: 'P1', area: 'Estúdio / integridade', title: 'Trocar resolução não limita/atualiza loadConfig e loadPatches; inputs ficam com x fora do novo domínio' },
-  'QA-03': { severity: 'P1', area: 'Estúdio / contorno', title: '“+ caixa” muda bcType para KEEPOUT_WINDOW sem recalcular apoios do preset' },
-  'QA-04': { severity: 'P1', area: 'Comparador / métricas', title: 'Δ compliance % usa AlphaBuild (A) como denominador; referência não declarada e diferente do baseline B' },
-  'QA-05': { severity: 'P1', area: 'Comparador / unidades', title: 'Δ desloc. máx exibe unidade interna bruta, enquanto Inspetor converte para metros (fator de escala)' },
-  'QA-06': { severity: 'P1', area: 'Comparador / visual', title: 'Enquadramento inicial corta geometrias nas bordas; G4 48×24×12 exige zoom manual e fica severamente cortado por padrão' },
-  'QA-07': { severity: 'P2', area: 'Biblioteca', title: 'Sem paginação: banco com 137 episódios renderiza só os 80 primeiros (busca encontra ocultos)' },
-  'QA-08': { severity: 'P2', area: 'Biblioteca / recuperação', title: 'Após erro de list_entries, “Atualizar biblioteca” não recarrega episódios e UI mostra erro + estado vazio enganoso' },
-  'QA-09': { severity: 'P2', area: 'Inspetor / replay', title: 'Velocidade 8× é limitada por Math.max(40,160/speed): 8× e 4× têm a mesma cadência' },
-  'QA-10': { severity: 'P2', area: 'Command Palette / Comparador', title: 'Comandos de lente da paleta alteram apenas o store do Inspetor mesmo no modo Comparador' },
-  'QA-11': { severity: 'P2', area: 'Atalhos', title: 'Hints Home/End na Command Palette não correspondem a atalhos globais implementados' },
-  'QA-12': { severity: 'P2', area: 'Comparador / sincronização', title: 'Alternar para Normalizado não ressincroniza a fração até o usuário mover o slider' },
-  'QA-14': { severity: 'P2', area: 'Inspetor / responsividade A4', title: 'Em 1280×720 os valores do filmstrip quebram em várias linhas dentro do cartão temporal' },
+  'QA-01': { severity: 'P1', area: 'Exportação', title: 'Estúdio não exporta geometria (STL/OBJ/VTI): modal anuncia escultura, código exige episódio do Inspetor', fixedBy: 'c02fedb' },
+  'QA-02': { severity: 'P1', area: 'Estúdio / integridade', title: 'Trocar resolução não limita/atualiza loadConfig e loadPatches; inputs ficam com x fora do novo domínio', fixedBy: 'c02fedb' },
+  'QA-03': { severity: 'P1', area: 'Estúdio / contorno', title: '“+ caixa” muda bcType para KEEPOUT_WINDOW sem recalcular apoios do preset', fixedBy: 'c02fedb' },
+  'QA-04': { severity: 'P1', area: 'Comparador / métricas', title: 'Δ compliance % usa AlphaBuild (A) como denominador; referência não declarada e diferente do baseline B', fixedBy: 'c02fedb' },
+  'QA-05': { severity: 'P1', area: 'Comparador / unidades', title: 'Δ desloc. máx exibe unidade interna bruta, enquanto Inspetor converte para metros (fator de escala)', fixedBy: 'c02fedb' },
+  'QA-06': { severity: 'P1', area: 'Comparador / visual', title: 'Enquadramento inicial corta geometrias nas bordas; G4 48×24×12 exige zoom manual e fica severamente cortado por padrão', fixedBy: 'c02fedb' },
+  'QA-07': { severity: 'P2', area: 'Biblioteca', title: 'Sem paginação: banco com 137 episódios renderiza só os 80 primeiros (busca encontra ocultos)', fixedBy: 'e212bb2' },
+  'QA-08': { severity: 'P2', area: 'Biblioteca / recuperação', title: 'Após erro de list_entries, “Atualizar biblioteca” não recarrega episódios e UI mostra erro + estado vazio enganoso', fixedBy: 'e212bb2' },
+  'QA-09': { severity: 'P2', area: 'Inspetor / replay', title: 'Velocidade 8× é limitada por Math.max(40,160/speed): 8× e 4× têm a mesma cadência', fixedBy: 'e212bb2' },
+  'QA-10': { severity: 'P2', area: 'Command Palette / Comparador', title: 'Comandos de lente da paleta alteram apenas o store do Inspetor mesmo no modo Comparador', fixedBy: 'e212bb2' },
+  'QA-11': { severity: 'P2', area: 'Atalhos', title: 'Hints Home/End na Command Palette não correspondem a atalhos globais implementados', fixedBy: 'e212bb2' },
+  'QA-12': { severity: 'P2', area: 'Comparador / sincronização', title: 'Alternar para Normalizado não ressincroniza a fração até o usuário mover o slider', fixedBy: 'e212bb2' },
+  'QA-14': { severity: 'P2', area: 'Inspetor / responsividade A4', title: 'Em 1280×720 os valores do filmstrip quebram em várias linhas dentro do cartão temporal', fixedBy: 'e212bb2' },
   'QA-15': { severity: 'P1', area: 'Release / empacotamento', title: 'AppImage público v4.0.8 está defasado do HEAD v4.3.0 (novos contornos/OOD e UI atual ausentes)' },
 };
 
+// Verificações nativas/manuais complementares (não executadas pelo mock).
+const NATIVE_FIXED = {
+  'QA-05': { commit: 'c02fedb', evidence: 'evidence/native/posfix_S1_metrics_fit_100.png (Δ desloc. −3.13e−4 m) e posfix_G4_autofit_metrics_100.png (4.08e−4 m)' },
+  'QA-06': { commit: 'c02fedb', evidence: 'evidence/native/posfix_S1_metrics_fit_100.png e posfix_G4_autofit_metrics_100.png (auto-fit completo, G4 sem zoom manual)' },
+};
 function check(cond, message) { if (!cond) throw new Error(message); }
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const norm = (s) => s.replace(/\s+/g, ' ').trim();
@@ -55,12 +60,12 @@ const browser = await chromium.launch({ executablePath: CHROME, headless: true, 
 
 const cases = [];
 async function test(id, title, fn, opts = {}) {
+  const known = opts.known || null;
   try {
     const detail = await fn();
-    cases.push({ id, title, area: opts.area || null, status: 'passed', detail: detail ?? null });
+    cases.push({ id, title, area: opts.area || null, status: 'passed', knownIssue: known || null, regressionCase: Boolean(known), detail: detail ?? null });
     console.log(`PASS ${id} — ${title}`);
   } catch (error) {
-    const known = opts.known || null;
     const status = known ? 'known_defect_reproduced' : 'failed';
     cases.push({
       id, title, area: opts.area || (known ? DEFECTS[known]?.area : null), status,
@@ -409,7 +414,7 @@ async function activeLens(page, scope = '.lens-bar') {
   await test('D03', 'Métricas A/B reais do frontend: IoU, deltas e passos calculados via IPC', async () => {
     const text = norm(await page.locator('.compare-delta').innerText());
     check(text.includes('IoU 3D') && text.includes('0.6130'), 'IoU não exibido');
-    check(text.includes('+87.06%'), 'percentual de compliance esperado (mock fiel ao backend: delta/A) ausente');
+    check(text.includes('+672.71%'), 'percentual de compliance esperado (mock fiel ao backend corrigido: delta/B) ausente');
     check(text.includes('Δ reward') && text.includes('-0.2035'), 'delta reward ausente');
     const panes = await page.locator('.compare-pane').allInnerTexts();
     check(panes[0].includes('ab-gen16-s1') && panes[1].includes('beso-pareto-g2'), 'cabeçalhos dos slots errados');
@@ -539,11 +544,11 @@ async function activeLens(page, scope = '.lens-bar') {
 
   await test('E03', 'Pintar/remover voxels e orbitar: clique edita, arraste apenas rotaciona (não altera grid)', async () => {
     const n0 = (await lastState()).solid_voxels.length;
-    await page.mouse.click(500, 350); await page.waitForTimeout(520);
+    await page.mouse.click(640, 360); await page.waitForTimeout(520);
     const n1 = (await lastState()).solid_voxels.length;
     check(n1 > n0, `clique de pintura não adicionou voxel (${n0}→${n1})`);
     const before = await page.screenshot();
-    await page.mouse.move(500, 350); await page.mouse.down(); await page.mouse.move(660, 410, { steps: 9 }); await page.mouse.up(); await page.waitForTimeout(700);
+    await page.mouse.move(560, 350); await page.mouse.down(); await page.mouse.move(720, 410, { steps: 9 }); await page.mouse.up(); await page.waitForTimeout(700);
     const after = await page.screenshot();
     const n2 = (await lastState()).solid_voxels.length;
     check(n2 === n1, `arraste de órbita alterou grid (${n1}→${n2})`);
@@ -727,8 +732,8 @@ async function activeLens(page, scope = '.lens-bar') {
       results.push(fmt);
       await page.keyboard.press('Escape'); await page.waitForTimeout(230);
     }
-    const geo = await calls(page, /export_geometry/);
-    check(geo.length === 3 && geo.every((g) => g.args.source.kind === 'frame' && g.args.source.entry_id === 'ab-gen16-s1'), 'payloads de geometria do Inspetor incorretos');
+    const geo = (await calls(page, /export_geometry/)).filter((g) => g.args.source.kind === 'frame');
+    check(geo.length === 3 && geo.every((g) => g.args.source.entry_id === 'ab-gen16-s1'), 'payloads de geometria do Inspetor incorretos');
     return { formats: results, payloadKinds: geo.map((g) => g.args.format) };
   }, { area: 'Exportação' });
 
@@ -834,10 +839,10 @@ const summary = {
     knownDefectsReproduced: cases.filter((c) => c.status === 'known_defect_reproduced').length,
     unexpectedFailures: cases.filter((c) => c.status === 'failed').length,
   },
-  defects: Object.entries(DEFECTS).map(([id, d]) => ({ id, ...d, reproducedByAutomatedSuite: cases.some((c) => c.knownIssue === id && c.status === 'known_defect_reproduced'), evidence: cases.filter((c) => c.knownIssue === id).map((c) => ({ case: c.id, detail: c.detail })) })),
+  defects: Object.entries(DEFECTS).map(([id, d]) => { const own = cases.filter((c) => c.knownIssue === id); const reproduced = own.some((c) => c.status === 'known_defect_reproduced'); const fixedVerified = own.some((c) => c.status === 'passed'); const native = NATIVE_FIXED[id] || null; return { id, ...d, status: reproduced ? 'open-reproduced' : fixedVerified ? 'fixed-verified-by-regression' : native ? 'fixed-verified-native' : 'open-release-tracking', reproducedByAutomatedSuite: reproduced, fixedVerifiedByAutomatedSuite: fixedVerified, fixedVerifiedNative: Boolean(native), nativeEvidence: native?.evidence || null, evidence: own.map((c) => ({ case: c.id, status: c.status, detail: c.detail })) }; }),
   gates: {
     note: 'Ver docs/QA_STUDIO_RELATORIO.md; frontend HEAD v4.3.0 validado também em build nativo x86_64 com SQLite/WebGL reais.',
-    unitTests: '29 passed (5 arquivos)',
+    unitTests: '40 passed (6 arquivos) no commit e212bb2; baseline inicial 29 passed (5 arquivos)',
     typecheck: 'tsc --noEmit rc=0',
     build: 'vite build rc=0; aviso chunk index ~914.89 kB > 500 kB',
   },
