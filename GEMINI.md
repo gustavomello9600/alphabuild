@@ -63,6 +63,13 @@ cd apps/studio && npm run typecheck && npm run test && npm run build
 - Ícones nativos/favicon: `p2_prism_brand_mark.svg` → `src-tauri/icons/` e `public/favicon.svg`.
 - Guia de contexto e tamanhos mínimos: `apps/studio/src/assets/brand/README.md`.
 
+## Documentation & TCC Manuscript Standards (Permanent)
+
+- **Terminology:** `AlphaBuild` = constructive 3D topology optimization algorithm; `AlphaBuilder Studio` = desktop visualization and co-design app (`apps/studio/`).
+- **Technical studies:** follow `.agents/skills/technical-study-author/SKILL.md` (mandatory 300-DPI training/progression charts, canonical multi-view anatomical atlas **3D isometric FIRST → `XY` / `YZ (-X)` / `Corte A–A'`**, AlphaBuild top / BESO 3D Pareto bottom, paired `.md`+`.tex`+`.pdf`, full traceability).
+- **TCC monograph (`docs/tcc/manuscrito/`):** follow `.agents/skills/tcc-manuscript-style/SKILL.md` (ABNT/UFS-DEC via `ufs-dec-abntex2.cls`, caption above / source below, mandatory in-body training/progression charts + canonical anatomical atlas in Cap. 4, dedicated `Apêndice D` catalog of all scenarios + highlighted designs, pre-blind discipline until `blind_t1_t6_verdict.json`).
+- **Post-T1–T6 integration kit (non-destructive templates):** `docs/tcc/pos_t1_t6_kit/`.
+
 ## Key Files
 
 - `specs/app_v4_spec.md`: normative Studio v4.0 specification.

@@ -1,0 +1,119 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% TEMPLATE PRONTO PARA INTEGRAÇÃO PÓS-T1--T6 (NÃO COMPILADO NO MANUSCRITO ATUAL)
+%% Destino: substituir a Seção 4.4 (\label{sec:res_finais_pendente}) em
+%%          docs/tcc/manuscrito/capitulos/04_resultados_discussao.tex
+%% Padrão normativo: .agents/skills/tcc-manuscript-style/SKILL.md
+%% Regra: preencher TODOS os marcadores [[PENDENTE_POS_T1_T6:...]] apenas após
+%%        emissão de v57_final_promotion.json, blind_t1_t6_freeze_manifest.json
+%%        e blind_t1_t6_verdict.json. Nunca inventar números.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{Resultados finais da campanha de treinamento, atlas anatômico e veredito na suíte cega \texttt{T1--T6}}
+\label{sec:res_finais_campeao}
+
+\begin{pendenterevisao}[Template pré-cego --- aguarda fechamento de \texttt{v57\_final\_promotion.json} e execução única de \texttt{T1--T6}]
+  Este bloco consolida a estrutura definitiva exigida pela diretriz editorial do trabalho (evidências de treino e progressão, resultados quantitativos pareados, atlas anatômico com vista isométrica seguida de vistas ortográficas no corpo da monografia e veredito cego). Todos os valores entre colchetes duplos permanecem intencionalmente abertos até a auditoria criptográfica de \texttt{blind\_t1\_t6\_verdict.json}.
+\end{pendenterevisao}
+
+\subsection{Proveniência congelada, evidências de treinamento e progressão da linhagem}
+\label{subsec:res_treino_progressao_final}
+
+A campanha de autojogo livre de \textit{BESO} encerrou-se com o \textit{checkpoint} campeão único \texttt{[[PENDENTE\_POS\_T1\_T6:CAMPEAO\_ID]]} (época~\texttt{[[EPOCA]]}, hash \texttt{SHA-256} \texttt{[[SHA256\_CURTO]]}, commit \texttt{[[COMMIT\_SHA]]}), selecionado exclusivamente pelos critérios pré-registrados em \texttt{v57\_final\_promotion.json} antes da abertura da suíte cega. Todas as avaliações finais preservaram o protocolo determinístico congelado \texttt{v4.5} ($160$ simulações MCTS por passo, solucionador \texttt{fast\_amg} e \texttt{forbid\_p1\_remove = False}).
+
+A Figura~\ref{fig:final_treino_progressao} sintetiza a progressão completa de treinamento da linhagem (\texttt{Gen~0} até a geração campeã), reunindo a trajetória dos escores compostos frente às linhas de referência do \textit{BESO 3D Pareto}, o rompimento da barreira de inércia ($\mathrm{hol}_{xy}$), a evolução das perdas por época (\texttt{train\_loss}, perda combinada de validação e \texttt{val\_sp\_mae}) e o fechamento dos gargalos estruturais observados nas gerações intermediárias.
+
+\begin{figure}[htbp]
+  \centering
+  \caption{Evidências consolidadas de treinamento e progressão da linhagem \textit{AlphaBuild} (\texttt{Gen~0} até a geração campeã) frente ao \textit{BESO 3D Pareto}: evolução dos escores por suíte (A), rompimento da barreira de vacuidade interna (B), convergência de perdas e erro da cabeça de valor por época (C) e resolução dos gargalos estruturais (D)}
+  \label{fig:final_treino_progressao}
+  % Substituir pelo PNG 300 DPI auditado pós-T1--T6 (ex.: figuras/fig_f1_treino_progressao_final.png)
+  \fbox{\parbox[c][4.2cm][c]{0.92\textwidth}{\centering\footnotesize\texttt{[[PENDENTE\_POS\_T1\_T6:FIG\_F1\_TREINO\_PROGRESSAO\_300DPI.PNG]]}}}
+  \legend{Fonte: Elaborado pelo autor (2026), a partir dos históricos de treinamento DDP e dos bancos SQLite oficiais de avaliação \cite{mello2026alphabuild}.}
+\end{figure}
+
+\subsection{Desempenho quantitativo consolidado (\texttt{S1--S6}, \texttt{G1--G4} e suíte cega \texttt{T1--T6})}
+\label{subsec:res_quantitativo_final}
+
+A Tabela~\ref{tab:resumo_estatistico_final} apresenta o confronto estatístico pareado por \textit{bootstrap} ($10\,000$ reamostragens, banda de empate $\pm 0{,}005$) nos blocos de desenvolvimento (\texttt{S1--S6}), generalização fora de distribuição (\texttt{G1--G4}) e validação cega única (\texttt{T1--T6}). Ressalta-se a convenção física adotada em toda a monografia: \textbf{menor conformidade elástica $C$ indica maior rigidez estrutural} ($\Delta C < 0$ favorece o \textit{AlphaBuild}), e todas as variações percentuais utilizam o referencial \textit{BESO 3D Pareto} no denominador: $\Delta C\% = (C_{\text{AB}} - C_{\text{BESO}})/C_{\text{BESO}} \times 100\%$.
+
+\begin{table}[htb]
+  \centering
+  \caption{Síntese estatística final do campeão \textit{AlphaBuild} frente ao \textit{BESO 3D Pareto} nas suítes \texttt{S1--S6}, \texttt{G1--G4} e na suíte cega congelada \texttt{T1--T6} (inferência determinística \texttt{v4.5}, \textit{bootstrap} pareado com $10\,000$ reamostragens)}
+  \label{tab:resumo_estatistico_final}
+  \scriptsize
+  \setlength{\tabcolsep}{3.2pt}
+  \begin{tabular}{lccccccc}
+    \toprule
+    Suíte ($n$) & $\bar{R}_{\text{AB}}$ & $\bar{R}_{\text{BESO}}$ & $\bar{\Delta}$ & IC 95\% \textit{bootstrap} & $P(\Delta > 0)$ & V / E / D & Conect. / \texttt{cb3d} \\
+    \midrule
+    Canônica \texttt{S1--S6} ($6$) & \texttt{[[R\_EXT]]} & $0{,}6235$ & \texttt{[[D\_EXT]]} & \texttt{[[CI\_EXT]]} & \texttt{[[P\_EXT]]} & \texttt{[[WTL\_EXT]]} & \texttt{[[CONN\_EXT]]} \\
+    OOD \texttt{G1--G4} ($4$) & \texttt{[[R\_OOD]]} & $0{,}6128$ & \texttt{[[D\_OOD]]} & \texttt{[[CI\_OOD]]} & \texttt{[[P\_OOD]]} & \texttt{[[WTL\_OOD]]} & \texttt{[[CONN\_OOD]]} \\
+    Conjunto \texttt{ALL 10} ($10$) & \texttt{[[R\_10]]} & $0{,}6192$ & \texttt{[[D\_10]]} & \texttt{[[CI\_10]]} & \texttt{[[P\_10]]} & \texttt{[[WTL\_10]]} & \texttt{[[CONN\_10]]} \\
+    \midrule
+    \textbf{Suíte Cega \texttt{T1--T6} ($6$)} & \texttt{[[R\_BLIND]]} & \texttt{[[RB\_BLIND]]} & \texttt{[[D\_BLIND]]} & \texttt{[[CI\_BLIND]]} & \texttt{[[P\_BLIND]]} & \texttt{[[WTL\_BLIND]]} & \texttt{[[CONN\_BLIND]]} \\
+    \bottomrule
+  \end{tabular}
+  \legend{Fonte: Elaborado pelo autor (2026), auditado a partir de \texttt{v57\_final\_promotion.json} e \texttt{blind\_t1\_t6\_verdict.json} \cite{mello2026alphabuild}. Veredito formal da suíte cega: \texttt{[[VEREDITO\_T1\_T6]]}.}
+\end{table}
+
+A Figura~\ref{fig:final_bootstrap_pareto} ilustra simultaneamente o \textit{Forest Plot} das diferenças pareadas por suíte e o mapa de fronteira de Pareto (conformidade elástica $C$ em escala logarítmica versus fração volumétrica $V$ sobre as isolinhas da recompensa $R_{\text{v3.3}}$), separando os cenários de \textbf{dominância estrita em rigidez} daqueles vencidos por \textbf{economia de massa na fronteira}. Os valores cenário a cenário de \texttt{T1--T6} (incluindo chamadas MEF, deslocamento nodal máximo $u_{\max}$, \texttt{IoU 3D} e \texttt{cc6}/\texttt{cb3d}) constam da Tabela~\ref{tab:t1_t6_detalhado}.
+
+\begin{figure}[htbp]
+  \centering
+  \caption{Inferência estatística por \textit{bootstrap} pareado (\textit{Forest Plot} das suítes \texttt{S1--S6}, \texttt{G1--G4} e \texttt{T1--T6}) (A) e deslocamento na fronteira física conformidade versus fração volumétrica sobre as isolinhas exatas de $R_{\text{v3.3}}$ (B)}
+  \label{fig:final_bootstrap_pareto}
+  \fbox{\parbox[c][4.2cm][c]{0.92\textwidth}{\centering\footnotesize\texttt{[[PENDENTE\_POS\_T1\_T6:FIG\_F2\_BOOTSTRAP\_PARETO\_300DPI.PNG]]}}}
+  \legend{Fonte: Elaborado pelo autor (2026). Menor conformidade $C$ corresponde a maior rigidez estrutural.}
+\end{figure}
+
+\begin{table}[htb]
+  \centering
+  \caption{Desempenho detalhado na Suíte Cega Congelada \texttt{T1--T6}: campeão \textit{AlphaBuild} frente ao \textit{BESO 3D Pareto} em recompensa $R_{\text{v3.3}}$, conformidade adimensional $C$, fração volumétrica $V$, vacuidade $\mathrm{hol}_{xy}$, chamadas MEF e sanidade topológica (\texttt{cc6}/\texttt{cb3d})}
+  \label{tab:t1_t6_detalhado}
+  \scriptsize
+  \setlength{\tabcolsep}{2.8pt}
+  \begin{tabular}{llrrrrrrrrrc}
+    \toprule
+    ID & Desafio estrutural inédito & $R_{\text{AB}}$ & $R_{\text{BESO}}$ & $\Delta R$ & $C_{\text{AB}}$ & $C_{\text{BESO}}$ & $V_{\text{AB}}$(\%) & $V_{\text{BESO}}$(\%) & MEF (AB/B) & \texttt{IoU} & \texttt{cc6}/\texttt{cb3d} \\
+    \midrule
+    \texttt{T1} & Balanço assim. sup. ($64{\times}32{\times}8$) & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} \\
+    \texttt{T2} & Dupla carga 3D assim. ($64{\times}32{\times}8$) & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} \\
+    \texttt{T3} & Dupla janela proibida (\texttt{KEEPOUT}) & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} \\
+    \texttt{T4} & Res. inédita $56{\times}28{\times}8$ (\texttt{RAIL\_XY}) & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} \\
+    \texttt{T5} & Ponte MBB assim. ($x=20$) & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} \\
+    \texttt{T6} & Canto em L + carga 3D inclinada & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} \\
+    \midrule
+    \multicolumn{2}{l}{\textbf{Média Suíte Cega \texttt{T1--T6}}} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} \\
+    \bottomrule
+  \end{tabular}
+  \legend{Fonte: Elaborado pelo autor (2026), extraído de \texttt{blind\_t1\_t6\_verdict.json} e dos bancos SQLite da execução cega única \cite{mello2026alphabuild}.}
+\end{table}
+
+\subsection{Atlas anatômico multi-vista dos cenários principais (isométrica e vistas ortográficas)}
+\label{subsec:res_atlas_anatomico_corpo}
+
+Para permitir inspeção geométrica direta no corpo da monografia, as Figuras~\ref{fig:final_atlas_canonico_ood} e~\ref{fig:final_atlas_blind_t1_t6} adotam o padrão anatômico unificado do projeto: cada bloco posiciona a \textbf{solução do \textit{AlphaBuild} na linha superior} e o \textbf{ótimo \textit{BESO 3D Pareto} na linha inferior}, ordenando as colunas com a \textbf{vista 3D isométrica sombreada primeiro}, seguida imediatamente pelas três vistas ortográficas padronizadas (\textbf{lateral \texttt{XY}}, \textbf{elevação frontal \texttt{YZ ($-$X)}} e \textbf{corte transversal \texttt{A--A'}} no meio do vão ocupado). O catálogo integral em pranchas A4 individuais (todos os 16 cenários e projetos estruturais de destaque, acompanhados de capturas nativas 4K do \textit{AlphaBuilder Studio}) consta do Apêndice~\ref{ap:atlas_projetos}.
+
+\begin{figure}[p]
+  \centering
+  \caption{Atlas anatômico multi-vista dos cenários representativos de desenvolvimento e generalização (\texttt{S1--S6} e \texttt{G1--G4}): vista 3D isométrica sombreada à esquerda seguida de \texttt{XY}, \texttt{YZ ($-$X)} e corte \texttt{A--A'} (linha superior: campeão \textit{AlphaBuild}; linha inferior: \textit{BESO 3D Pareto})}
+  \label{fig:final_atlas_canonico_ood}
+  \fbox{\parbox[c][7.5cm][c]{0.96\textwidth}{\centering\footnotesize\texttt{[[PENDENTE\_POS\_T1\_T6:FIG\_F3\_ATLAS\_CANONICO\_OOD\_ISO\_ORT\_300DPI.PNG]]}}}
+  \legend{Fonte: Elaborado pelo autor (2026), gerado diretamente das grades binárias finais auditadas nos bancos SQLite oficiais \cite{mello2026alphabuild}.}
+\end{figure}
+
+\begin{figure}[p]
+  \centering
+  \caption{Atlas anatômico multi-vista da Suíte Cega Congelada \texttt{T1--T6}: vista 3D isométrica sombreada primeiro, seguida das vistas ortográficas \texttt{XY}, \texttt{YZ ($-$X)} e corte \texttt{A--A'} (linha superior: campeão \textit{AlphaBuild}; linha inferior: \textit{BESO 3D Pareto}), evidenciando dupla janela proibida (\texttt{T3}), carga dupla 3D (\texttt{T2}), resolução inédita $56\times 28\times 8$ (\texttt{T4}), ponte assimétrica (\texttt{T5}) e apoio em L 3D (\texttt{T6})}
+  \label{fig:final_atlas_blind_t1_t6}
+  \fbox{\parbox[c][7.5cm][c]{0.96\textwidth}{\centering\footnotesize\texttt{[[PENDENTE\_POS\_T1\_T6:FIG\_F4\_ATLAS\_BLIND\_T1\_T6\_ISO\_ORT\_300DPI.PNG]]}}}
+  \legend{Fonte: Elaborado pelo autor (2026), extraído da execução única da suíte cega congelada \texttt{T1--T6} \cite{mello2026alphabuild}.}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \caption{Inspeção comparativa nativa no aplicativo \textit{AlphaBuilder Studio} (modo Comparador A/B, renderização 3D \textit{surface-culled} com oclusão ambiental e enquadramento automático), confrontando a topologia final do \textit{AlphaBuild} (esquerda) com o \textit{BESO 3D Pareto} (direita)}
+  \label{fig:final_studio_captura_nativa}
+  \fbox{\parbox[c][4.8cm][c]{0.94\textwidth}{\centering\footnotesize\texttt{[[PENDENTE\_POS\_T1\_T6:FIG\_F5\_STUDIO\_NATIVO\_AB\_4K.PNG]]}}}
+  \legend{Fonte: Elaborado pelo autor (2026), captura nativa gerada no \textit{AlphaBuilder Studio} pós-auditoria QA (\texttt{v4.3.x}) com métricas oficiais auditadas.}
+\end{figure}

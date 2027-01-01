@@ -1,0 +1,113 @@
+% Classic, restrained black-and-white LaTeX preamble for continuous technical study notes.
+% Copy and adapt metadata, language (babel), graphicspath, and bibliography path as needed.
+
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{fontspec}
+\usepackage[brazilian]{babel}
+\usepackage[top=2.4cm,bottom=2.4cm,left=2.3cm,right=2.3cm,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[most]{tcolorbox}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[plainpages=false,pdfpagelabels=true]{hyperref}
+
+% Subtle dark links that preserve classic monochrome print clarity
+\hypersetup{
+  colorlinks=true,
+  linkcolor=black!80!blue,
+  citecolor=black!75,
+  urlcolor=black!80!blue,
+  pdftitle={Titulo do Estudo Tecnico},
+  pdfauthor={Autor / Projeto}
+}
+
+% Sober running headers (always place \sectionmark{Short Title} after each major \section)
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\sectionmark}[1]{\markboth{#1}{}}
+\fancyhead[L]{\footnotesize\color{black!60}\textit{Projeto — Estudo Técnico}}
+\fancyhead[R]{\footnotesize\color{black!75}\nouppercase{\leftmark}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+
+% Left-aligned black headings prevent stretched whitespace around long \texttt{} identifiers
+\titleformat{\section}
+  {\normalfont\Large\bfseries\raggedright}
+  {\thesection}{0.65em}{}
+\titlespacing*{\section}{0pt}{16pt}{6pt}
+
+\titleformat{\subsection}
+  {\normalfont\large\bfseries\raggedright}
+  {\thesubsection}{0.6em}{}
+\titlespacing*{\subsection}{0pt}{12pt}{4pt}
+
+\titleformat{\subsubsection}
+  {\normalfont\normalsize\bfseries\raggedright}
+  {\thesubsubsection}{0.55em}{}
+\titlespacing*{\subsubsection}{0pt}{9pt}{3pt}
+
+% Single discreet monochrome note style (white background, thin gray left bar — no colored boxes)
+\newtcolorbox{notaclas}{
+  enhanced,
+  colback=white,
+  colframe=white,
+  frame hidden,
+  borderline west={1.2pt}{0pt}{black!35},
+  left=10pt,
+  right=4pt,
+  top=2pt,
+  bottom=2pt,
+  before skip=8pt,
+  after skip=8pt
+}
+
+% Reusable monochrome/graphite TikZ node and arrow styles
+\tikzset{
+  studybox/.style={
+    rectangle,rounded corners=3pt,draw=black!80,fill=black!4,thick,
+    minimum height=1.1cm,align=center,font=\small,inner sep=6pt
+  },
+  studyterm/.style={
+    rectangle,rounded corners=3pt,draw=black!85,fill=black!8,thick,
+    minimum height=1.1cm,align=center,font=\small,inner sep=6pt
+  },
+  studyarr/.style={-{Stealth[length=2.3mm]},thick,black!80}
+}
+
+\graphicspath{{figures/}}
+\linespread{1.06}
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{0pt}
+\setcounter{tocdepth}{2}
+\emergencystretch=2.2em
+\raggedbottom
+
+% Example document header (continuous article layout — no formal thesis cover page):
+% \begin{document}
+% {\raggedright
+% {\LARGE\bfseries Titulo Completo do Estudo Tecnico\par}
+% \vspace{0.35em}
+% {\normalsize Subtitulo conciso descrevendo escopo e fundamentacao\par}
+% \vspace{0.35em}
+% {\small\color{black!70} Repositorio: \texttt{nome-repo} \quad|\quad Data\par}
+% }
+% \vspace{0.5em}
+% \hrule height 0.5pt
+% \vspace{0.6em}
+% \tableofcontents
+% \vspace{0.8em}
+% \hrule height 0.4pt
+% \vspace{0.8em}
+% \section{Parte I — Fundamentos}
+% \sectionmark{Parte I — Fundamentos}
+% ...
+% \end{document}
