@@ -1,0 +1,238 @@
+% Classic, restrained black-and-white LaTeX technical report
+% AlphaBuild Stage 6 v5.7b (Gen 16) Final Campaign & Frozen Blind Suite T1-T6 Verdict.
+
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{fontspec}
+\usepackage[brazilian]{babel}
+\usepackage[top=2.2cm,bottom=2.2cm,left=2.1cm,right=2.1cm,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{float}
+\usepackage{placeins}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage[most]{tcolorbox}
+\usepackage{xurl}
+\usepackage[plainpages=false,pdfpagelabels=true]{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=black!80!blue,
+  citecolor=black!75,
+  urlcolor=black!80!blue,
+  pdftitle={Relatorio Tecnico Final de Campanha — AlphaBuild v5.7b (Gen 16) e Veredito Cego T1-T6},
+  pdfauthor={Projeto AlphaBuild / AlphaBuilder (TCC Engenharia Civil — UFS/DEC)}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\sectionmark}[1]{\markboth{#1}{}}
+\fancyhead[L]{\footnotesize\color{black!60}\textit{AlphaBuild v5.7b (Gen 16) --- Relatório Final e Veredito Cego T1--T6}}
+\fancyhead[R]{\footnotesize\color{black!75}\nouppercase{\leftmark}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\titleformat{\section}
+  {\normalfont\Large\bfseries\raggedright}
+  {\thesection}{0.65em}{}
+\titlespacing*{\section}{0pt}{14pt}{5pt}
+
+\titleformat{\subsection}
+  {\normalfont\large\bfseries\raggedright}
+  {\thesubsection}{0.6em}{}
+\titlespacing*{\subsection}{0pt}{10pt}{4pt}
+
+\newtcolorbox{notaclas}{
+  enhanced,
+  colback=white,
+  colframe=white,
+  frame hidden,
+  borderline west={1.2pt}{0pt}{black!35},
+  left=10pt,
+  right=4pt,
+  top=3pt,
+  bottom=3pt,
+  before skip=8pt,
+  after skip=8pt
+}
+
+\graphicspath{{figures/blind_t1_t6/}}
+\linespread{1.05}
+\setlength{\parskip}{0.42em}
+\setlength{\parindent}{0pt}
+\setcounter{tocdepth}{2}
+\emergencystretch=2.4em
+\raggedbottom
+
+\begin{document}
+
+{\raggedright
+{\LARGE\bfseries Relatório Técnico Final de Campanha --- AlphaBuild Stage~6 \texttt{v5.7b} (Geração~16) e Veredito Oficial da Suíte Cega Congelada T1--T6\par}
+\vspace{0.35em}
+{\normalsize Fechamento honesto do Ciclo~1 experimental: progressão de treino até a aprovação pré-cega (S1--S6 e G1--G4), avaliação única congelada frente ao BESO~3D Pareto em T1--T6, dissecação mecanística passo a passo da autodemolição em T5 e atlas anatômico 4-vistas.\par}
+\vspace{0.35em}
+{\small\color{black!70} Repositório: \texttt{alphabuild} (\texttt{78bec52}) \quad|\quad Veredito oficial: \texttt{2027-01-01T20:00:38Z} (\textbf{DERROTA}, 5/6 conectados) \quad|\quad 1\textsuperscript{o} de janeiro de 2027\par}
+}
+\vspace{0.4em}
+\hrule height 0.5pt
+\vspace{0.5em}
+\tableofcontents
+\vspace{0.55em}
+\hrule height 0.4pt
+\vspace{0.6em}
+
+\begin{notaclas}
+\textbf{Vínculo com o pós-mortem oficial e declaração de encerramento (Ciclo~1).} Este relatório deriva diretamente do pós-mortem científico oficial (\path{docs/alphabuilder_stage6_v57_blind_t1_t6_postmortem.md}) e do arquivo congelado \path{data/analysis/v57_blind_t1_t6/blind_t1_t6_verdict.json}. O objetivo de validar robustez e superação do algoritmo \textbf{AlphaBuild} sobre o \textbf{BESO~3D Pareto} na suíte cega T1--T6 \textbf{não foi atingido}. O Ciclo~1 encerra-se formalmente em \textbf{DERROTA cientificamente válida} (5/6 cenários conectados, 1W/0T/5L, $\bar{\Delta} = -0{,}4072$, IC~95\% $[-0{,}9895;\; -0{,}0477]$). Nenhum novo ciclo (\texttt{v5.8} + suíte cega inédita U1--U6) deve ser iniciado sem decisão estratégica e autorização orçamentária explícitas do autor.
+\end{notaclas}
+
+% =============================================================================
+\section*{Sumário Executivo}
+\addcontentsline{toc}{section}{Sumário Executivo}
+\sectionmark{Sumário Executivo}
+
+A campanha de otimização topológica construtiva do algoritmo \textbf{AlphaBuild} (distinto do aplicativo desktop \textbf{AlphaBuilder Studio}) percorreu integralmente o protocolo de duas etapas pré-registrado na Decisão~D9: desenvolvimento iterativo 100\% livre de BESO até aprovação em gate estatístico robusto na suíte S1--S6 + G1--G4, seguido de disparo único e congelado na suíte cega inédita T1--T6 sob inferência pura \texttt{v4.5}. O fechamento oficial produz quatro constatações objetivas:
+
+\begin{itemize}
+  \item \textbf{Superação pré-cega em S1--S6 e G1--G4 ($n=10$):} o campeão \texttt{v57\_gen16\_best} (Época~1, promovido com alinhamento integral pelo proxy interno P1--P4 sobre \texttt{swa} e \texttt{last}) conectou 10/10 cenários, obtendo \texttt{Combo = 0,6510} contra 0,6181 do BESO~3D Pareto ($\Delta = +0{,}0328$, 8W/0T/2L, IC~95\% $[+0{,}0095;\; +0{,}0545]$, $P(\Delta > 0) = 99{,}8\%$).
+  \item \textbf{Veredito oficial na suíte cega T1--T6 ($n=6$):} o mesmo checkpoint congelado sofreu \textbf{DERROTA} sob ambos os critérios independentes da regra pré-registrada: conectividade incompleta ($5/6$, falha em \texttt{T5\_bridge\_mbb\_asymmetric} por \texttt{PHASE1\_STAGNATION}) e intervalo de confiança de 95\% estritamente negativo (média AlphaBuild $+0{,}1704$ vs.\ BESO $+0{,}5777$, $\bar{\Delta} = -0{,}4072$, mediana $-0{,}1745$, IC~95\% $[-0{,}9895;\; -0{,}0477]$, 1W/0T/5L).
+  \item \textbf{Sensibilidade excluindo T5 ($n=5$ conectados):} mesmo removendo a falha de conectividade de T5, o intervalo permanece estritamente negativo (média $+0{,}4045$ vs.\ $+0{,}5280$, $\bar{\Delta} = -0{,}1235$, IC~95\% $[-0{,}2268;\; -0{,}0203]$, 1W/0T/4L), mostrando que a limitação fora de distribuição vai além de T5.
+  \item \textbf{Única vitória cega e descoberta forense:} na resolução tridimensional inédita \texttt{T4} ($56\times 28\times 8$, trilho \texttt{RAIL\_XY}), o AlphaBuild venceu com dominância simultânea em rigidez ($544{,}71\text{ J}$ vs.\ $577{,}62\text{ J}$, $-5{,}7\%$ de compliance) e massa ($10{,}24\%$ vs.\ $12{,}20\%$), obtendo $\Delta = +0{,}0577$ e erro de calibração \texttt{Val MAE = 0,0250}. Já em \texttt{T5}, o registro passo a passo do banco SQLite comprovou autodemolição ativa do braço esquerdo após falso positivo da cabeça auxiliar de conectividade na chegada unilateral do braço direito.
+\end{itemize}
+
+% =============================================================================
+\section{Parte I --- Progressão da Campanha, Seleção da Geração 16 e Integridade}
+\sectionmark{Parte I --- Progressão e Integridade}
+
+O AlphaBuild sintetiza estruturas elásticas lineares tridimensionais sobre grades de voxels binários em duas fases: crescimento construtivo sem elementos finitos (\texttt{Fase~1}) até conectar todos os apoios às regiões carregadas, seguido de refinamento bidirecional guiado por Método dos Elementos Finitos (\texttt{MEF}, solucionador \texttt{fast\_amg}) sob a recompensa composta \texttt{v3.3} (em que \textbf{menor compliance $C$ indica maior rigidez estrutural}). As propostas espaciais de edição e a estimativa de valor provêm da rede híbrida convolucional-transformadora \texttt{Phys-UViT~3D}, acoplada à Busca em Árvore de Monte Carlo (\texttt{MCTS}).
+
+A Figura~\ref{fig:lineage} documenta a evolução da linhagem desde a Geração~0 até o fechamento da Geração~16, destacando a superioridade da Época~1 (\texttt{best\_model.pt}, perda de validação combinada $0{,}7547$), o alinhamento exato entre a triagem interna P1--P4 e a avaliação completa S1--S6 / G1--G4, e a ruptura observada ao migrar da suíte de desenvolvimento para a suíte cega T1--T6.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.97\textwidth]{fig01_campaign_lineage_and_gen16_selection.png}
+  \caption{Progressão da campanha (Gen~0 $\to$ Gen~16 \texttt{best}), curvas de treino das 5 épocas da Gen~16, seleção de candidatos (\texttt{best} vs.\ \texttt{swa} vs.\ \texttt{last}) no proxy P1--P4 e no conjunto de desenvolvimento, e contraste entre médias pré-cegas e cegas.}
+  \label{fig:lineage}
+\end{figure}
+
+A Tabela~\ref{tab:promo} consolida os três candidatos finais da Geração~16 antes da abertura da suíte cega. O manifesto \path{blind_t1_t6_freeze_manifest.json} foi gravado em \texttt{18:23:23Z} (commit \texttt{78bec523}), travando o checkpoint \texttt{best\_model.pt} (\texttt{SHA-256 = 6c94db7262...}), o hash da suíte T1--T6 (\texttt{2f5fad4fc6...}) e a inferência pura \texttt{v4.5} (160 simulações, \texttt{forbid\_p1\_remove = False}). A auditoria do código-fonte descartou qualquer bug de conectividade multi-apoio, potencial geodésico PBRS, avaliação MEF 3D multi-carga ou restrição de janela proibida. O veredito \textbf{DERROTA} é metodologicamente íntegro.
+
+\begin{table}[H]
+  \centering
+  \caption{Promoção pré-cega dos candidatos da Geração~16 (\texttt{v5.7b}, inferência pura \texttt{v4.5}, 160 simulações) frente ao BESO~3D Pareto (\texttt{Combo = 0,6181}).}
+  \label{tab:promo}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{lccccccc}
+    \toprule
+    \textbf{Candidato Gen 16} & \textbf{Proxy P1--P4} & \textbf{EXT (S1--S6)} & \textbf{OOD (G1--G4)} & \textbf{Combo 50/50} & \textbf{ALL 10 $\bar{\Delta}$ [IC 95\%]} & \textbf{W/T/L} & \textbf{Gate Robusto} \\
+    \midrule
+    \textbf{\texttt{best} (Época 1)} & \textbf{4/4 (+0,5879)} & \textbf{0,6519 (6/6)} & \textbf{0,6500 (4/4)} & \textbf{0,6510 (+0,0328)} & \textbf{+0,0320 [+0,0095; +0,0545]} & \textbf{8 / 0 / 2} & \textbf{Aprovado} \\
+    \texttt{swa} (Épocas 4+5) & 3/4 (+0,1927) & 0,6236 (6/6) & 0,6448 (4/4) & 0,6342 (+0,0161) & +0,0129 [$-0{,}0198$; +0,0426] & 7 / 1 / 2 & Reprovado \\
+    \texttt{last} (Época 5) & 3/4 (+0,1816) & 0,6184 (6/6) & 0,1351 (3/4) & 0,3767 ($-0{,}2414$) & $-0{,}1942$ [$-0{,}5744$; +0,0280] & 7 / 0 / 3 & Reprovado \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+% =============================================================================
+\section{Parte II --- Resultados Oficiais e Inferência Estatística em T1--T6}
+\sectionmark{Parte II --- Resultados Oficiais T1--T6}
+
+A Tabela~\ref{tab:blind_results} detalha o desempenho pareado de \texttt{v57\_gen16\_best} frente ao BESO~3D Pareto e ao BESO~3D Iso-V (volume fixo em $\approx 13{,}5\%$) nos seis cenários cegos, bem como os resumos estatísticos por bootstrap pareado (10.000 reamostragens, semente 2026, banda de empate $\pm 0{,}005$).
+
+\begin{table}[H]
+  \centering
+  \caption{Resultados oficiais da Suíte Cega Congelada T1--T6 (AlphaBuild Gen~16 \texttt{best} vs.\ BESO~3D Pareto e Iso-V; menor compliance $C$ = estrutura mais rígida).}
+  \label{tab:blind_results}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{llcccccccccc}
+    \toprule
+    \textbf{ID} & \textbf{Domínio / Carregamento} & $R_{\text{AB}}$ & $R_{\text{BESO}}$ & $R_{\text{Iso-V}}$ & $\Delta_{\text{Pareto}}$ & $V_{\text{AB}}/V_{\text{BS}}$ (\%) & $C_{\text{AB}}/C_{\text{BS}}$ (J) & $\text{Hol}_{\text{AB/BS}}$ (\%) & \texttt{cc6} & \texttt{IoU} & \textbf{Término AB} \\
+    \midrule
+    \textbf{T1} & Balanço assim.\ sup.\ 3D & +0,5861 & \textbf{+0,6391} & +0,6066 & $-0{,}0530$ & 12,30 / 10,17 & 279,6 / 280,0 & 29,6 / 60,7 & 1 & 0,195 & \texttt{REWARD\_CONV.} \\
+    \textbf{T2} & Multi-carga 3D $\pm F_z$ & +0,3646 & \textbf{+0,4753} & +0,4648 & $-0{,}1107$ & 16,88 / 12,59 & 565,5 / 552,9 & 43,0 / 40,2 & 1 & 0,189 & \texttt{MCTS\_STOP} \\
+    \textbf{T3} & Dupla janela proibida & +0,1769 & \textbf{+0,4501} & +0,4501 & $-0{,}2732$ & 12,84 / 13,50 & 2981,8 / 561,9 & 39,1 / 64,2 & 2 & 0,198 & \texttt{MAX\_P2\_STEPS} \\
+    \textbf{T4} & \textbf{Res.\ inédita $56\times 28\times 8$} & \textbf{+0,5362} & +0,4785 & +0,4672 & \textbf{+0,0577} & \textbf{10,24} / 12,20 & \textbf{544,7} / 577,6 & 47,7 / 62,1 & 1 & 0,245 & \texttt{REWARD\_CONV.} \\
+    \textbf{T5} & Ponte MBB assim.\ $x=20$ & $-1{,}0000$ & \textbf{+0,8258} & +0,8258 & $-1{,}8258$ & 6,53 / 12,97 & --- / 32,9 & 0,8 / 55,8 & 3 & 0,071 & \texttt{P1\_STAGNATION} \\
+    \textbf{T6} & Suporte L 3D $F_x+F_y+F_z$ & +0,3589 & \textbf{+0,5972} & +0,5792 & $-0{,}2383$ & 12,70 / 11,49 & 1169,0 / 297,3 & 2,0 / 30,3 & 1 & 0,118 & \texttt{MCTS\_STOP} \\
+    \midrule
+    \multicolumn{2}{l}{\textbf{Oficial T1--T6 ($n=6$)}} & \textbf{+0,1704} & \textbf{+0,5777} & +0,5656 & \textbf{$-$0,4072} & 11,92 / 12,15 & --- & 27,0 / 52,2 & 5/6 & 0,169 & \textbf{DERROTA (1W/5L)} \\
+    \multicolumn{2}{l}{\textbf{Sensib.\ Conectados ($n=5$)}} & \textbf{+0,4045} & \textbf{+0,5280} & +0,5136 & \textbf{$-$0,1235} & 12,99 / 11,99 & 1108,1 / 454,0 & 32,3 / 51,5 & 5/5 & 0,189 & \textbf{IC95 $<$ 0 (1W/4L)} \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+A Figura~\ref{fig:forest} evidencia graficamente a inversão estatística: enquanto o conjunto de desenvolvimento S1--S6 + G1--G4 exibe separação positiva clara ($+0{,}0320$, IC~95\% $[+0{,}0095;\; +0{,}0545]$), a suíte cega T1--T6 produz distribuição bootstrap inteiramente negativa tanto no conjunto oficial ($n=6$, $[-0{,}9895;\; -0{,}0477]$) quanto nos cinco cenários conectados sem T5 ($n=5$, $[-0{,}2268;\; -0{,}0203]$).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.97\textwidth]{fig02_dev_vs_blind_forest_and_deltas.png}
+  \caption{Scores pareados AlphaBuild vs.\ BESO~3D (Pareto e Iso-V), deltas individuais em T1--T6, Forest Plot comparando suítes pré-cegas e cegas (IC~95\% por bootstrap) e sobreposição das distribuições reamostradas.}
+  \label{fig:forest}
+\end{figure}
+
+% =============================================================================
+\section{Parte III --- Dissecação Forense Mecanística (T5, T2, T3, T6, T1 e T4)}
+\sectionmark{Parte III --- Dissecação Mecanística}
+
+A inspeção direta de todos os 56 estados salvos no banco SQLite oficial (\path{eval_blind_t1_t6_alphabuild.db}) elucidou o mecanismo exato da falha em T5 e as limitações de calibração nos cenários conectados fora da distribuição de treino (Figura~\ref{fig:forensic}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.97\textwidth]{fig03_t5_self_demolition_and_ood_calibration.png}
+  \caption{Trajetória passo a passo da autodemolição em T5 (distâncias $d_L, d_R$, colapso da faixa $x \in [7,13]$ de 92 para 0 voxels, pico de $\Phi_{\text{PBRS}}$ no passo 29 e subida de valor alucinado $\Delta v = +0{,}351$), erro de calibração sob $F_z \neq 0$ e mapa de Pareto ($V$ vs.\ $C$) em T1--T6.}
+  \label{fig:forensic}
+\end{figure}
+
+\begin{enumerate}
+  \item \textbf{Autodemolição do braço esquerdo em T5 (passos 0--55):} durante o treino \texttt{v5.7b}, pontes MBB foram amostradas exclusivamente na banda central $x \in [26, 38]$ com heurísticas de sincronização de chegada (\texttt{--v55-sync-p1-chords}, \texttt{--v56-arrival-sync}, \texttt{--forbid-p1-remove}). Em T5 ($x=20$), ambos os apoios cresceram juntos até o passo 26, quando o braço direito tocou a carga ($d_R = 0{,}0$) com o braço esquerdo a apenas $13{,}0$ voxels ($92$ voxels na faixa $x \in [7,13]$). No passo 28 (\texttt{clf = 0,500}), a cabeça auxiliar \texttt{conn\_head} disparou falso positivo (\texttt{final\_conn\_prob = 0,99999988}), fazendo a cabeça de valor interpretar o braço esquerdo inacabado como entulho de Fase~2 ($v_{\text{net}}$ caiu de $+0{,}436$ para $-0{,}002$). Sob \texttt{forbid\_p1\_remove = False}, o MCTS descobriu que apagar o braço esquerdo elevava $v_{\text{net}}$ em $+0{,}351$ (até $+0{,}349$), superando em $7{,}4\times$ a penalidade do potencial geodésico PBRS ($0{,}45 \times (0{,}6698 - 0{,}7758) = -0{,}0477$). A busca demoliu a faixa $x \in [7,13]$ de 92 para 0 voxels e recuou $d_L$ de $13{,}0$ para $33{,}6$ voxels, estacionando $\Phi$ abaixo do pico do passo 29 ($0{,}7758$) por exatos 25 passos (\texttt{PHASE1\_STAGNATION} no passo 56).
+  \item \textbf{Viés otimista de calibração sob esforços fora do plano ($F_z \neq 0$) em T2 e T6:} \texttt{two\_point\_load} e \texttt{corner\_l\_support} ocuparam apenas $0{,}5/12$ cada na cota de treino e nunca incluíram $F_z \neq 0$. Em T2 ($\pm 0{,}25\,Z$) e T6 ($F_z = -0{,}316$), a rede subestimou $\log_{10}(C)$ em $-0{,}475$ (fator $\approx 3\times$ na compliance) e superestimou a recompensa (\texttt{Val MAE = 0,1790} em T2; \texttt{0,1636} em T6), bloqueando a escavação (apenas 48 remoções em T2; vacuidade $1{,}99\%$ em T6) e disparando \texttt{MCTS\_STOP} prematuramente.
+  \item \textbf{Dupla janela em série (T3) e vacuidade remanescente (T1):} treinado apenas com janela proibida única, T3 manteve uma ilha desconectada de 337 voxels (\texttt{cc6 = 2}) ao final dos 96 passos ($C = 2981{,}8\text{ J}$ vs.\ $561{,}9\text{ J}$ do BESO). Em T1, a rigidez empatou ($279{,}6\text{ J}$ vs.\ $280{,}0\text{ J}$), mas o BESO poupou $2{,}13\text{ p.p.}$ de massa via maior vacuidade lateral ($60{,}7\%$ vs.\ $29{,}6\%$).
+  \item \textbf{Generalização zero-shot de resolução em T4 ($56\times 28\times 8$):} na malha inédita, \texttt{Phys-UViT~3D} preservou calibração fina (\texttt{Val MAE = 0,0250}) e derrotou o BESO~3D simultaneamente em rigidez ($-5{,}7\%$) e massa ($-1{,}96\text{ p.p.}$), confirmando a invariância de escala da representação espacial.
+\end{enumerate}
+
+% =============================================================================
+\section{Parte IV --- Atlas Anatômico Canônico T1--T6 e Encerramento do Ciclo 1}
+\sectionmark{Parte IV --- Atlas Anatômico e Encerramento}
+
+As Figuras~\ref{fig:atlas_t1_t3} e~\ref{fig:atlas_t4_t6} (nas páginas seguintes) exibem todos os seis cenários cegos na gramática anatômica canônica \textbf{3D isométrica primeiro $\to$ \texttt{XY} / \texttt{YZ ($-X$)} / Corte~A--A'}, com o AlphaBuild acima e o BESO~3D Pareto abaixo sob escala e projeção idênticas. Nenhum projeto apresentou células de padrão xadrez 3D (\texttt{cb3d = 0} em 6/6) e todos mantiveram independência morfológica (\texttt{IoU} entre $0{,}071$ e $0{,}245$).
+
+\begin{figure}[p]
+  \centering
+  \includegraphics[width=0.98\textwidth]{fig04_blind_T1_T3_anatomical_plate.png}
+  \caption{Prancha anatômica canônica T1--T3 (cima: AlphaBuild Gen~16 \texttt{best}; baixo: BESO~3D Pareto). Observam-se a menor vacuidade de T1, a massa excedente sob torção $\pm F_z$ em T2 e a ilha solta de 337 voxels em torno da dupla janela de T3.}
+  \label{fig:atlas_t1_t3}
+\end{figure}
+
+\begin{figure}[p]
+  \centering
+  \includegraphics[width=0.98\textwidth]{fig05_blind_T4_T6_anatomical_plate.png}
+  \caption{Prancha anatômica canônica T4--T6 (cima: AlphaBuild Gen~16 \texttt{best}; baixo: BESO~3D Pareto). Destacam-se a vitória estrita em resolução inédita T4 ($56\times 28\times 8$), o fosso vazio $x \in [7,13]$ após autodemolição em T5 frente ao arco do BESO ($+0{,}8258$), e o bloco maciço em T6 ($1{,}99\%$ vazado).}
+  \label{fig:atlas_t4_t6}
+\end{figure}
+
+\subsection[Encerramento formal e opções para decisão do autor]{Encerramento formal do Ciclo 1 e opções para decisão do autor}
+
+O objetivo operacional da campanha de validar robustez e superação sobre o BESO~3D em T1--T6 \textbf{não foi atingido}. O Ciclo~1 encerra-se em \textbf{DERROTA válida}, e a suíte T1--T6 não pode jamais ser reutilizada como teste cego. Cabe agora ao autor decidir entre duas rotas cientificamente legítimas:
+
+\begin{itemize}
+  \item \textbf{Opção A --- Consolidar a monografia com o Ciclo~1:} incorporar S1--S6, G1--G4 e T1--T6 com transparência total no manuscrito do TCC e no Apêndice~D, defendendo a evidência empírica robusta na família de currículo ($+0{,}0328$, IC~95\% $> 0$), a generalização zero-shot de resolução em T4 ($+0{,}0577$) e o mapeamento mecanístico rigoroso das fronteiras fora de distribuição em T1--T6.
+  \item \textbf{Opção B --- Autorizar novo Ciclo~2 (\texttt{v5.8}) + nova suíte cega pré-registrada (U1--U6):} condicionada a novo orçamento de GPU, preservando T1--T6 no histórico como Ciclo~1 (\texttt{DERROTA}) e atacando as quatro causas raízes antes de congelar U1--U6: (i)~treino negativo multi-apoio da \texttt{conn\_head} e \texttt{value\_head} sem \texttt{arrival-sync} em metade das pontes; (ii)~alargamento de currículo (\texttt{bridge\_mbb} em $x \in [12, 52]$, janela dupla e cargas $F_z \neq 0$ em \texttt{two\_point\_load}/\texttt{corner\_l}); (iii)~alinhamento da regra \texttt{forbid\_p1\_remove} entre coleta e inferência; e (iv)~reforço de escavação/inércia na Fase~2.
+\end{itemize}
+
+\subsection*{Rastreabilidade e reprodutibilidade dos artefatos}
+
+{\raggedright\small
+\begin{itemize}
+  \item \textbf{Pós-mortem oficial:} \path{docs/alphabuilder_stage6_v57_blind_t1_t6_postmortem.md}
+  \item \textbf{Artefatos congelados oficiais:} \path{data/analysis/v57_blind_t1_t6/blind_t1_t6_freeze_manifest.json}, \path{data/analysis/v57_blind_t1_t6/blind_t1_t6_verdict.json}, \path{data/analysis/v57_blind_t1_t6/eval_blind_t1_t6_alphabuild.json}, \path{data/analysis/v57_blind_t1_t6/beso3d_blind_t1_t6.json} e \path{data/analysis/v57_blind_t1_t6/beso3d_blind_t1_t6_geometries.npz}.
+  \item \textbf{Snapshots compactos offline (sem banco SQLite de 85~MB no Git):} \path{data/analysis/v57_blind_t1_t6/alphabuild_blind_t1_t6_geometries.npz}, \path{data/analysis/v57_blind_t1_t6/blind_t1_t6_trajectories.json} e \path{data/analysis/v57_blind_t1_t6/gen16_final_promotion.json}.
+  \item \textbf{Script gerador de figuras (300~DPI):} \path{scripts/generate_v57_blind_t1_t6_figures.py} $\to$ \path{docs/figures/blind_t1_t6/}.
+  \item \textbf{Checksums congelados (SHA-256):} checkpoint \texttt{best\_model.pt} \nolinkurl{6c94db726271dd965fd75be40400ff6096e86f575189a982aa0896b6766dcb24}; suíte T1--T6 \nolinkurl{2f5fad4fc64c090be4d8b0da00643c8380acbcfc12c16148e759e271f682d98e}.
+\end{itemize}
+}
+
+\end{document}

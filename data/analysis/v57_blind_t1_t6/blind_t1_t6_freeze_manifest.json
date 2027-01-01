@@ -1,0 +1,156 @@
+{
+  "protocol": "AlphaBuild Frozen Blind Suite T1-T6 (Decision D9, single-shot)",
+  "frozen_at_utc": "2027-01-01T18:23:23Z",
+  "git_commit_sha": "78bec523f50e40fd1d18d5c1b9d0f3a07e7869d2",
+  "checkpoint_path": "/content/work/v57_gen16_train/best_model.pt",
+  "checkpoint_filename": "best_model.pt",
+  "checkpoint_size_bytes": 19733847,
+  "checkpoint_sha256": "6c94db726271dd965fd75be40400ff6096e86f575189a982aa0896b6766dcb24",
+  "seed": 2026,
+  "inference_params": {
+    "suite": "blind",
+    "v45_mcts": true,
+    "p2_stepped_batch": true,
+    "fem_backend": "fast_amg",
+    "num_simulations": 160,
+    "max_phase1_steps": 80,
+    "max_phase2_steps": 96,
+    "forbid_p1_remove": false
+  },
+  "beso_eval_baseline_params": {
+    "v_target_min": 0.06,
+    "v_iso_ref": 0.135,
+    "iso_stabilize_iters": 8,
+    "er_coarse": 0.03,
+    "er_fine": 0.02,
+    "ar_max": 0.02,
+    "r_min": 2.0,
+    "x_min": 0.01,
+    "max_iter": 125,
+    "protect_cg1_halo": true,
+    "clean_floaters": true
+  },
+  "blind_suite_sha256": "2f5fad4fc64c090be4d8b0da00643c8380acbcfc12c16148e759e271f682d98e",
+  "blind_suite_scenarios": [
+    {
+      "id": "T1_cantilever_asymmetric_top",
+      "title": "Blind T1: Cantilever assimetrica superior 3D (x=54, y=26, z=[5,7])",
+      "resolution": [
+        64,
+        32,
+        8
+      ],
+      "bc_type": "FULL_CLAMP",
+      "load_config": {
+        "x": 54,
+        "y": 26,
+        "z_start": 5,
+        "z_end": 7,
+        "bc_type": "FULL_CLAMP"
+      },
+      "bc_masks_sha256": "fc50686279fa1953b1076f4277b686ccd46c2219950cbe107ccc1c6fc594cfac",
+      "forces_sha256": "0141ac666f97c3b6fa418ca055a2031e3b6d53ff4d2c9985cd2058fd22c5f97c",
+      "domain_mask_sha256": "none"
+    },
+    {
+      "id": "T2_multiload_3d_dual",
+      "title": "Blind T2: Multi-carga 3D simultanea (x=36,+Z e x=61,-Z)",
+      "resolution": [
+        64,
+        32,
+        8
+      ],
+      "bc_type": "FULL_CLAMP",
+      "load_config": {
+        "x": 61,
+        "y": 8,
+        "z_start": 5,
+        "z_end": 7,
+        "bc_type": "FULL_CLAMP"
+      },
+      "bc_masks_sha256": "fc50686279fa1953b1076f4277b686ccd46c2219950cbe107ccc1c6fc594cfac",
+      "forces_sha256": "2325584a1298c3d57d9dc438cbe00ba3a18f036a9e7bb3c9578cfe7027055c6d",
+      "domain_mask_sha256": "none"
+    },
+    {
+      "id": "T3_double_keepout_cantilever",
+      "title": "Blind T3: Cantilever com dupla janela proibida (multi-vao)",
+      "resolution": [
+        64,
+        32,
+        8
+      ],
+      "bc_type": "KEEPOUT_WINDOW",
+      "load_config": {
+        "x": 61,
+        "y": 14,
+        "z_start": 3,
+        "z_end": 5,
+        "bc_type": "KEEPOUT_WINDOW"
+      },
+      "bc_masks_sha256": "fc50686279fa1953b1076f4277b686ccd46c2219950cbe107ccc1c6fc594cfac",
+      "forces_sha256": "1c14fb68db938f2ec21803aaab86d9df344e937cd7d06235a0f9378f9f1a190e",
+      "domain_mask_sha256": "7ce220f1c79470f95a4d0b938325ebe771bd04b870a120e360dddb93e6d65b45"
+    },
+    {
+      "id": "T4_unseen_res_56x28x8",
+      "title": "Blind T4: Resolucao inedita 56x28x8 (RAIL_XY excentrico)",
+      "resolution": [
+        56,
+        28,
+        8
+      ],
+      "bc_type": "RAIL_XY",
+      "load_config": {
+        "x": 53,
+        "y": 20,
+        "z_start": 1,
+        "z_end": 3,
+        "bc_type": "RAIL_XY"
+      },
+      "bc_masks_sha256": "201edc3fcd415d865b458f6d10157c377023796d2bb80776829b5b28f93737c8",
+      "forces_sha256": "c461d85014ee6da7c0b4585acfd2422538bc05128db7ee05c440a6796e0f1001",
+      "domain_mask_sha256": "none"
+    },
+    {
+      "id": "T5_bridge_mbb_asymmetric",
+      "title": "Blind T5: Ponte MBB assimetrica (pino + rolete, carga x=20)",
+      "resolution": [
+        64,
+        32,
+        8
+      ],
+      "bc_type": "BRIDGE_MBB",
+      "load_config": {
+        "x": 20,
+        "y": 30,
+        "z_start": 3,
+        "z_end": 5,
+        "bc_type": "BRIDGE_MBB"
+      },
+      "bc_masks_sha256": "f0f5b0b1a726dfac98ff3b6db8a21f1c06a460b50c2e31941a8ee2322db1bfe5",
+      "forces_sha256": "6e92a82f89731756437e5844731dfc541e2065efe9cd3a03c3c50199e40d849e",
+      "domain_mask_sha256": "none"
+    },
+    {
+      "id": "T6_corner_l_3d_angled",
+      "title": "Blind T6: Suporte em L com carga 3D inclinada fora do plano",
+      "resolution": [
+        64,
+        32,
+        8
+      ],
+      "bc_type": "CORNER_L",
+      "load_config": {
+        "x": 56,
+        "y": 22,
+        "z_start": 5,
+        "z_end": 7,
+        "bc_type": "CORNER_L"
+      },
+      "bc_masks_sha256": "28a37b309cb5866d9f5e6a2bcdd6b407b3d5de63fbd9af2c2a8a4142b491030e",
+      "forces_sha256": "0722ef911e7abc58cd313154fcf1035e75757909d496389b1df231618b6167a8",
+      "domain_mask_sha256": "none"
+    }
+  ]
+}

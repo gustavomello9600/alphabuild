@@ -1,115 +1,100 @@
-# Postmortem Científico — Suíte Cega Congelada T1–T6 (AlphaBuild v5.7b Gen 16 `best`)
+# Postmortem Científico Oficial — Suíte Cega Congelada T1–T6 (AlphaBuild v5.7b Gen 16 `best` vs. BESO 3D)
 
-- **Data/hora (UTC):** 2027-01-01 (~19:30 UTC / 16:30 BRT)
-- **Status do experimento:** AlphaBuild concluído (`eval_blind_t1_t6_alphabuild.json` gravado em `2027-01-01T19:16:26Z`); baseline BESO 3D Pareto em execução no Colab (`2` workers, **não interrompido**).
-- **Veredito oficial sob a regra congelada (`evaluate_blind_verdict`):** **`DERROTA`** (automática por `connected_count = 5 < 6`, devido à desconexão de `T5_bridge_mbb_asymmetric` por `PHASE1_STAGNATION` no passo 56).
-- **Classificação científica da falha:** **Resultado negativo oficial e cientificamente VÁLIDO** (nenhum bug formal de implementação invalidou o teste ou a avaliação).
-- **Artefato analisado:** `data/analysis/v57_blind_t1_t6/eval_blind_t1_t6_alphabuild.json` (cópia fiel de `/tmp/opencode/qa_blind_ab.json`, sincronizado de `v57_blind_t1_t6`; `blind_t1_t6_freeze_manifest.json`, `eval_blind_t1_t6_alphabuild.db`, `beso3d_blind_t1_t6.json` e `blind_t1_t6_verdict.json` serão anexados assim que o baseline BESO concluir no Colab).
+- **Conclusão oficial da execução (UTC):** `2027-01-01T20:00:38Z` (`17:00:38 BRT`)
+- **Manifesto de congelamento gravado antes da abertura:** `2027-01-01T18:23:23Z` (`blind_t1_t6_freeze_manifest.json`)
+- **Veredito oficial sob a regra congelada (`evaluate_blind_verdict`):** **`DERROTA`** (confirmada pelos **dois** critérios independentes da regra congelada: `connected_count = 5/6 < 6` **e** `IC 95%` estritamente negativo `[-0,9895; -0,0477]`).
+- **Status do objetivo da campanha (Ciclo 1):** **O objetivo de validar robustez e superação sobre o BESO 3D na suíte cega `T1–T6` NÃO foi atingido.** O Ciclo 1 está **encerrado em `DERROTA` cientificamente válida**. Qualquer novo ciclo (`v5.8` + nova suíte cega pré-registrada `U1–U6`) **não deve ser iniciado sem decisão e autorização orçamentária explícitas do autor**.
+- **Artefatos oficiais versionados (compactos; sem DBs de 85 MB):**
+  - `data/analysis/v57_blind_t1_t6/blind_t1_t6_verdict.json`
+  - `data/analysis/v57_blind_t1_t6/blind_t1_t6_freeze_manifest.json`
+  - `data/analysis/v57_blind_t1_t6/eval_blind_t1_t6_alphabuild.json`
+  - `data/analysis/v57_blind_t1_t6/beso3d_blind_t1_t6.json`
+  - `data/analysis/v57_blind_t1_t6/beso3d_blind_t1_t6_geometries.npz`
+  - `data/analysis/v57_blind_t1_t6/alphabuild_blind_t1_t6_geometries.npz`
+  - `data/analysis/v57_blind_t1_t6/blind_t1_t6_trajectories.json`
+  - `data/analysis/v57_blind_t1_t6/gen16_final_promotion.json`
 
 ---
 
-## 1. Auditoria de Integridade do Congelamento e da Execução
+## 1. Auditoria Integral de Congelamento, Promoção e Ausência de Bugs Invalidantes
 
-A inspeção dos metadados do JSON oficial e do código-fonte (`scripts/evaluate_blind_suite_t1_t6.py`, `scripts/evaluate_inference_scenarios.py`, `alphabuilder/src/logic/mcts/engine.py`, `alphabuilder/src/logic/selfplay/reward.py`, `alphabuilder/src/logic/selfplay/evaluator.py`) confirmou aderência integral ao protocolo pré-registrado (Decisão D9):
+A verificação cruzada de `blind_t1_t6_freeze_manifest.json`, `blind_t1_t6_verdict.json`, `eval_blind_t1_t6_alphabuild.json`, `eval_blind_t1_t6_alphabuild.db` e do código-fonte (`evaluate_blind_suite_t1_t6.py`, `evaluate_inference_scenarios.py`, `mcts/engine.py`, `reward.py`, `evaluator.py`) confirma **100% de aderência ao protocolo pré-registrado (Decisão D9)**:
 
-| Invariante congelado | Valor observado (`eval_blind_t1_t6_alphabuild.json`) | Conformidade |
+| Invariante congelado | Valor oficial verificado | Status |
 | :--- | :--- | :---: |
-| Checkpoint campeão | `/content/work/v57_gen16_train/best_model.pt` (`epoch=0`, i.e., Época 1; `val_loss=0.754677`) | OK |
-| Versão / hash prefixo | `blind_t1_t6_6c94db7262` (SHA-256 completo a conferir no `freeze_manifest.json` após sync) | OK |
-| Motor de busca | `v44_mcts=True`, `v45_mcts=True`, `num_simulations=160`, `max_phase1_steps=80`, `max_phase2_steps=96` | OK |
-| Ações de Fase 1 | `forbid_p1_remove=False` (regra pura `v4.5`: ADD+REM liberados em Fase 1) | OK |
-| Ações de Fase 2 | `allow_swap_macro=False`, `sed_guided_candidates=True`, `stop_prior_cap=0.12`, `overweight_rem_boost=True` | OK |
-| Integridade SQLite | `db_integrity=ok`, `db_total_games=6` | OK |
-| Promoção pré-cega | `best` (`Combo=0.6510`, `robust_ready=True`) superou `swa` (`Combo=0.6342`, `robust_ready=False`) antes da abertura | OK |
+| Commit congelado | `78bec523f50e40fd1d18d5c1b9d0f3a07e7869d2` | OK |
+| Checkpoint campeão | `v57_gen16_train/best_model.pt` (`epoch=0` = Época 1, `19.733.847 B`, `val_loss=0,754677`) | OK |
+| SHA-256 do checkpoint | `6c94db726271dd965fd75be40400ff6096e86f575189a982aa0896b6766dcb24` | OK |
+| SHA-256 da suíte `T1–T6` | `2f5fad4fc64c090be4d8b0da00643c8380acbcfc12c16148e759e271f682d98e` | OK |
+| Motor de inferência | `v45_mcts=True`, `p2_stepped_batch=True`, `fast_amg`, `num_simulations=160`, `max_phase1=80`, `max_phase2=96`, **`forbid_p1_remove=False`** | OK |
+| Baseline BESO 3D | Parâmetros idênticos a `benchmark_beso3d.py` (`max_iter=125`, `v_target_min=0,060`, `v_iso_ref=0,135`, `r_min=2,0`, `total_wall_sec=2648,89 s`) | OK |
+| Integridade SQLite | `db_integrity=ok`, `db_total_games=6`, `cb3d=0` em todos os 6 cenários | OK |
 
-### Verificação de possíveis bugs invalidantes (todos descartados)
+### Promoção pré-cega completa da Geração 16 (antes da abertura de `T1–T6`)
 
-1. **Conectividade multi-apoio (`reward.py:453-464`, `649-652`):** `calculate_connectivity_reward` multiplica `load_frac * sup_group_frac`, exigindo que todos os grupos de apoio alcancem a carga (`conn_frac = 0.50 < 0.999` quando só um apoio conecta). `analyze_structure_islands` exige `all_sup_ok` via `_check_all_support_groups_connected`. Comportamento idêntico ao de `G2_bridge_mbb` (onde `best` conectou e pontuou `+0.7861`).
-2. **PBRS multi-apoio e multi-carga (`reward.py:848-879`, `955-980`):** `calculate_pbrs_potential` particiona `support_mask` em `n_sup_groups = 2` e calcula a média do progresso geodésico por grupo de apoio (`alpha_guide = 0.45` ativo em `evaluate_inference_scenarios.py:707`). Portanto, a função de potencial deu gradiente real para o pino esquerdo em `T5`, assim como para as duas manchas de carga em `T2`.
-3. **Avaliador FEM 3D multi-carga e `domain_mask` (`evaluate_inference_scenarios.py:662, 1022-1023`; `evaluator.py:214-270`):** `has_custom_fields=True` para todos os cenários de `T1–T6`, garantindo que `bc_masks` e o campo vetorial completo `forces` (ambas as cargas de `T2`, a força 3D inclinada de `T6` e as duas janelas proibidas de `T3`) foram passados diretamente ao FEM e às jogadas legais (`get_legal_add_moves` multiplica por `domain_mask > 0.5`).
-4. **Pequena nota diagnóstica não-invalidante:** `compute_geometry_metrics` (`evaluate_inference_scenarios.py:206, 229-248`) serve apenas ao resumo pós-episódio (não influencia busca, FEM ou recompensa) e usa nomenclatura de viga em balanço (`overshoot_frac = fração(x > lx + 2)`, `y_span_mid` em `[lx/3, 2*lx/3]`). Em `T5` (`lx=20`), esses dois campos revelaram diretamente a assimetria do crescimento.
+| Candidato Gen 16 | Proxy `P1–P4` | `EXT (S1–S6)` | `OOD (G1–G4)` | `Combo 50/50` | `ALL 10 Δ` [IC 95%] | `W/T/L` | `robust_ready` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`best` (Época 1)** | **4/4 (+0,5879)** | **0,6519 (6/6)** | **0,6500 (4/4)** | **0,6510 (+0,0328)** | **+0,0320 [+0,0095; +0,0545]** | **8 / 0 / 2** | **Sim (Promovido)** |
+| `swa` (Épocas 4+5) | 3/4 (+0,1927) | 0,6236 (6/6) | 0,6448 (4/4) | 0,6342 (+0,0161) | +0,0129 [−0,0198; +0,0426] | 7 / 1 / 2 | Não |
+| `last` (Época 5) | 3/4 (+0,1816) | 0,6184 (6/6) | 0,1351 (3/4) | 0,3767 (−0,2414) | −0,1942 [−0,5744; +0,0280] | 7 / 0 / 3 | Não |
 
-**Conclusão da auditoria:** Não houve bug de código, erro de flag ou corrupção de ambiente que invalide o teste. O veredito **`DERROTA`** na regra congelada (`connected_count < total_count => DERROTA`, `v57_training.py:370-371`) é um **resultado negativo legítimo**.
-
----
-
-## 2. Panorama Completo dos Resultados AlphaBuild em T1–T6
-
-| Cenário | BC / Domínio | Término | Conn | P1 / P2 | Score AB | Vol (%) | Compliance | Hollow (%) | Ilhas / Soltos | Val MAE (Bias) | `p1_conn_prob` / `final` |
-| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **T1** `cantilever_asymmetric_top` | `FULL_CLAMP` `64×32×8` | `REWARD_CONVERGENCE` | **Sim** | 20 / 70 | **+0,5861** | 12,30 | 279,64 | 29,57 | 1 / 0 | 0,0755 (−0,057) | 0,0000 / 1,0000 |
-| **T2** `multiload_3d_dual` | `FULL_CLAMP` 2 cargas `±Fz` | `MCTS_STOP` | **Sim** | 34 / 74 | **+0,3646** | 16,88 | 565,53 | 42,97 | 1 / 0 | **0,1790 (+0,173)** | 0,0006 / 1,0000 |
-| **T3** `double_keepout_cantilever` | `KEEPOUT_WINDOW` dupla | `MAX_PHASE2_STEPS` | **Sim** | 27 / 96 | **+0,1769** | 12,84 | 2981,79 | 39,06 | **2 / 337** | 0,0391 (+0,039) | 0,0065 / 1,0000 |
-| **T4** `unseen_res_56x28x8` | `RAIL_XY` **`56×28×8`** | `REWARD_CONVERGENCE` | **Sim** | 24 / 38 | **+0,5362** | 10,24 | 544,71 | 47,71 | 1 / 0 | **0,0250 (−0,004)** | 0,0000 / 1,0000 |
-| **T5** `bridge_mbb_asymmetric` | `BRIDGE_MBB` `x=20,y=30` | **`PHASE1_STAGNATION`** | **Não** | — / 0 (56) | **−1,0000** | 6,53 | — | 0,82 | **3 / 2** | — | **0,4909 / 1,0000** |
-| **T6** `corner_l_3d_angled` | `CORNER_L` 3D `Fx+Fy+Fz` | `MCTS_STOP` | **Sim** | 21 / 63 | **+0,3589** | 12,70 | 1169,03 | **1,99** | 1 / 0 | **0,1636 (+0,163)** | 0,0000 / 1,0000 |
-
-- **Conectividade:** `5/6` conectados (`T1, T2, T3, T4, T6` conectados; `T5` desconectado).
-- **Média AlphaBuild nos 6 cenários (incluindo `T5 = -1,0`):** `+0,1704`. Média condicional nos `5` cenários conectados: `+0,4045`.
-- **Destaques positivos genuínos:** `T4_unseen_res_56x28x8` (resolução jamais vista no treino ou desenvolvimento, `RAIL_XY` 3D excêntrico) obteve **+0,5362**, volume enxuto `10,24%`, vazado `47,71%`, calibração excelente (`ValMAE = 0,0250`, `log_c_MAE = 0,0962`, `Pearson r = 0,984`) e convergência limpa em 63 passos; `T1` também fechou limpo em **+0,5861** (`C = 279,64`).
+A seleção interna (`best > swa > last`) foi integralmente legítima e coerente entre o proxy `P1–P4` e a avaliação completa de desenvolvimento. Não houve **nenhum bug formal de implementação** (conectividade multi-apoio em `reward.py:453-464, 649-652`, PBRS multi-apoio/multi-carga em `reward.py:848-879, 955-980`, FEM 3D multi-carga em `evaluator.py:214-270` e máscara `domain_mask` em `legal_moves.py:77-79` operaram exatamente conforme especificado). Logo, **`DERROTA` é um resultado negativo oficial e cientificamente válido**.
 
 ---
 
-## 3. Análise Forense Mecanística das Falhas e Quedas
+## 2. Tabela Oficial Completa — `T1–T6` (AlphaBuild Gen 16 `best` vs. BESO 3D Pareto e Iso-V)
 
-### 3.1. Causa Raiz de `T5_bridge_mbb_asymmetric` (`PHASE1_STAGNATION` no passo 56)
+| Cenário | Descrição / Domínio | `R_AB` | `R_BESO` (Pareto) | `R_BESO` (Iso-V) | `Δ` (AB − Pareto) | `V` (%) AB / BESO | `C` (J) AB / BESO | `Hol` (%) AB / BESO | `cc6` / `IoU` | `Val MAE` | Término AB |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| **T1** | Balanço assim. sup. 3D (`64×32×8`) | +0,5861 | **+0,6391** | +0,6066 | **−0,0530** | 12,30 / 10,17 | 279,64 / 280,02 | 29,57 / 60,67 | 1 / 0,195 | 0,0755 | `REWARD_CONVERGENCE` |
+| **T2** | Multi-carga 3D `±Fz` (`64×32×8`) | +0,3646 | **+0,4753** | +0,4648 | **−0,1107** | 16,88 / 12,59 | 565,53 / 552,91 | 42,97 / 40,15 | 1 / 0,189 | **0,1790** | `MCTS_STOP` |
+| **T3** | Dupla janela proibida (`64×32×8`) | +0,1769 | **+0,4501** | +0,4501 | **−0,2732** | 12,84 / 13,50 | 2981,79 / 561,92 | 39,06 / 64,19 | **2** / 0,198 | 0,0391 | `MAX_PHASE2_STEPS` |
+| **T4** | Resolução inédita **`56×28×8`** (`RAIL_XY`) | **+0,5362** | +0,4785 | +0,4672 | **+0,0577** | **10,24** / 12,20 | **544,71** / 577,62 | 47,71 / 62,11 | 1 / 0,245 | **0,0250** | `REWARD_CONVERGENCE` |
+| **T5** | Ponte MBB assim. `x=20` (`64×32×8`) | −1,0000 | **+0,8258** | +0,8258 | **−1,8258** | 6,53 / 12,97 | *N/A* / 32,93 | 0,82 / 55,79 | **3** / 0,071 | — | **`PHASE1_STAGNATION`** |
+| **T6** | Suporte em L 3D `Fx+Fy+Fz` (`64×32×8`) | +0,3589 | **+0,5972** | +0,5792 | **−0,2383** | 12,70 / 11,49 | 1169,03 / 297,33 | **1,99** / 30,31 | 1 / 0,118 | **0,1636** | `MCTS_STOP` |
+| **Média (n=6)** | **Suíte Cega Oficial T1–T6** | **+0,1704** | **+0,5777** | +0,5656 | **−0,4072** | 11,92 / 12,15 | — | 27,02 / 52,20 | 5/6 conn | — | **1W / 0T / 5L (DERROTA)** |
+| **Sensib. (n=5)** | **Apenas conectados (`T1,T2,T3,T4,T6`)** | **+0,4045** | **+0,5280** | +0,5136 | **−0,1235** | 12,99 / 11,99 | 1108,14 / 453,96 | 32,26 / 51,49 | 5/5 conn | 0,0964 | **1W / 0T / 4L** |
 
-Os dados do JSON fecham uma cadeia causal completa — sem lacunas — que explica por que `best` conectou `G2_bridge_mbb` (`x=32`, score `+0,7861`) e `P2_proxy_bridge_mbb` (`x=36`, score `+0,8116`), mas colapsou em `T5` (`x=20`):
+### Estatística Bootstrap Pareada (`10.000` reamostragens, semente `2026`, banda `±0,005`)
 
-1. **Corte rígido na distribuição de treino (`scenarios_stage6.py:365`):** Todo episódio de treino `bridge_mbb` em `v5.6`/`v5.7`/`v5.7b` amostrou `lx ∈ [nx//2 − 6, nx//2 + 6] = [26, 38]` (sempre próximo ao meio do vão). `T5` aplicou a carga em **`lx = 20`**, fora da faixa de treino.
-2. **Crescimento unilateral a partir do rolete direito (`x=63 → x=20`) deixando um fosso vazio à esquerda:** A geometria final no passo 56 (`1070` voxels, `V=6,53%`) revela:
-   - `overshoot_frac = 0,9224` → **987 dos 1070 voxels sólidos (92,2%) estão em `x > 22`**, formando um único braço longo vindo do rolete direito (`x=63`) até a carga (`x=20, y=30`);
-   - **`y_span_mid = None`** → na faixa inteira `x ∈ [6,7; 13,3]` (entre o pino esquerdo e a carga) há **zero voxels sólidos**;
-   - `y_span_root = 3,0` (apenas um pequeno coto no pino esquerdo `x=0`, completamente isolado do resto da estrutura) e `n_islands = 3, loose_voxels = 2`.
-3. **Falso positivo catastrófico de `conn_head` e salto prematuro de `value_head`:**
-   - Nos 5 cenários conectados, `p1_conn_prob_mean` ficou entre `3×10⁻⁶` e `6,5×10⁻³`.
-   - Em `T5`, **`p1_conn_prob_mean = 0,4909`** ao longo dos 56 passos e **`final_conn_prob = 0,99999988`** (`≈ 1,0`), enquanto `step0_raw_value = −0,2530` saltou para `final_raw_value = +0,3491` mesmo com a ponte desconectada!
-   - A aritmética fecha com precisão de passo: `0,4909 × 56 ≈ 27,5` passos com `conn_prob ≈ 1,0` e `~28,5` passos iniciais com `conn_prob ≈ 0,0`. Logo, por volta do **passo ~29–31**, assim que o braço único do rolete tocou `(x=20, y=30)`, a rede acreditou com certeza absoluta (`0,99999988`) que a estrutura estava conectada.
-   - **Por que `conn_head` aprendeu esse atalho espúrio?** Porque (i) a maioria do replay é de vigas mono-apoio e (ii) nos episódios `bridge_mbb` de treino (`v5.5–v5.7b`), as heurísticas de coleta `--v55-sync-p1-chords`, `--v56-arrival-sync` e `--forbid-p1-remove` sincronizavam artificialmente a chegada simultânea dos dois apoios. Assim, a rede raramente viu estados com *um apoio tocando a carga e o outro desconectado* rotulados com `conn = 0`, aprendendo o atalho *"material tocou a carga ⇒ conectado = 1"*.
-4. **Travamento da expansão `top_k` + `forbid_p1_remove = False` ⇒ `PHASE1_STAGNATION` exato após 25 passos:**
-   - A partir do passo ~31, convencida de já estar em Fase 2, a cabeça de política concentrou os top-64 movimentos legais (`PHASE1_V45_CONFIG`: `macro_action_mode=False`, `factored_policy=False`, `top_k_expansion=64`, `forbid_remove_in_growth=False` em `mcts/engine.py:153-172` e `node.py:406-433`) em ações ADD/REMOVE de refinamento sobre o braço direito.
-   - A assinatura de oscilação ADD/REM aparece claramente nas métricas MCTS de `T5`: `dag_transpositions = 1140` e `mean_max_depth = 12,45` (maiores que em qualquer outro cenário) com `tree_reuse_hits = 0`.
-   - Mesmo com o PBRS multi-apoio (`alpha_guide = 0,45`, `reward.py:955-980`) oferecendo gradiente positivo para avançar o pino esquerdo, **o MCTS só expande os `top_k = 64` voxels mais prováveis da softmax conjunta da rede**: se o pino esquerdo fica fora do top-64 (ou perde em priors para ciclos ADD/REM no braço direito), o potencial `phi_root` estaciona.
-   - Resultado: `~31` passos até o braço direito tocar a carga + `25` passos de `p1_stagnation_patience = 25` (`evaluate_inference_scenarios.py:868, 1513`) = **56 passos exatos → `PHASE1_STAGNATION`**.
-
-### 3.2. Diagnóstico dos Demais Cenários de Score Baixo (`T3`, `T2`, `T6`)
-
-- **`T3_double_keepout_cantilever` (`Score = +0,1769`, `C = 2981,79`, `n_islands = 2`, `loose_voxels = 337`):**
-  - No treino (`scenarios_stage6.py:413-420`, apenas `1/12` dos slots), a família `keepout_window` só possui **uma** janela central, nunca duas janelas em série (`[14:28]` e `[36:50]`) exigindo um pilar intermediário (`x ∈ [28:36]`).
-  - A rede até calibrou bem o valor (`ValMAE = 0,0391`, `r = 0,946`) e conectou em 27 passos, mas durante a Fase 2 deixou **uma ilha desconectada de 337 voxels** (um banzo/ramificação solta penalizada em `−0,0360`, reduzindo `fem_reward = 0,2129` para `0,1769`), esgotando os 96 passos com compliance ainda muito alta (`2981,79`; `best_compliance = 2607,40` ocorreu com volume maior e score total menor, por isso `restored_best_final = True` restaurou o melhor score).
-- **`T2_multiload_3d_dual` (`Score = +0,3646`, `V = 16,88%`, `C = 565,53`, `MCTS_STOP`):**
-  - `two_point_load` dividia apenas `0,5/12` (~4%) dos slots de treino (`corner_or_twoload`) e, crucialmente, **só usava forças puramente verticais `(0, −0,5, 0)`** (`scenarios_stage6.py:333-334`), jamais forças 3D fora do plano em sentidos opostos (`+0,25 Z` e `−0,25 Z`, gerando torção global).
-  - Consequência mensurável: **forte viés otimista da cabeça de valor e de compliance** (`ValMAE = 0,1790`, `value_bias = +0,1733`, `log_c_bias = −0,4747`, subestimando compliance por fator ~`3×`), levando a `16` rejeições de trust-region, `13` ciclos evitados, apenas `48` remoções contra `1900` adições na Fase 2, massa excessiva (`16,88%`) e parada precoce (`MCTS_STOP` acreditando em valor `+0,549` contra `+0,365` real).
-- **`T6_corner_l_3d_angled` (`Score = +0,3589`, `V = 12,70%`, `C = 1169,03`, `Hollow = 1,99%`, `MCTS_STOP`):**
-  - No treino (`scenarios_stage6.py:389-391`), `corner_l_support` também ocupava apenas `0,5/12` dos slots e **nunca incluiu componente `Fz ≠ 0`** (apenas ângulos 2D no plano `XY`).
-  - O mesmo padrão de erro de calibração OOD aparece em `T6`: `ValMAE = 0,1636`, `value_bias = +0,1634`, `log_c_bias = −0,4765` (`final_raw_value = +0,494` vs `+0,359` real). Sem reconhecer o esforço transversal `Fz`, o modelo construiu um bloco maciço quase sem vazamento (`Hollow = 1,99%`, `p2_rem = 132` vs `p2_add = 2012`) e parou por `MCTS_STOP`.
+- **Oficial `T1–T6` ($n=6$):** média AB `+0,1704` vs BESO `+0,5777`; `mean_delta = −0,4072`, `median_delta = −0,1745`, **`IC 95% = [−0,9895; −0,0477]`**, `W/T/L = 1/0/5`, `connected = 5/6` → **`DERROTA`**.
+- **Análise de sensibilidade excluindo `T5` ($n=5$ conectados):** média AB `+0,4045` vs BESO `+0,5280`; `mean_delta = −0,1235`, `median_delta = −0,1107`, **`IC 95% = [−0,2268; −0,0203]`**, `W/T/L = 1/0/4`. **Conclusão honesta obrigatória:** a derrota em `T1–T6` **não** é um artefato isolado da desconexão de `T5` — mesmo entre os 5 cenários conectados, o intervalo de confiança de 95% permanece estritamente negativo.
+- **Única vitória (com dominância estrita):** em **`T4_unseen_res_56x28x8`**, o AlphaBuild superou o BESO 3D Pareto simultaneamente em rigidez (`544,71 J` vs `577,62 J`, `−5,7%` de compliance) **e** em leveza (`10,24%` vs `12,20%`, `−1,96 p.p.` de volume), alcançando `Δ = +0,0577` (`+0,0690` sobre BESO Iso-V) com calibração neural exemplar (`Val MAE = 0,0250`, `log_c_MAE = 0,0962`).
 
 ---
 
-## 4. Interpretação Científica (Pré-Cego `S1–S6 + G1–G4` vs. Cego `T1–T6`)
+## 3. Análise Forense Mecanística (Confirmada Passo a Passo no Banco SQLite)
 
-1. **O protocolo de avaliação cega cumpriu exatamente seu papel científico.** Nas 10 instâncias de desenvolvimento/OOD (`S1–S6 + G1–G4`), `v57_gen16_best` superou o BESO 3D Pareto de forma estatisticamente significativa (`Combo = +0,6510` vs `+0,6181`, `Δ = +0,0328`, `8/10` vitórias, `IC95% = [+0,0095; +0,0545]`, `10/10` conectados). Contudo, essas 10 instâncias participaram do ciclo iterativo de diagnóstico de gerações (mesmo sem entrar no treino), o que cria inevitavelmente *viés de seleção por desenvolvimento*.
-2. **O que `T1–T6` realmente provou — sem maquiar:**
-   - **Evidência positiva mantida:** Em domínios próximos à família treinada e em **resolução tridimensional inédita** (`T4 56×28×8`, zero-shot), a arquitetura `Phys-UViT 3D` + MCTS generalizou com alta fidelidade física (`ValMAE = 0,025`, `Score = +0,5362`, `Hollow = 47,7%`), reforçando H1 sobre representações globais invariantes à escala.
-   - **Fronteira de generalização exposta (falseamento de dominância universal):** Quando confrontado em um único disparo com combinações verdadeiramente inéditas de condições de contorno/carregamento (*ponte MBB fortemente assimétrica fora de `[26, 38]`*, *dupla janela proibida*, *torção 3D multi-carga `±Fz`* e *suporte em L com `Fz ≠ 0`*), o modelo `v5.7b` exibiu (i) viés otimista de calibração de compliance/valor sob `Fz ≠ 0` (`MAE ~ 0,16–0,18`) e (ii) fragilidade crítica de conectividade em Fase 1 pura (`forbid_p1_remove = False`) causada por falso positivo da cabeça `conn_head` em chegadas assimétricas.
-3. **Como reportar na monografia (TCC) e no estudo técnico:** Reportar **ambos** lado a lado com total transparência — a vitória robusta na suíte `S1–S6 + G1–G4` **e** a `DERROTA` oficial na suíte cega `T1–T6` (junto com as métricas finais do BESO 3D assim que encerrarem). Em avaliação de banca acadêmica, um teste cego congelado que expõe uma limitação mecanisticamente explicada **aumenta** o rigor e a credibilidade da monografia muito mais do que qualquer seleção otimista de cenários.
+### 3.1. O Mecanismo Exato da Autodemolição em `T5_bridge_mbb_asymmetric` (Passos 0–55)
+
+A inspeção direta de todos os 56 estados salvos em `eval_blind_t1_t6_alphabuild.db` revelou um mecanismo muito mais preciso do que uma simples falha de crescimento: **o braço esquerdo realmente cresceu quase até a carga, e foi posteriormente demolido pela própria busca MCTS**.
+
+| Fase / Passos | Estado físico observado no SQLite (`T5`, carga em `x=20, y=30`) | `d_L` / `d_R` | Faixa `x∈[7..13]` | `Φ_PBRS` | `clf` | `v_net` | Ações `+ADD/−REM` |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Passos 0 → 25** | Crescimento bilateral normal a partir do pino esquerdo e do rolete direito | `31,4 → 14,0` / `44,7 → 1,4` | `0 → 92` vox | `0,000 → 0,516` | `0,000` | `+0,556` | `+32 / −0` |
+| **Passos 26 → 28** | **Braço direito toca a carga primeiro (`d_R = 0,0`)**; braço esquerdo a apenas `13,0` voxels | `13,0` / `0,0` | `92` vox | `0,665 → 0,756` | `0,278 → 0,500` | **`+0,459 → −0,002`** | `+29 / −3` |
+| **Passo 29** | **Pico de potencial PBRS (`Φ = 0,7758`)**; `conn_head` dispara falso positivo (`≈ 1,0`) | `13,0` / `0,0` | `92` vox | **`0,7758`** | `0,500` | `+0,025` | `+28 / −4` |
+| **Passos 30 → 54** | **Autodemolição ativa do braço esquerdo** (`forbid_p1_remove=False`); `v_net` sobe `+0,351` | `13,0 → 33,6` / `0,0` | **`92 → 0` vox** | `0,776 → 0,670` | `0,500` | **`+0,046 → +0,344`** | `+16/−16` a `+21/−11` |
+| **Passo 55 (56º)** | **Exatos 25 passos sem superar `Φ_pico = 0,7758`** (`29 + 25 = 54/55`) → `PHASE1_STAGNATION` | `33,6` / `0,0` | `0` vox | `0,6698` | `0,500` | `+0,349` | `0 / 0` (término) |
+
+**Cadeia causal completa de `T5`:**
+1. **Assimetria fora da distribuição de treino (`scenarios_stage6.py:365`):** todo `bridge_mbb` de treino teve `lx ∈ [26, 38]`. Em `T5` (`lx = 20`), os dois braços cresceram com tempos de chegada assimétricos, e o braço direito tocou `(20, 30)` quando o esquerdo ainda estava a `13,0` voxels.
+2. **Falso positivo de `conn_head` (`p1_conn_prob_mean = 0,4909`, `final_conn_prob = 0,99999988`):** como a coleta `v5.5–v5.7b` usava `--v55-sync-p1-chords` e `--v56-arrival-sync`, a rede raramente viu "1 apoio na carga + 1 apoio faltando" rotulado como `conn = 0`. No passo 28 (`clf = 0,500`), a rede entrou mentalmente em Modo Fase 2.
+3. **Alucinação de "ilha solta" + vitória de `Δv_net` sobre `α·ΔΦ_PBRS`:** em Modo Fase 2, a cabeça de valor interpretou o braço esquerdo inacabado (~340 voxels desconectados da carga) como entulho penalizado (`v_net` desabou de `+0,436` para `−0,002` no passo 28). Com `forbid_p1_remove = False` na inferência pura `v4.5`, o MCTS descobriu que **apagar o braço esquerdo** fazia `v_net` disparar em **`+0,351`** (`−0,002 → +0,349`), um ganho **`7,4×` maior** que a penalidade de recuo do PBRS (`0,45 × (0,6698 − 0,7758) = −0,0477`). O MCTS demoliu o braço esquerdo inteiro (`92 → 0` voxels na faixa `x ∈ [7..13]`, `73 → 14` no pino esquerdo) até estourar `p1_stagnation_patience = 25` passos após o pico do passo 29.
+
+### 3.2. Por Que o AlphaBuild Também Perdeu nos Outros 4 Cenários Conectados (`T1`, `T2`, `T3`, `T6`)
+
+- **`T1` (`−0,0530`):** rigidez praticamente empatada (`C = 279,64` vs `280,02 J`), mas o BESO atingiu a mesma rigidez com menos massa (`10,17%` vs `12,30%`) graças a alma altamente treliçada (`Hollow = 60,67%` vs `29,57%`). O AlphaBuild convergiu cedo com inércia/escavação subótima.
+- **`T2` (`−0,1107`):** rigidez próxima (`565,53` vs `552,91 J`), mas volume excessivo (`16,88%` vs `12,59%`). Como `two_point_load` no treino (`0,5/12` dos slots, `scenarios_stage6.py:333-334`) nunca possuiu cargas 3D `±Fz`, a rede sofreu viés otimista severo (`Val MAE = 0,1790`, `log_c_bias = −0,4747`), executou apenas `48 REM` contra `1900 ADD` e disparou `MCTS_STOP` prematuramente crendo em `+0,549`.
+- **`T3` (`−0,2732`):** com duas janelas proibidas em série (treino só teve janela única, `1/12` dos slots), a busca deixou uma **ilha solta de 337 voxels** (`cc6 = 2`, penalidade `−0,0360`) e rigidez `5,3×` pior (`2981,79` vs `561,92 J`) em volume similar (`12,84%` vs `13,50%`).
+- **`T6` (`−0,2383`):** `corner_l_support` no treino (`0,5/12` dos slots, `scenarios_stage6.py:389-391`) jamais incluiu `Fz ≠ 0`. Repetiu-se o viés otimista (`Val MAE = 0,1636`, `log_c_bias = −0,4765`), produzindo bloco quase maciço (`Hollow = 1,99%` vs `30,31%`) com compliance `3,9×` pior (`1169,03` vs `297,33 J`).
 
 ---
 
-## 5. Opções Legítimas de Encaminhamento (Decisão do Autor)
+## 4. Encerramento do Ciclo 1 e Decisão Necessária do Autor
 
-> **Regra de integridade inviolável:** `T1–T6` foi aberta e **não pode jamais ser reutilizada como suíte cega**. A `DERROTA` de `v57_gen16_best` em `T1–T6` fica permanentemente registrada como resultado do Ciclo 1, independentemente da opção escolhida.
-
-### Opção A — Encerrar o ciclo experimental após o término do BESO em `T1–T6` e consolidar o TCC (menor risco de prazo, alto valor científico)
-- Aguardar a conclusão do baseline BESO 3D em `T1–T6` e o `blind_t1_t6_verdict.json`.
-- Produzir o estudo técnico final pós-cego (`S1–S6 + G1–G4 + T1–T6`), gerar os prints do AlphaBuilder Studio e as pranchas anatômicas 4-vistas (incluindo a dissecação visual de `T5`, `T3` e `T4`), e incorporar tudo no manuscrito do TCC e no `Apêndice D`.
-- Posicionar a monografia de forma sóbria e irrefutável: *evidência empírica sólida de superação sobre o BESO 3D na família de problemas coberta pelo currículo (`S1–S6 + G1–G4`, `IC95% > 0`) e em generalização de resolução zero-shot (`T4`), acompanhada de caracterização mecanística rigorosa das fronteiras OOD em `T1–T6` e agenda clara de trabalhos futuros*.
-
-### Opção B — Novo ciclo prospectivo (`v5.8`) + nova suíte cega inédita pré-registrada (`U1–U6`) (exige novo orçamento de GPU e decisão explícita do autor)
-Somente caso o autor decida investir mais 1–2 gerações de treino no Colab buscando reverter o veredito cego de forma metodologicamente limpa:
-1. **Conservar `T1–T6` como conjunto de validação histórica/diagnóstica** (nunca rebatizá-la de "cega"), reportando `T1–T6` (Ciclo 1 = `DERROTA`) e **`U1–U6` (Ciclo 2, congelada antes do treino `v5.8`)** separadamente.
-2. **Correções mecanísticas alvo para `v5.8` (todas 100% BESO-free):**
-   - **Corrigir `conn_head` multi-apoio:** treinar `conn_head` com alvo explícito de conectividade *de todos os grupos de apoio* (incluindo exemplos negativos de "1 apoio tocou a carga, outro desconectado" obtidos desativando `--v56-arrival-sync` em metade dos episódios `bridge_mbb` ou via amostras sintéticas de meio-braço).
-   - **Alargar distribuição de treino sem vazamento:** `bridge_mbb` com `lx ∈ [12, nx−12]` (assimetria plena), `keepout_window` com 1 ou 2 janelas, `two_point_load` e `corner_l_support` com componente 3D `Fz ≠ 0` e maior participação na cota (`2/12` combinados).
-   - **Fechar o fosso treino vs. inferência em Fase 1:** eliminar a dependência de `--forbid-p1-remove` exclusivo da coleta (treinando parte dos episódios com `forbid_p1_remove = False` para que a política aprenda a não oscilar em Fase 1, **ou** formalizar uma regra única de jogo para Fase 1 usada igualmente em treino e inferência e pré-registrada antes de `U1–U6`).
-3. **Pré-registrar `U1–U6`** (6 cenários totalmente novos, com SHA-256 congelado antes de qualquer coleta `v5.8`) e abrir em disparo único após gate robusto.
+1. **Declaração formal de status:** O objetivo da campanha de validar superação robusta sobre o BESO 3D na suíte cega congelada `T1–T6` **não foi atingido**. O Ciclo 1 encerra-se oficialmente com **vitória estatística robusta na suíte pré-cega `S1–S6 + G1–G4` (`+0,0328`, `8W/0T/2L`, `IC 95% > 0`)**, **dominância estrita zero-shot na resolução inédita `T4 56×28×8` (`+0,0577`)** e **`DERROTA` válida na suíte cega `T1–T6` (`−0,4072`, `1W/0T/5L`, `IC 95% < 0`)**.
+2. **Proibição de reuso de `T1–T6` como suíte cega:** `T1–T6` foi aberta e permanece eternamente registrada como resultado negativo do Ciclo 1.
+3. **Duas opções legítimas pendentes de decisão explícita do autor:**
+   - **Opção A — Encerrar os experimentos agora e consolidar o TCC:** incorporar integralmente `S1–S6`, `G1–G4` e `T1–T6` na monografia e no `Apêndice D`, defendendo com rigor científico irrefutável tanto a evidência empírica de superação dentro da família treinada / generalização zero-shot de resolução (`T4`) quanto o mapeamento mecanístico inédito das fronteiras OOD (autodemolição multi-apoio em `T5` e viés de calibração sob `Fz ≠ 0`).
+   - **Opção B — Autorizar Ciclo 2 (`v5.8`) + nova suíte cega pré-registrada (`U1–U6`):** requer nova aprovação de orçamento de GPU/tempo do autor, preservando `T1–T6` no histórico como Ciclo 1 (`DERROTA`) e atacando as 4 causas raízes antes de congelar `U1–U6`: (i) treinar `conn_head` e `value_head` em estados negativos reais de chegada unilateral sem `arrival-sync` em 50% das pontes; (ii) ampliar `bridge_mbb` para `lx ∈ [12, 52]`, dupla janela em `keepout_window` e `Fz ≠ 0` em `two_point_load`/`corner_l`; (iii) eliminar a divergência `forbid_p1_remove` entre coleta e inferência (treinando também com `forbid_p1_remove=False` ou unificando a regra do jogo); (iv) reforçar escavação/inércia na Fase 2 para eliminar o gap de hollowness em balanços `T1`-like.

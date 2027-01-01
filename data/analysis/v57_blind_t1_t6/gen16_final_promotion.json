@@ -1,0 +1,90 @@
+{
+  "promotion": {
+    "champion_tag": "v57_gen16_best",
+    "champion_ckpt": "/content/work/v57_gen16_train/best_model.pt",
+    "champion_combo": 0.650979,
+    "robust_ready_for_blind_t1_t6": true,
+    "proxy_ranking": [
+      {
+        "name": "best",
+        "ckpt": "/content/work/v57_gen16_train/best_model.pt",
+        "proxy_conn": 4,
+        "proxy_score": 0.5879
+      },
+      {
+        "name": "swa",
+        "ckpt": "/content/work/v57_gen16_train/swa_model.pt",
+        "proxy_conn": 3,
+        "proxy_score": 0.1927
+      },
+      {
+        "name": "last",
+        "ckpt": "/content/work/v57_gen16_train/last_model.pt",
+        "proxy_conn": 3,
+        "proxy_score": 0.1816
+      }
+    ]
+  },
+  "candidates": {
+    "best": {
+      "ab_combo": 0.650979,
+      "beso_combo": 0.618143,
+      "combo_delta": 0.032837,
+      "conn_ext": "6/6",
+      "conn_ood": "4/4",
+      "ext_mean": 0.651932387621065,
+      "ood_mean": 0.6500256813749963,
+      "all10_delta": 0.03196430631717536,
+      "all10_ci95": [
+        0.009522634432760652,
+        0.054497373994965057
+      ],
+      "all10_wtl": [
+        8,
+        0,
+        2
+      ],
+      "robust_ready": true
+    },
+    "swa": {
+      "ab_combo": 0.634201,
+      "beso_combo": 0.618143,
+      "combo_delta": 0.016059,
+      "conn_ext": "6/6",
+      "conn_ood": "4/4",
+      "ext_mean": 0.6236345284947524,
+      "ood_mean": 0.6447678870592963,
+      "all10_delta": 0.012882473115107896,
+      "all10_ci95": [
+        -0.019795761629784133,
+        0.042567722138006386
+      ],
+      "all10_wtl": [
+        7,
+        1,
+        2
+      ],
+      "robust_ready": false
+    },
+    "last": {
+      "ab_combo": 0.376728,
+      "beso_combo": 0.618143,
+      "combo_delta": -0.241414,
+      "conn_ext": "6/6",
+      "conn_ood": "3/4",
+      "ext_mean": 0.6183501439511275,
+      "ood_mean": 0.13510593797295406,
+      "all10_delta": -0.19415293724560395,
+      "all10_ci95": [
+        -0.5744248857203074,
+        0.028045056759362537
+      ],
+      "all10_wtl": [
+        7,
+        0,
+        3
+      ],
+      "robust_ready": false
+    }
+  }
+}
