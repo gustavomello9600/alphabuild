@@ -8,7 +8,7 @@
 <meta property="og:description" content="Otimização topológica estrutural 3D guiada por redes neurais profundas e AlphaBuilder Studio ao vivo." />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500..700;1,6..96,500..600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
 <script type="importmap">
 {
@@ -40,8 +40,8 @@
   --magenta: #FF2466;
   --amber: #F5B700;
 
-  /* Stylized Computer Modern Display + AlphaBuilder Studio UI + Tabular Mono */
-  --font-display: "Instrument Serif", Georgia, serif;
+  /* Bodoni Moda (opsz 8, solid strokes) Display + AlphaBuilder Studio UI + Tabular Mono */
+  --font-display: "Bodoni Moda", Georgia, serif;
   --font-ui: "Space Grotesk", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 }
@@ -646,10 +646,12 @@ body.mobile-mold .floating-caption { bottom: 28px; }
 
 .cover-hero h1 {
   font-family: var(--font-display);
-  font-weight: 400;
-  font-size: clamp(4.1rem, 7.6cqw, 7.2rem);
-  line-height: 0.92;
-  letter-spacing: -0.02em;
+  font-weight: 600;
+  font-size: clamp(3.8rem, 6.2cqw, 5.9rem);
+  line-height: 0.95;
+  letter-spacing: -0.025em;
+  font-optical-sizing: none;
+  font-variation-settings: "opsz" 8;
   color: var(--ink);
   text-wrap: balance;
 }
@@ -706,10 +708,12 @@ body.mobile-mold .floating-caption { bottom: 28px; }
 .motiv-stage.open { opacity: 1; pointer-events: auto; }
 .motiv-stage h2 {
   font-family: var(--font-display);
-  font-weight: 400;
-  font-size: clamp(2.6rem, 4.4cqw, 4.1rem);
-  line-height: 0.98;
-  letter-spacing: -0.02em;
+  font-weight: 600;
+  font-size: clamp(2.15rem, 3.6cqw, 3.35rem);
+  line-height: 1.02;
+  letter-spacing: -0.025em;
+  font-optical-sizing: none;
+  font-variation-settings: "opsz" 8;
   margin-bottom: 28px;
   text-wrap: balance;
 }
@@ -753,8 +757,11 @@ body.mobile-mold .floating-caption { bottom: 28px; }
 }
 .motiv-quote {
   font-family: var(--font-display);
-  font-size: 27px;
-  line-height: 1.22;
+  font-weight: 500;
+  font-size: 21px;
+  line-height: 1.32;
+  font-optical-sizing: none;
+  font-variation-settings: "opsz" 8;
   color: var(--dec-navy);
 }
 
@@ -774,10 +781,12 @@ body.mobile-mold .floating-caption { bottom: 28px; }
 .overlay-top > * { pointer-events: auto; }
 .stage-h2 {
   font-family: var(--font-display);
-  font-weight: 400;
-  font-size: clamp(2.15rem, 3.4cqw, 3.45rem);
-  line-height: 1.00;
-  letter-spacing: -0.015em;
+  font-weight: 600;
+  font-size: clamp(1.8rem, 2.75cqw, 2.75rem);
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+  font-optical-sizing: none;
+  font-variation-settings: "opsz" 8;
   color: #fff;
   max-width: 28ch;
   text-wrap: balance;
@@ -867,10 +876,12 @@ body.mobile-mold .floating-caption { bottom: 28px; }
 }
 .chess-headline-wrap h2 {
   font-family: var(--font-display);
-  font-weight: 400;
-  font-size: clamp(2.35rem, 3.8cqw, 3.85rem);
-  line-height: 0.98;
-  letter-spacing: -0.015em;
+  font-weight: 600;
+  font-size: clamp(1.95rem, 3.05cqw, 3.05rem);
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  font-optical-sizing: none;
+  font-variation-settings: "opsz" 8;
   color: #fff;
   text-shadow: 0 12px 34px rgba(0, 0, 0, 0.72);
   text-wrap: balance;
@@ -939,10 +950,12 @@ body.mobile-mold .floating-caption { bottom: 28px; }
 }
 .cf-top h2 {
   font-family: var(--font-display);
-  font-weight: 400;
-  font-size: clamp(2.3rem, 3.8cqw, 3.7rem);
-  line-height: 1.00;
-  letter-spacing: -0.015em;
+  font-weight: 600;
+  font-size: clamp(1.95rem, 3.1cqw, 3.0rem);
+  line-height: 1.04;
+  letter-spacing: -0.025em;
+  font-optical-sizing: none;
+  font-variation-settings: "opsz" 8;
   color: #fff;
   text-shadow: 0 10px 30px rgba(4, 8, 16, 0.55);
   text-wrap: balance;
@@ -1225,10 +1238,12 @@ body.mobile-mold .floating-caption { bottom: 28px; }
 }
 .s7-top h2 {
   font-family: var(--font-display);
-  font-weight: 400;
-  font-size: clamp(2.4rem, 4.1cqw, 3.85rem);
-  line-height: 0.98;
-  letter-spacing: -0.02em;
+  font-weight: 600;
+  font-size: clamp(2.05rem, 3.35cqw, 3.15rem);
+  line-height: 1.03;
+  letter-spacing: -0.025em;
+  font-optical-sizing: none;
+  font-variation-settings: "opsz" 8;
   margin-bottom: 14px;
   text-wrap: balance;
 }
@@ -1290,7 +1305,7 @@ body.mobile-mold .floating-caption { bottom: 28px; }
   justify-content: space-between;
   align-items: center;
 }
-.grid-head h2 { font-family: var(--font-display); font-weight: 400; font-size: 38px; color: #fff; }
+.grid-head h2 { font-family: var(--font-display); font-weight: 600; font-size: 32px; letter-spacing: -0.02em; font-optical-sizing: none; font-variation-settings: "opsz" 8; color: #fff; }
 .grid-tiles {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
@@ -2082,7 +2097,7 @@ const gridOverlay = document.getElementById('grid-overlay');
 const gridTiles = document.getElementById('grid-tiles');
 
 const sceneDescriptions = [
-  'Brasão oficial UFS, Computer Modern display, treliça 3D em estúdio e diagrama interativo de motivação.',
+  'Brasão oficial UFS, Bodoni Moda (opsz 8), treliça 3D Gen 16 em estúdio e diagrama interativo de motivação.',
   'Comparação CNN vs. Transformer com medidor de alcance (H1) e relevo 3D com pinos CAD projetados (H2).',
   'Xadrez PBR esculpido em mármore (Poly Haven CC0) com tags CAD de Política, MCTS e Valor até voxels 3D.',
   'Phys-UViT 3D com nuvem de pontos volumétrica, etiquetas 3D ao vivo e contraste Swin-UNETR (75% padding).',

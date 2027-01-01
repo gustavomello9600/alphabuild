@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Moodboard — Um jogo de construir (AlphaBuilder Studio / DEC-UFS)</title>
 <meta property="og:title" content="Moodboard — Um jogo de construir (AlphaBuilder Studio / DEC-UFS)" />
-<meta property="og:description" content="Direção de arte, referências externas, curadoria Awwwards, normas UFS e tipografia Computer Modern display." />
+<meta property="og:description" content="Direção de arte, referências externas, curadoria Awwwards, normas UFS e tipografia Bodoni Moda (opsz 8)." />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500..700;1,6..96,500..600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
 <style>
 :root {
@@ -28,9 +28,9 @@
   --ab-emerald: #00E599;
   --ab-magenta: #FF2466;
 
-  --font-brand: "Instrument Serif", Georgia, serif;
+  --font-brand: "Bodoni Moda", Georgia, serif;
   --font-ui: "Space Grotesk", system-ui, sans-serif;
-  --font-serif: "Instrument Serif", Georgia, serif;
+  --font-serif: "Bodoni Moda", Georgia, serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 }
 
@@ -128,10 +128,12 @@ body {
 
 .intro-band h1 {
   font-family: var(--font-brand);
-  font-weight: 400;
-  font-size: clamp(3.3rem, 6.2vw, 5.6rem);
-  line-height: 0.94;
-  letter-spacing: -0.02em;
+  font-weight: 600;
+  font-size: clamp(2.7rem, 5.0vw, 4.5rem);
+  line-height: 0.98;
+  letter-spacing: -0.025em;
+  font-optical-sizing: none;
+  font-variation-settings: "opsz" 8;
   text-wrap: balance;
 }
 .intro-lead {
@@ -158,10 +160,12 @@ body {
 @media (max-width: 860px) { .sec-head { grid-template-columns: 1fr; gap: 14px; } }
 .sec-head h2 {
   font-family: var(--font-brand);
-  font-weight: 400;
-  font-size: clamp(2.15rem, 3.6vw, 3.2rem);
-  line-height: 1.02;
-  letter-spacing: -0.02em;
+  font-weight: 600;
+  font-size: clamp(1.85rem, 3.0vw, 2.65rem);
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  font-optical-sizing: none;
+  font-variation-settings: "opsz" 8;
   text-wrap: balance;
 }
 .sec-head p {
@@ -441,10 +445,12 @@ body {
 }
 .specimen-hero {
   font-family: var(--font-brand);
-  font-weight: 400;
-  font-size: clamp(3.1rem, 5.0vw, 4.7rem);
-  line-height: 0.94;
-  letter-spacing: -0.02em;
+  font-weight: 600;
+  font-size: clamp(2.6rem, 4.1vw, 3.9rem);
+  line-height: 0.96;
+  letter-spacing: -0.025em;
+  font-optical-sizing: none;
+  font-variation-settings: "opsz" 8;
 }
 .specimen-sub {
   font-family: var(--font-ui);
@@ -455,9 +461,12 @@ body {
 .type-sheet.dark .specimen-sub { color: #94A3B8; }
 .specimen-serif {
   font-family: var(--font-brand);
-  font-size: 27px;
-  line-height: 1.24;
+  font-weight: 500;
+  font-size: 21.5px;
+  line-height: 1.32;
   letter-spacing: -0.01em;
+  font-optical-sizing: none;
+  font-variation-settings: "opsz" 8;
 }
 .specimen-data {
   display: flex;
@@ -878,9 +887,9 @@ body {
   <!-- 3. TIPOGRAFIA AUTORAL -->
   <section id="tipografia" class="board-section">
     <div class="sec-head">
-      <h2>Computer Modern estilizada para display + Space Grotesk</h2>
+      <h2>Bodoni Moda (opsz 8) + Space Grotesk</h2>
       <p>
-        Sistema enxuto de três famílias com papéis nítidos: <strong>Instrument Serif</strong> traz o contraste vertical e as serifas finas da Computer Modern (LaTeX) com porte esculpido de display; <strong>Space Grotesk</strong> (a fonte nativa do AlphaBuilder Studio) sustenta leitura e controles; e <strong>JetBrains Mono</strong> fica restrita a métricas reais e coordenadas.
+        Sistema enxuto de três famílias com papéis nítidos: <strong>Bodoni Moda</strong> no eixo óptico 8 (<code>opsz 8</code>, peso 600) traz a linhagem Didone da Computer Modern com traços contínuos e firmes em tela; <strong>Space Grotesk</strong> (fonte nativa do AlphaBuilder Studio) sustenta leitura e controles; e <strong>JetBrains Mono</strong> fica restrita a métricas reais e coordenadas.
       </p>
     </div>
 
@@ -896,7 +905,7 @@ body {
           <em>u = K(&rho;)<sup>&minus;1</sup>f</em> — quando um apoio muda, toda a peça responde no mesmo instante.
         </div>
         <div class="specimen-data">
-          <span>Instrument Serif<strong>Display</strong></span>
+          <span>Bodoni Moda (opsz 8)<strong>Display</strong></span>
           <span>Space Grotesk<strong>Texto e UI</strong></span>
           <span>JetBrains Mono<strong>+0,6510</strong></span>
         </div>
@@ -963,12 +972,12 @@ body {
 
     <div class="motion-lab" id="motion-lab">
       <div class="motion-lab-light">
-        <span style="font-family:var(--font-brand);font-weight:400;font-size:34px;line-height:1.05;color:var(--dec-navy)">Estágio claro: capa e contexto</span>
+        <span style="font-family:var(--font-brand);font-weight:600;font-size:28px;line-height:1.08;letter-spacing:-0.02em;font-optical-sizing:none;font-variation-settings:'opsz' 8;color:var(--dec-navy)">Estágio claro: capa e contexto</span>
         <span style="font-size:14px;color:var(--ink-secondary)">Clique abaixo para testar a transição por portal radial (GSAP) usada na virada do Ato I para o palco 3D.</span>
         <button class="lab-btn" id="toggle-iris">Testar transição por portal radial</button>
       </div>
       <div class="motion-lab-dark" id="lab-dark">
-        <span style="font-family:var(--font-brand);font-weight:400;font-size:34px;line-height:1.05;color:#EEF2F8">Palco escuro: laboratório 3D</span>
+        <span style="font-family:var(--font-brand);font-weight:600;font-size:28px;line-height:1.08;letter-spacing:-0.02em;font-optical-sizing:none;font-variation-settings:'opsz' 8;color:#EEF2F8">Palco escuro: laboratório 3D</span>
         <span style="font-size:14px;color:#94A3B8">Mesma mecânica de abertura do minuto 02m32s da referência, adaptada para o universo do AlphaBuilder Studio.</span>
         <button class="lab-btn" id="reset-iris" style="background:var(--ab-cyan);color:#050608">Voltar ao estágio claro</button>
       </div>
