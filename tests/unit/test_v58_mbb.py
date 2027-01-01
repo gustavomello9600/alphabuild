@@ -116,8 +116,8 @@ def test_selfplay_dataset_bc_policy_weights_boosts_mbb(tmp_path: Path) -> None:
         for st, ph, conn_i in [(0, "GROWTH", 0), (1, "REFINEMENT", 1)]:
             con.execute(
                 "INSERT INTO game_steps (game_id, step, phase, density_blob, mcts_visit_add_blob, mcts_visit_remove_blob, "
-                "is_connected, compliance_fem, value_target, fem_reward, final_reward, volume_fraction) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, 50.0, 0.80, 0.80, 0.80, 0.12)",
+                "is_connected, value, compliance_fem, value_target, fem_reward, final_reward, volume_fraction) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, 0.50, 50.0, 0.80, 0.80, 0.80, 0.12)",
                 (gid, st, ph, serialize_array(dens), serialize_array(v_add), serialize_array(v_rem), conn_i),
             )
     con.commit()
