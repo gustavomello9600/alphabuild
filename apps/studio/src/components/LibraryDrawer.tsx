@@ -37,6 +37,8 @@ function sourceOf(descriptor: DatabaseDescriptor): DataSourceRef {
   };
 }
 
+const PAGE_SIZE = 80;
+
 export function LibraryDrawer() {
   const open = useAppStore((state) => state.libraryOpen);
   const mode = useAppStore((state) => state.mode);
@@ -50,6 +52,8 @@ export function LibraryDrawer() {
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<NonNullable<EntryListQuery["sort"]>>("recent");
   const [loading, setLoading] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [refreshTick, setRefreshTick] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
   const refreshDatabases = useCallback(async () => {
@@ -63,15 +67,20 @@ export function LibraryDrawer() {
     }
   }, []);
 
+  const handleRefresh = useCallback(async () => {
+    await refreshDatabases();
+    setRefreshTick((tick) => tick + 1);
+  }, [refreshDatabases]);
+
   useEffect(() => {
     void refreshDatabases();
     const handle = () => {
-      void refreshDatabases();
+      void handleRefresh();
       setOpen(true);
     };
     window.addEventListener("ab://library-refresh", handle);
     return () => window.removeEventListener("ab://library-refresh", handle);
-  }, [refreshDatabases, setOpen]);
+  }, [refreshDatabases, handleRefresh, setOpen]);
 
   useEffect(() => {
     let disposed = false;
@@ -91,19 +100,34 @@ export function LibraryDrawer() {
   }, []);
 
   const loadEntries = useCallback(
-    async (descriptor: DatabaseDescriptor, query: EntryListQuery) => {
-      setLoading(true);
+    async (descriptor: DatabaseDescriptor, query: EntryListQuery, append = false) => {
+      if (append) setLoadingMore(true);
+      else setLoading(true);
       setError(null);
       try {
         const page = await listEntries(sourceOf(descriptor), query);
-        setEntries(page.items);
+        setEntries((previous) => {
+          if (!append) return page.items;
+          const seen = new Set(previous.map((item) => item.entry_id));
+          const merged = [...previous];
+          for (const item of page.items) {
+            if (!seen.has(item.entry_id)) {
+              seen.add(item.entry_id);
+              merged.push(item);
+            }
+          }
+          return merged;
+        });
         setTotal(page.total_count);
       } catch (cause) {
-        setEntries([]);
-        setTotal(0);
+        if (!append) {
+          setEntries([]);
+          setTotal(0);
+        }
         setError(cause instanceof Error ? cause.message : String(cause));
       } finally {
-        setLoading(false);
+        if (append) setLoadingMore(false);
+        else setLoading(false);
       }
     },
     [],
@@ -111,13 +135,31 @@ export function LibraryDrawer() {
 
   useEffect(() => {
     if (!selected || !open) return;
-    void loadEntries(selected, {
-      limit: 80,
-      offset: 0,
-      search: search || undefined,
-      sort,
-    });
-  }, [selected, open, search, sort, loadEntries]);
+    void loadEntries(
+      selected,
+      {
+        limit: PAGE_SIZE,
+        offset: 0,
+        search: search || undefined,
+        sort,
+      },
+      false,
+    );
+  }, [selected, open, search, sort, refreshTick, loadEntries]);
+
+  function handleLoadMore() {
+    if (!selected || loading || loadingMore || entries.length >= total) return;
+    void loadEntries(
+      selected,
+      {
+        limit: PAGE_SIZE,
+        offset: entries.length,
+        search: search || undefined,
+        sort,
+      },
+      true,
+    );
+  }
 
   async function openPath(path: string) {
     if (!isTauriRuntime()) {
@@ -192,7 +234,7 @@ export function LibraryDrawer() {
           <button
             type="button"
             className="icon-button"
-            onClick={() => void refreshDatabases()}
+            onClick={() => void handleRefresh()}
             title="Atualizar biblioteca"
           >
             <RefreshCw size={13} />
@@ -307,7 +349,7 @@ export function LibraryDrawer() {
               </div>
             ) : null}
             {loading ? <div className="empty-card">Lendo índices SQLite em modo read-only…</div> : null}
-            {!loading && entries.length === 0 ? (
+            {!loading && !error && entries.length === 0 ? (
               <div className="empty-card">
                 Nenhum episódio com esses filtros. Ajuste a busca ou abra outro banco.
               </div>
@@ -347,6 +389,19 @@ export function LibraryDrawer() {
                 </span>
               </button>
             ))}
+            {!loading && !error && entries.length < total ? (
+              <button
+                type="button"
+                className="pill-button"
+                style={{ justifyContent: "center", width: "100%" }}
+                onClick={handleLoadMore}
+                disabled={loadingMore}
+              >
+                {loadingMore
+                  ? "Carregando…"
+                  : `Carregar mais (${formatCount(entries.length)} / ${formatCount(total)})`}
+              </button>
+            ) : null}
           </div>
         ) : null}
       </div>

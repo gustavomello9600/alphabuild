@@ -101,8 +101,28 @@ export const useCompareStore = create<CompareStore>((set, get) => ({
     const maxB = state.slotB ? Math.max(0, state.slotB.metadata.total_steps - 1) : 0;
     set({ fraction, stepA: Math.round(fraction * maxA), stepB: Math.round(fraction * maxB) });
   },
-  setNormalized: (normalized) =>
-    set({ normalized, linkMode: normalized ? "normalized" : "index" }),
+  setNormalized: (normalized) => {
+    const state = get();
+    if (!normalized) {
+      set({ normalized: false, linkMode: "index" });
+      return;
+    }
+    const maxA = state.slotA ? Math.max(0, state.slotA.metadata.total_steps - 1) : 0;
+    const maxB = state.slotB ? Math.max(0, state.slotB.metadata.total_steps - 1) : 0;
+    const fraction =
+      maxA > 0
+        ? Math.min(1, Math.max(0, state.stepA / maxA))
+        : maxB > 0
+          ? Math.min(1, Math.max(0, state.stepB / maxB))
+          : state.fraction;
+    set({
+      normalized: true,
+      linkMode: "normalized",
+      fraction,
+      stepA: Math.round(fraction * maxA),
+      stepB: Math.round(fraction * maxB),
+    });
+  },
   setSyncCamera: (syncCamera) => set({ syncCamera }),
   setActiveSlot: (activeSlot) => set({ activeSlot }),
   setLens: (lens) => {

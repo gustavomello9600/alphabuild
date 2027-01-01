@@ -31,6 +31,7 @@ interface Command {
 
 export function CommandPalette() {
   const open = useAppStore((state) => state.paletteOpen);
+  const mode = useAppStore((state) => state.mode);
   const setOpen = useAppStore((state) => state.setPaletteOpen);
   const setMode = useAppStore((state) => state.setMode);
   const toggleLibrary = useAppStore((state) => state.toggleLibrary);
@@ -40,7 +41,7 @@ export function CommandPalette() {
   const setFigureMode = useAppStore((state) => state.setFigureMode);
   const figureMode = useAppStore((state) => state.figureMode);
   const metadata = useInspectorStore((state) => state.metadata);
-  const setLens = useInspectorStore((state) => state.setLens);
+  const setInspectorLens = useInspectorStore((state) => state.setLens);
   const setStep = useInspectorStore((state) => state.setStep);
   const setBlueprint = useInspectorStore((state) => state.toggleBlueprint);
   const setRho = useInspectorStore((state) => state.setUseRhoCont);
@@ -52,6 +53,9 @@ export function CommandPalette() {
   const activateProfile = useComputeStore((state) => state.activateProfile);
   const loadModel = useComputeStore((state) => state.loadModel);
   const setCompareSlot = useCompareStore((state) => state.setActiveSlot);
+  const setCompareLens = useCompareStore((state) => state.setLens);
+  const compareSlotA = useCompareStore((state) => state.slotA);
+  const compareSlotB = useCompareStore((state) => state.slotB);
 
   useEffect(() => {
     if (!open || !isTauriRuntime()) return;
@@ -64,6 +68,19 @@ export function CommandPalette() {
   }, [open]);
 
   const commands = useMemo<Command[]>(() => {
+    const setActiveLens = (lens: "structure" | "policy" | "deformation" | "strain") => {
+      if (useAppStore.getState().mode === "compare") {
+        setCompareLens(lens);
+      } else {
+        setInspectorLens(lens);
+      }
+    };
+    const hasDisplacement =
+      mode === "compare"
+        ? (!compareSlotA || compareSlotA.metadata.has_displacement) &&
+          (!compareSlotB || compareSlotB.metadata.has_displacement) &&
+          Boolean(compareSlotA || compareSlotB)
+        : Boolean(metadata?.has_displacement);
     const list: Command[] = [
       {
         id: "mode-inspector",
@@ -126,28 +143,28 @@ export function CommandPalette() {
         label: "Lente Estrutura",
         hint: "1",
         icon: Box,
-        run: () => setLens("structure"),
+        run: () => setActiveLens("structure"),
       },
       {
         id: "lens-policy",
         label: "Lente Policy",
         hint: "2",
         icon: Ghost,
-        run: () => setLens("policy"),
+        run: () => setActiveLens("policy"),
       },
       {
         id: "lens-deformation",
         label: "Lente Deslocamento",
         hint: "6",
         icon: Box,
-        run: () => setLens("deformation"),
+        run: () => setActiveLens("deformation"),
       },
       {
         id: "lens-strain",
         label: "Lente Tensão",
         hint: "7",
         icon: Box,
-        run: () => setLens("strain"),
+        run: () => setActiveLens("strain"),
       },
     ];
     for (const database of databases) {
@@ -242,18 +259,22 @@ export function CommandPalette() {
     }
     return list.filter(
       (command) =>
-        metadata?.has_displacement ||
+        hasDisplacement ||
         (command.id !== "lens-deformation" && command.id !== "lens-strain"),
     );
   }, [
+    mode,
     metadata,
+    compareSlotA,
+    compareSlotB,
     setMode,
     toggleLibrary,
     setExportOpen,
     toggleTheme,
     setFigureMode,
     figureMode,
-    setLens,
+    setInspectorLens,
+    setCompareLens,
     setStep,
     setBlueprint,
     setRho,

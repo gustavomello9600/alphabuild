@@ -83,15 +83,28 @@ export function StudioTimelineDock() {
 
   useEffect(() => {
     if (!playing || history.length === 0) return;
+    const stepMs = 180 / Math.max(0.1, speed);
+    let lastTime = performance.now();
+    let carryMs = 0;
     const handle = window.setInterval(() => {
+      const now = performance.now();
+      carryMs += Math.min(250, Math.max(0, now - lastTime));
+      lastTime = now;
+      const advance = Math.floor(carryMs / stepMs);
+      if (advance <= 0) return;
+      carryMs -= advance * stepMs;
       const store = useStudioStore.getState();
       const current = store.sessionViewStep ?? maxStep;
       if (current >= maxStep) {
         setPlaying(false);
         return;
       }
-      void selectStep(current + 1);
-    }, Math.max(40, 180 / Math.max(0.1, speed)));
+      const nextStep = Math.min(maxStep, current + advance);
+      void selectStep(nextStep);
+      if (nextStep >= maxStep) {
+        setPlaying(false);
+      }
+    }, Math.min(16, Math.max(8, Math.floor(stepMs / 2))));
     return () => window.clearInterval(handle);
   }, [playing, speed, history.length, maxStep, selectStep]);
 

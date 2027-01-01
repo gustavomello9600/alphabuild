@@ -447,4 +447,31 @@ describe("compare store", () => {
     useCompareStore.getState().setLens("policy");
     expect(useCompareStore.getState().lens).toBe("policy");
   });
+
+  it("QA-12: resyncs fraction from current step when toggling to normalized mode", () => {
+    const metaA: EntryMetadata = { ...metadata, total_steps: 28 };
+    const metaB: EntryMetadata = { ...metadata, total_steps: 20 };
+    useCompareStore.getState().setSlot("a", { source, entryId: "ep-a", metadata: metaA });
+    useCompareStore.getState().setSlot("b", { source, entryId: "ep-b", metadata: metaB });
+    useCompareStore.getState().setNormalized(false);
+    useCompareStore.getState().setLinkedStep(27);
+    expect(useCompareStore.getState().stepA).toBe(27);
+    expect(useCompareStore.getState().stepB).toBe(19);
+
+    useCompareStore.getState().setNormalized(true);
+    const synced = useCompareStore.getState();
+    expect(synced.linkMode).toBe("normalized");
+    expect(synced.fraction).toBeCloseTo(1.0, 6);
+    expect(synced.stepA).toBe(27);
+    expect(synced.stepB).toBe(19);
+
+    // Mid-trajectory resync
+    useCompareStore.getState().setNormalized(false);
+    useCompareStore.getState().setStep("a", 14);
+    useCompareStore.getState().setNormalized(true);
+    const mid = useCompareStore.getState();
+    expect(mid.fraction).toBeCloseTo(14 / 27, 6);
+    expect(mid.stepA).toBe(14);
+    expect(mid.stepB).toBe(Math.round((14 / 27) * 19));
+  });
 });

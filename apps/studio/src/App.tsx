@@ -186,6 +186,39 @@ export default function App() {
             inspector.setStep(inspector.step + (event.shiftKey ? 10 : 1));
           }
           break;
+        case "Home":
+          if (useAppStore.getState().mode === "compare") {
+            const compare = useCompareStore.getState();
+            if (compare.slotA || compare.slotB) {
+              event.preventDefault();
+              if (compare.linkMode === "normalized") compare.setFraction(0);
+              else compare.setLinkedStep(0);
+            }
+          } else if (inspector.metadata) {
+            event.preventDefault();
+            inspector.setPlaying(false);
+            inspector.setStep(0);
+          }
+          break;
+        case "End":
+          if (useAppStore.getState().mode === "compare") {
+            const compare = useCompareStore.getState();
+            if (compare.slotA || compare.slotB) {
+              event.preventDefault();
+              if (compare.linkMode === "normalized") {
+                compare.setFraction(1);
+              } else {
+                const maxA = compare.slotA ? Math.max(0, compare.slotA.metadata.total_steps - 1) : 0;
+                const maxB = compare.slotB ? Math.max(0, compare.slotB.metadata.total_steps - 1) : 0;
+                compare.setLinkedStep(Math.max(maxA, maxB));
+              }
+            }
+          } else if (inspector.metadata) {
+            event.preventDefault();
+            inspector.setPlaying(false);
+            inspector.setStep(Math.max(0, inspector.metadata.total_steps - 1));
+          }
+          break;
         case "[":
           if (inspector.metadata) {
             const previous = [...inspector.metadata.refutation_steps]

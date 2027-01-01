@@ -16,20 +16,33 @@ export function TimelineDock() {
 
   useEffect(() => {
     if (!playing || !metadata) return;
-    if (step >= maxStep) {
+    if (useInspectorStore.getState().step >= maxStep) {
       setPlaying(false);
       return;
     }
+    const stepMs = 160 / Math.max(0.1, playbackSpeed);
+    let lastTime = performance.now();
+    let carryMs = 0;
     const handle = window.setInterval(() => {
+      const now = performance.now();
+      carryMs += Math.min(250, Math.max(0, now - lastTime));
+      lastTime = now;
+      const advance = Math.floor(carryMs / stepMs);
+      if (advance <= 0) return;
+      carryMs -= advance * stepMs;
       const state = useInspectorStore.getState();
       if (state.step >= maxStep) {
         state.setPlaying(false);
         return;
       }
-      state.setStep(state.step + 1);
-    }, Math.max(40, 160 / Math.max(0.1, playbackSpeed)));
+      const nextStep = Math.min(maxStep, state.step + advance);
+      state.setStep(nextStep);
+      if (nextStep >= maxStep) {
+        state.setPlaying(false);
+      }
+    }, Math.min(16, Math.max(8, Math.floor(stepMs / 2))));
     return () => window.clearInterval(handle);
-  }, [playing, metadata, maxStep, playbackSpeed, step, setPlaying]);
+  }, [playing, metadata, maxStep, playbackSpeed, setPlaying]);
 
   if (!metadata) {
     return (
