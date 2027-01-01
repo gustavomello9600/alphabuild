@@ -1,0 +1,527 @@
+% Classic, restrained black-and-white LaTeX technical study (TCC-manuscript grade)
+% for AlphaBuild Stage 6 v5.7b (Gen 16 best) — Pre-Blind Evaluation vs BESO 3D Pareto.
+
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{fontspec}
+\usepackage[brazilian]{babel}
+\usepackage[top=2.3cm,bottom=2.3cm,left=2.2cm,right=2.2cm,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{float}
+\usepackage{placeins}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage[most]{tcolorbox}
+\usepackage[plainpages=false,pdfpagelabels=true]{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=black!80!blue,
+  citecolor=black!75,
+  urlcolor=black!80!blue,
+  pdftitle={Relatorio Tecnico Pre-Cego — AlphaBuild Stage 6 v5.7b (Gen 16 best) vs. BESO 3D Pareto},
+  pdfauthor={Projeto AlphaBuild / AlphaBuilder (TCC Engenharia Civil — UFS/DEC)}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\sectionmark}[1]{\markboth{#1}{}}
+\fancyhead[L]{\footnotesize\color{black!60}\textit{AlphaBuild v5.7b (Gen 16 best) --- Relatório Técnico Pré-Cego}}
+\fancyhead[R]{\footnotesize\color{black!75}\nouppercase{\leftmark}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\titleformat{\section}
+  {\normalfont\Large\bfseries\raggedright}
+  {\thesection}{0.65em}{}
+\titlespacing*{\section}{0pt}{15pt}{6pt}
+
+\titleformat{\subsection}
+  {\normalfont\large\bfseries\raggedright}
+  {\thesubsection}{0.6em}{}
+\titlespacing*{\subsection}{0pt}{11pt}{4pt}
+
+\titleformat{\subsubsection}
+  {\normalfont\normalsize\bfseries\raggedright}
+  {\thesubsubsection}{0.55em}{}
+\titlespacing*{\subsubsection}{0pt}{9pt}{3pt}
+
+\newtcolorbox{notaclas}{
+  enhanced,
+  colback=white,
+  colframe=white,
+  frame hidden,
+  borderline west={1.2pt}{0pt}{black!35},
+  left=10pt,
+  right=4pt,
+  top=3pt,
+  bottom=3pt,
+  before skip=8pt,
+  after skip=8pt
+}
+
+\graphicspath{{figures/gen16_best/}}
+\linespread{1.06}
+\setlength{\parskip}{0.44em}
+\setlength{\parindent}{0pt}
+\setcounter{tocdepth}{2}
+\emergencystretch=2.4em
+\raggedbottom
+
+\begin{document}
+
+{\raggedright
+{\LARGE\bfseries Relatório Técnico Pré-Cego --- AlphaBuild Stage 6 v5.7b (Geração 16 \texttt{best}): Superação Estatística na Suíte de Desenvolvimento e Atlas Morfológico 3D frente ao BESO 3D Pareto\par}
+\vspace{0.35em}
+{\normalsize Estudo técnico aprofundado em padrão de manuscrito de TCC (suítes S1--S6 e G1--G4), cobrindo a intervenção cirúrgica \texttt{v5.7b}, inferência estatística por bootstrap pareado, decomposição física de rigidez e massa, atlas 3D integral dos 10 cenários e auditoria prévia à Suíte Cega T1--T6.\par}
+\vspace{0.35em}
+{\small\color{black!70} Repositório: \texttt{alphabuild} (\texttt{78bec52}) \quad|\quad Avaliação oficial: \texttt{2027-01-01T15:36:17Z} (inferência pura \texttt{v4.5}, 160 sims) \quad|\quad 1\textsuperscript{o} de janeiro de 2027\par}
+}
+\vspace{0.45em}
+\hrule height 0.5pt
+\vspace{0.55em}
+\tableofcontents
+\vspace{0.6em}
+\hrule height 0.4pt
+\vspace{0.65em}
+
+\begin{notaclas}
+\textbf{Aviso metodológico de estágio pré-cego.} O checkpoint \texttt{v57\_gen16\_best} (Época~1 do ciclo \texttt{v5.7b}) satisfez todos os critérios pré-registrados de robustez sobre o conjunto de desenvolvimento e generalização (S1--S6 e G1--G4). Contudo, duas etapas permanecem pendentes na data deste documento: (i)~a conclusão das avaliações oficiais dos candidatos complementares da Geração~16 (\texttt{swa} e \texttt{last}) para fechamento do manifesto de promoção e (ii)~a execução única e irreversível da \textbf{Suíte Cega Congelada T1--T6}, que segue fechada. Portanto, este relatório documenta \textbf{evidência pré-cega de superação na suíte S1--S6 / G1--G4} e não proclama vitória definitiva antes do veredito cego.
+\end{notaclas}
+
+% =============================================================================
+\section*{Sumário Executivo}
+\addcontentsline{toc}{section}{Sumário Executivo}
+\sectionmark{Sumário Executivo}
+
+O ciclo cirúrgico \texttt{v5.7b} (Geração~16) superou o empate técnico observado na Geração~14 (\texttt{Combo = 0,6220} contra \texttt{0,6181} do BESO~3D Pareto, com intervalo de confiança cruzando zero) e estabeleceu separação estatística do algoritmo construtivo \textbf{AlphaBuild} sobre o conjunto completo de 10~cenários (S1--S6 canônicos e G1--G4 fora de distribuição, ou \textit{out-of-distribution}, OOD):
+
+\begin{itemize}
+  \item \textbf{Média combinada 50/50 (\texttt{Combo}):} \textbf{0,6510} contra 0,6181 do BESO~3D Pareto (\textbf{$\Delta = +0{,}0328$}, margem $8{,}4\times$ superior à da Geração~14).
+  \item \textbf{Conectividade e sanidade geométrica:} \textbf{10/10 cenários conectados} (6/6 em S1--S6 e 4/4 em G1--G4), todos formando componente sólido único em conectividade-6 (\texttt{cc6 = 1}) e exibindo \textbf{zero células de padrão xadrez 3D} (\texttt{cb3d = 0}).
+  \item \textbf{Inferência estatística (bootstrap pareado, 10.000 reamostragens, banda de empate $\pm 0{,}005$):}
+    \begin{itemize}
+      \item \textbf{Canônica S1--S6 ($n = 6$):} média 0,6519 vs.\ 0,6235 ($\Delta = +0{,}0285$, \textbf{IC~95\% $[+0{,}0090,\; +0{,}0488]$}, $P(\Delta > 0) = 99{,}81\%$, \textbf{5W / 0T / 1L}).
+      \item \textbf{OOD G1--G4 ($n = 4$):} média 0,6500 vs.\ 0,6128 ($\Delta = +0{,}0372$, IC~95\% $[-0{,}0077$, $+0{,}0821]$, $P(\Delta > 0) = 91{,}99\%$, \textbf{3W / 0T / 1L}).
+      \item \textbf{Conjunto completo \texttt{ALL 10} ($n = 10$):} média 0,6512 vs.\ 0,6192 ($\Delta = +0{,}0320$, \textbf{IC~95\% $[+0{,}0095$, $+0{,}0545]$}, $P(\Delta > 0) = 99{,}77\%$, \textbf{8W / 0T / 2L}).
+    \end{itemize}
+  \item \textbf{Prontidão pré-cega (\textit{gates}):} os quatro critérios obrigatórios resultaram verdadeiros (\texttt{all\_connected\_\allowbreak 10\_10}, \texttt{g2\_connected\_\allowbreak ge\_040}, \texttt{combo\_beats\_\allowbreak beso} e \texttt{robust\_ready\_\allowbreak for\_blind\_t1\_t6}).
+  \item \textbf{Resolução dos três gargalos da Geração~14:} \texttt{S2} avançou de 0,4788 para \textbf{0,5903} ($+0{,}0693$ sobre o BESO); \texttt{G4} ($48\times 24\times 12$) conquistou a primeira vitória da linhagem (\textbf{0,6792} vs.\ 0,6616, $+0{,}0176$, com menor compliance: $191{,}29\text{ J}$ vs.\ $230{,}97\text{ J}$); e \texttt{G2} (ponte MBB) reconectou em 27~passos de Fase~1 com \textbf{0,7861}, ficando porém $-0{,}0331$ abaixo do BESO (0,8192) por apresentar compliance maior ($76{,}21\text{ J}$ vs.\ $50{,}20\text{ J}$) e menor vacuidade lateral ($6{,}39\%$ vs.\ $54{,}35\%$).
+\end{itemize}
+
+% =============================================================================
+\section{Parte I --- Contexto Experimental, Invariantes e Pacote Cirúrgico \texttt{v5.7b}}
+\sectionmark{Parte I --- Contexto e Pacote v5.7b}
+
+\subsection[Formulação física e nomenclatura]{Formulação física, função objetivo e distinção de nomenclatura}
+
+Adota-se em todo o trabalho a separação estrita entre o algoritmo construtivo de otimização topológica discreta (\textbf{AlphaBuild}) e o aplicativo desktop de visualização e co-design interativo (\textbf{AlphaBuilder Studio}). O AlphaBuild sintetiza estruturas elásticas lineares tridimensionais sobre grades cartesianas discretas de voxels binários $\rho \in \{0, 1\}^{n_x \times n_y \times n_z}$ submetidas a engastes, apoios de trilho ou bi-apoios e carregamentos nodais prescritos. A geração ocorre em duas etapas sequenciais:
+
+\begin{enumerate}
+  \item \textbf{Fase~1 (\texttt{GROWTH}):} crescimento topológico construtivo a partir dos apoios até estabelecer caminho contínuo conectando todos os apoios ativos às regiões carregadas, sem avaliações pelo Método dos Elementos Finitos (MEF).
+  \item \textbf{Fase~2 (\texttt{REFINEMENT}):} refinamento bidirecional (adição de material nas fibras externas mais solicitadas e remoção seletiva de regiões interiores com baixa energia de deformação), avaliando cada estado real por MEF linear-elástico (\texttt{fast\_amg}, solucionador algébrico multigrid) sob a recompensa composta da versão \texttt{v3.3}:
+\end{enumerate}
+
+\begin{equation}
+\label{eq:reward_v33}
+R_{\text{v3.3}}(C, V, u_{\max}) =
+\begin{cases}
+-1{,}0, & \text{se desconectado ou } u_{\max} > 400, \\[4pt]
+\mathrm{clip}_{[-1,1]}\!\left(R_C + R_V - P_{\text{ilhas}}\right), & \text{caso contrário,}
+\end{cases}
+\end{equation}
+com $R_C = 0{,}90\,\bigl[1 + (C/25{,}0)^{0{,}65}\bigr]^{-1}$ e $R_V = 0{,}55\,(1 - 1{,}50\,V)$,
+
+onde $C = \mathbf{f}^\top \mathbf{u}$ representa a energia potencial de deformação externa (\textit{compliance}, em joules adimensionais da escala do problema; \textbf{quanto menor $C$, maior a rigidez estrutural}), $V \in [0, 1]$ é a fração volumétrica de material sólido, $u_{\max}$ é o deslocamento nodal máximo e $P_{\text{ilhas}}$ penaliza fragmentos isolados. As probabilidades espaciais de edição e a estimativa de valor são produzidas por uma arquitetura neural 3D híbrida convolucional-transformadora (\texttt{Phys-UViT~3D}, equipada com codificação posicional rotativa tridimensional e atenção cruzada de cargas), acoplada a uma Busca em Árvore de Monte Carlo (\texttt{MCTS}, procedimento de planejamento que combina as propostas da rede com simulações em árvore para escolher ações consistentes).
+
+\subsection[Invariantes metodológicas]{Invariantes metodológicas invioláveis}
+
+A comparação científica frente ao método clássico discreto \textbf{BESO~3D} (\textit{Bi-directional Evolutionary Structural Optimization}, baseado em sensibilidades locais de energia de deformação com filtragem espacial) sustenta-se em duas invariantes rigorosamente preservadas desde a Geração~0 até a Geração~16:
+
+\begin{itemize}
+  \item \textbf{Treinamento 100\% livre de BESO (\textit{BESO-free}):} nenhuma geometria, trajetória ou rótulo gerado pelo BESO~3D foi utilizado na coleta de autojogo (\textit{self-play}) nem no treinamento supervisionado da rede. O BESO~3D atua unicamente como referência externa na etapa de avaliação.
+  \item \textbf{Inferência de avaliação \texttt{v4.5} pura e inalterada:} todos os números avaliados nas Tabelas~\ref{tab:lineage} a~\ref{tab:dynamics} provêm do mesmo motor determinístico \texttt{v4.5} (160~simulações MCTS por passo, tetos \texttt{max\_phase1 = 80} e \texttt{max\_phase2 = 96}, lotes escalonados na Fase~2, solucionador \texttt{fast\_amg} e sem nenhuma restrição exclusiva de treino como \texttt{--forbid-p1-remove}).
+\end{itemize}
+
+\subsection[Diagnóstico causal e pacote cirúrgico v5.7b]{Diagnóstico causal (Gen~14 $\to$ Gen~15) e o pacote cirúrgico \texttt{v5.7b}}
+
+Na Geração~14 (\texttt{v5.6}, em Tesla~T4 no Google Colab), o AlphaBuild alcançou pela primeira vez conectividade integral ($10/10$) com média combinada numericamente superior ao BESO~3D Pareto ($0{,}6220$ contra $0{,}6181$), mas ainda em empate técnico ($\Delta = +0{,}0039$, IC~95\% cruzando zero) devido a três déficits específicos: a viga assimétrica inferior \texttt{S2} ($0{,}4788$, $-0{,}0422$), a ponte bi-apoiada \texttt{G2} ($0{,}7812$, $-0{,}0380$) e o bloco espesso $48\times 24\times 12$ \texttt{G4} ($0{,}5660$, $-0{,}0956$).
+
+Na Geração~15 (\texttt{v5.7}), introduziram-se ponderação por vantagem normalizada por família (\textit{Advantage-Weighted Regression}, \texttt{AWR}, que reforça o gradiente de episódios mais bem-sucedidos dentro de cada família geométrica), filtro rigoroso do alvo de parada (\texttt{STOP}), torneio contrafactual de dois passos para elevação da inércia transversal na coleta e ampliação de episódios espessos ($n_z = 12$). Essa rodada revelou o potencial da formulação: \texttt{v57\_gen15\_best} (Época~5) quebrou o recorde canônico com $0{,}6392$ ($6/6$ cenários acima do BESO, incluindo a reversão de \texttt{S2} para $0{,}5242$), enquanto a média de pesos das duas últimas épocas (\textit{Stochastic Weight Averaging}, \texttt{SWA}, estratégia que suaviza a solução combinando pesos finais) elevou \texttt{G4} para $0{,}6068$ e registrou recordes em \texttt{G1} ($0{,}5962$) e \texttt{G3} ($0{,}5422$). Contudo, ambos falharam a conexão da ponte \texttt{G2} ($-1{,}0$, estagnação de Fase~1) e o modelo \texttt{best} sofreu queda severa em \texttt{G4} ($0{,}2322$).
+
+A inspeção dos bancos de repetição (\textit{replay buffer}, acervo SQLite de partidas passadas que estabiliza o retreinamento) identificou causas objetivas, endereçadas cirurgicamente no pacote \textbf{\texttt{v5.7b}} (commit \texttt{78bec523}):
+
+\begin{enumerate}
+  \item \textbf{Janela deslizante limpa (\texttt{gen14 + gen15 + gen16}):} remoção definitiva do banco \texttt{selfplay\_v56\_gen13.db}, que retinha 6~partidas desconectadas de \texttt{BRIDGE\_MBB} injetando alvo de valor $-1{,}0$ na cabeça de valor. A nova janela reúne $21/21$ pontes integralmente conectadas, com pesos de recência $0{,}7 / 1{,}1 / 1{,}6$.
+  \item \textbf{Cota \texttt{v57b} ($3/12$ \texttt{BRIDGE\_MBB}) e guia analítico suavizado ($3{,}5 \to 1{,}0$):} elevou-se a fração de pontes para $9/36$ episódios ($25\%$ da coleta da Gen~16, preservando $6/36$ domínios espessos $n_z = 12$ e $6/36$ balanços assimétricos longos) e moderou-se a repulsão interna do guia de Euler-Bernoulli para preservar o arco vazado sem alongar excessivamente a Fase~1.
+  \item \textbf{Reforço da Fase~1 em apoios múltiplos (\texttt{--multisup-p1-weight 2.0}):} dobrou-se o peso da perda de política espacial e de operação estritamente nos passos \texttt{GROWTH} de \texttt{BRIDGE\_MBB} e \texttt{DUAL\_PAD\_CLAMP}, protegendo a conectividade multi-suporte contra diluição.
+  \item \textbf{Moderação da sobreamostragem multirresolução (\texttt{--res-balance-alpha 0.25}, \texttt{--res-max-repeat 4}):} reduziu-se a repetição de lotes $n_z = 12$ (anteriormente $0{,}40$ e até $6\times$), evitando o sobreajuste que degradara \texttt{G4} na Época~5 da Gen~15.
+  \item \textbf{Inicialização em \texttt{v57\_gen15\_swa} com taxa de aprendizado $7\times 10^{-6}$:} partiu-se da bacia suave que já combinava \texttt{G1}, \texttt{G3}, \texttt{G4} e $5/6$ vitórias canônicas, bastando pequena correção de pesos para restaurar \texttt{G2}.
+\end{enumerate}
+
+\subsection[Evolução da linhagem e treino Gen 16]{Evolução histórica da linhagem e convergência da Geração~16 \texttt{v5.7b}}
+
+A Tabela~\ref{tab:lineage} consolida todos os marcos históricos avaliados em inferência pura \texttt{v4.5}, e a Tabela~\ref{tab:train_g16} detalha as 5~épocas de retreinamento da Geração~16 sobre a coleta $36/36$ conectada ($9/9$ pontes \texttt{BRIDGE\_MBB} com média de coleta $+0{,}786$, $3.204$ passos e $5.074$ sondas MEF). A remoção da Geração~13 reduziu em mais de $50\%$ o erro absoluto médio da cabeça de valor na validação (\texttt{val\_sp\_mae}, de $0{,}0594$ na Gen~15 para $0{,}0268$--$0{,}0297$). Na suíte interna de triagem P1--P4 ($64$ simulações, disjunta de S1--S6, G1--G4 e T1--T6), a Época~1 (\texttt{best\_model.pt}) conectou $4/4$ cenários ($+0{,}5879$, destravando \texttt{P2\_proxy\_bridge\_mbb} em $+0{,}8116$), superando \texttt{swa} ($3/4$, $+0{,}1927$) e \texttt{last} ($3/4$, $+0{,}1816$).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Evolução histórica da linhagem 100\% livre de BESO~3D em inferência pura \texttt{v4.5} (160 simulações), da Geração~0 à Geração~16 \texttt{best}, frente ao BESO~3D Pareto.}
+  \label{tab:lineage}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}llrrrrrc@{}}
+    \toprule
+    Marco da Linhagem & Versão & S1--S6 (Can.) & G1--G4 (OOD) & Combo (50/50) & $V$ Can.\ (\%) & Vacuidade Can.\ (\%) & Conectados \\
+    \midrule
+    Gen~0 (Warmup) & Stage~5 & 0,0762 & --- & --- & 7,67 & 3,41 & 6/6 (can.) \\
+    Gen~5 & \texttt{v4.4} & 0,5001 & 0,4293 & 0,4647 & 14,96 & 6,52 & 10/10 \\
+    Gen~7 & \texttt{v4.5} & 0,4904 & 0,4396 & 0,4650 & 15,81 & 3,16 & 10/10 \\
+    Gen~8 & \texttt{v5.0} & 0,5093 & 0,4442 & 0,4768 & 16,27 & 2,60 & 10/10 \\
+    Gen~9 & \texttt{v5.4} & 0,5288 & 0,4672 & 0,4980 & 13,23 & 18,88 & 10/10 \\
+    Gen~11 & \texttt{v5.5} & 0,5480 & 0,3983 & 0,4731 & 13,09 & 24,41 & 10/10 \\
+    Gen~12 (\texttt{best}) & \texttt{v5.5} & 0,5469 & 0,5336 & 0,5403 & 12,04 & 26,03 & 10/10 \\
+    Gen~14 (\texttt{last}, Colab) & \texttt{v5.6} & 0,6320 & 0,6121 & 0,6220 & 10,28 & 46,42 & 10/10 \\
+    Gen~15 (\texttt{swa}) & \texttt{v5.7} & 0,6227 & 0,1863 & 0,4045 & 9,56 & 43,60 & 9/10 (\texttt{G2} falhou) \\
+    Gen~15 (\texttt{best == last}) & \texttt{v5.7} & 0,6392 & 0,0871 & 0,3632 & --- & --- & 9/10 (\texttt{G2} falhou) \\
+    \midrule
+    \textbf{Gen~16 (\texttt{best}, Ép.~1)} & \textbf{\texttt{v5.7b}} & \textbf{0,6519} & \textbf{0,6500} & \textbf{0,6510} & \textbf{8,85} & \textbf{52,25} & \textbf{10/10} \\
+    \textit{BESO~3D Pareto (ref.)} & \textit{Huang \& Xie} & \textit{0,6235} & \textit{0,6128} & \textit{0,6181} & \textit{11,03} & \textit{60,78} & \textit{10/10} \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Convergência das 5 épocas de retreinamento \texttt{v5.7b} da Geração~16 em janela limpa (\texttt{gen14 + gen15 + gen16}) e triagem interna no proxy P1--P4 (64 simulações).}
+  \label{tab:train_g16}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}crrrrl@{}}
+    \toprule
+    Época & Perda Treino & Perda Val.\ Comb. & \texttt{val\_sp\_mae} & Tempo (s) & Papel / Desempenho no Proxy P1--P4 \\
+    \midrule
+    \textbf{1 (\texttt{best\_model.pt})} & 1,4662 & \textbf{0,7547} & 0,0272 & 566,2 & \textbf{\texttt{best} --- 4/4 conn., proxy $+0{,}5879$ (\texttt{P2} $+0{,}8116$)} \\
+    2 & 1,4274 & 0,7669 & 0,0297 & 557,6 & Checkpoint intermediário salvo \\
+    3 & 1,3807 & 0,7548 & \textbf{0,0268} & 560,7 & Checkpoint intermediário salvo \\
+    4 & 1,3659 & 0,7577 & 0,0270 & 568,3 & Compõe \texttt{swa\_model.pt} (média Ép.~4+5) \\
+    5 (\texttt{last\_model.pt}) & 1,3477 & 0,7588 & 0,0270 & 566,6 & \texttt{last} (3/4, $+0{,}1816$); \texttt{swa} (3/4, $+0{,}1927$) \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{fig01_lineage_evolution.png}
+  \caption{Progressão histórica 100\% livre de BESO~3D (Gen~0 a Gen~16 \texttt{best}): (A)~evolução dos scores em inferência pura frente ao BESO~3D Pareto; (B)~ruptura da barreira de inércia (vacuidade sobe e massa cai); (C)~reversão dos três gargalos crônicos (\texttt{S2}, \texttt{G4} e \texttt{G2}); (D)~convergência das 5 épocas da Gen~16 com queda superior a $50\%$ no \texttt{Value MAE} após descarte da Gen~13.}
+  \label{fig:lineage}
+\end{figure}
+
+\FloatBarrier
+
+% =============================================================================
+\section{Parte II --- Protocolo de Avaliação, Critérios de Robustez e Inferência Estatística}
+\sectionmark{Parte II --- Protocolo e Estatística}
+
+\subsection[Suítes de avaliação e bootstrap pareado]{Suítes de benchmark, baseline BESO~3D Pareto e inferência por bootstrap pareado}
+
+O conjunto pré-cego engloba dez cenários determinísticos divididos em dois blocos complementares: a \textbf{Suíte Canônica} (S1--S6 em $64\times 32\times 8$, cobrindo engastes totais \texttt{FULL\_CLAMP} centrados, assimétricos e curtos, bem como apoios em trilho \texttt{RAIL\_XY} simétricos e excêntricos em profundidade $Z$) e a \textbf{Suíte OOD} (G1--G4: dupla aba de engaste com carga inclinada a $30^\circ$, ponte bi-apoiada MBB com pino e rolete, balanço com janela proibida central e bloco espesso multirresolução $48\times 24\times 12$ com carga excêntrica em $Z$).
+
+Para cada cenário, o ponto de referência \textbf{BESO~3D Pareto} corresponde ao melhor estado conectado em recompensa $R_{\text{v3.3}}$ ao longo da trajetória discreta completa de Huang \& Xie (2010) com filtro espacial cônico $r_{\min} = 2{,}0$, razão evolutiva $ER \in [0{,}02, 0{,}03]$ e teto de $125$ iterações de MEF. A avaliação estatística aplica \textbf{bootstrap pareado não-paramétrico} sobre o vetor de diferenças $\Delta_i = R_{\text{AB}, i} - R_{\text{BESO}, i}$ ($10.000$ reamostragens com reposição, sementes fixas \texttt{2026/2027/2028}), classificando vitórias ($\Delta > +0{,}005$), empates técnicos ($|\Delta| \le 0{,}005$) e derrotas ($\Delta < -0{,}005$).
+
+\subsection[Auditoria dos critérios pré-cegos]{Auditoria dos critérios de prontidão pré-cega (\textit{gates})}
+
+A Tabela~\ref{tab:gates} audita os resultados oficiais registrados em \texttt{compare\_beso\_gen16\_best.json}. O checkpoint \texttt{v57\_gen16\_best} atende simultaneamente às duas cláusulas do gate robusto: intervalo de confiança de 95\% estritamente positivo em \texttt{ALL~10} ($\text{IC}_{95,\text{inf}} = +0{,}009523 > 0$) e margem combinada superior a $+0{,}015$ com pelo menos $8/10$ vitórias ($\Delta_{\text{Combo}} = +0{,}032837$, $8\text{W} / 0\text{T} / 2\text{L}$). As Figuras~\ref{fig:scores_deltas} e~\ref{fig:bootstrap} apresentam, respectivamente, o confronto cenário a cenário com a banda de empate $\pm 0{,}005$ e as distribuições empíricas de bootstrap acompanhadas do \textit{Forest Plot} comparativo frente ao empate técnico da Geração~14.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Auditoria estatística por bootstrap pareado (10.000 reamostragens, banda $\pm 0{,}005$) e verificação dos quatro critérios pré-cegos de robustez para \texttt{v57\_gen16\_best}.}
+  \label{tab:gates}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}lrrrrrrcc@{}}
+    \toprule
+    Subconjunto / Critério & AlphaBuild & BESO~3D & Média $\Delta$ & Mediana $\Delta$ & IC~95\% Bootstrap & $P(\Delta > 0)$ & W / T / L & Status \\
+    \midrule
+    Canônica S1--S6 ($n = 6$) & 0,651932 & 0,623457 & \textbf{+0,028475} & +0,024935 & \textbf{[+0,009018, +0,048837]} & 99,81\% & 5 / 0 / 1 & \textbf{IC $> 0$} \\
+    OOD G1--G4 ($n = 4$) & 0,650026 & 0,612828 & \textbf{+0,037198} & +0,048410 & [$-$0,007730, +0,082125] & 91,99\% & 3 / 0 / 1 & \textit{$n = 4$} \\
+    \textbf{ALL 10 ($n = 10$)} & \textbf{0,651170} & 0,619205 & \textbf{+0,031964} & +0,024935 & \textbf{[+0,009523, +0,054497]} & \textbf{99,77\%} & \textbf{8 / 0 / 2} & \textbf{IC $> 0$} \\
+    \textbf{Combo 50/50} & \textbf{0,650979} & 0,618143 & \textbf{+0,032837} & --- & --- & --- & --- & \textbf{PASS} \\
+    \midrule
+    \texttt{all\_connected\_10\_10} & 6/6 + 4/4 & 10/10 & --- & --- & Conectividade integral & --- & --- & \textbf{TRUE} \\
+    \texttt{g2\_connected\_ge\_040} & +0,7861 & +0,8192 & $-$0,033078 & --- & \texttt{G2} conectado $\ge 0{,}40$ & --- & --- & \textbf{TRUE} \\
+    \texttt{combo\_beats\_beso} & 0,650979 & 0,618143 & +0,032837 & --- & $\Delta_{\text{Combo}} > 0$ & --- & --- & \textbf{TRUE} \\
+    \textbf{\texttt{robust\_ready\_for\_blind\_t1\_t6}} & \textbf{Dupla aprovação} & --- & --- & --- & $\text{IC}_{\text{inf}} > 0$ e $\Delta \ge 0{,}015$, 8W & --- & --- & \textbf{TRUE} \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{fig02_paired_scores_and_deltas.png}
+  \caption{Comparação pareada em todos os 10 cenários (S1--S6 e G1--G4): (A)~recompensa composta final $R_{\text{v3.3}}$ de AlphaBuild Gen~16 \texttt{best} e BESO~3D Pareto; (B)~diferenças pareadas $\Delta = R_{\text{AB}} - R_{\text{BESO}}$ com destaque da faixa de empate técnico ($\pm 0{,}005$), exibindo 8~vitórias claras e 2~derrotas estreitas (\texttt{S3} e \texttt{G2}).}
+  \label{fig:scores_deltas}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{fig03_bootstrap_distributions_forest.png}
+  \caption{Inferência estatística por bootstrap pareado (10.000 reamostragens): histogramas empíricos da diferença média $\bar{\Delta}$ para (A)~canônica S1--S6, (B)~OOD G1--G4 e (C)~conjunto completo \texttt{ALL 10}; (D)~\textit{Forest Plot} evidenciando a transição do empate técnico da Gen~14 (IC cruzando zero) para separação estatística positiva na Gen~16 \texttt{best}.}
+  \label{fig:bootstrap}
+\end{figure}
+
+\FloatBarrier
+
+% =============================================================================
+\section{Parte III --- Resultados Cenário a Cenário, Fronteira Física e Dinâmica}
+\sectionmark{Parte III --- Resultados e Dinâmica}
+
+\subsection[Matriz completa dos 10 cenários]{Matriz principal dos 10 cenários e métricas extraídas dos bancos SQLite}
+
+As Tabelas~\ref{tab:full_scenarios} e~\ref{tab:dynamics} reúnem integralmente os indicadores quantitativos de desempenho, rigidez, massa, vacuidade lateral, deslocamento máximo, orçamento de passos, sanidade topológica e sobreposição volumétrica 3D (\texttt{IoU} e \texttt{Dice}) entre AlphaBuild Gen~16 \texttt{best} e BESO~3D Pareto.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Desempenho detalhado cenário a cenário (S1--S6 e G1--G4): recompensa $R_{\text{v3.3}}$, margem $\Delta$, volume $V$, compliance $C$ (menor indica estrutura mais rígida), vacuidade lateral e critério de parada.}
+  \label{tab:full_scenarios}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}lcrrrrrrrrrl@{}}
+    \toprule
+    Cenário & Suíte & $R_{\text{AB}}$ & $R_{\text{BESO}}$ & $\Delta$ & $V_{\text{AB}}$ (\%) & $V_{\text{BESO}}$ (\%) & $C_{\text{AB}}$ (J) & $C_{\text{BESO}}$ (J) & $\text{Hol}_{\text{AB}}$ (\%) & $\text{Hol}_{\text{BESO}}$ (\%) & Término (\texttt{AB}) \\
+    \midrule
+    \texttt{S1\_cantilever\_long} & Can. & 0,6157 & 0,5676 & \textbf{+0,0480} & 9,13 & 12,83 & 387,93 & 289,59 & 53,13 & 65,17 & \texttt{MCTS\_STOP} \\
+    \texttt{S2\_cantilever\_tip\_bot} & Can. & 0,5903 & 0,5210 & \textbf{+0,0693} & 7,50 & 13,02 & 600,01 & 381,14 & 54,90 & 61,32 & \texttt{REWARD\_CONV} \\
+    \texttt{S3\_cantilever\_mid\_top} & Can. & 0,6937 & 0,7046 & $-$0,0109 & 10,99 & 10,85 & 171,09 & 162,86 & 44,58 & 54,29 & \texttt{REWARD\_CONV} \\
+    \texttt{S4\_rail\_xy\_center} & Can. & 0,5475 & 0,5259 & \textbf{+0,0216} & 8,79 & 11,54 & 642,70 & 471,52 & 56,67 & 62,33 & \texttt{MCTS\_STOP} \\
+    \texttt{S5\_rail\_xy\_3d\_ecc} & Can. & 0,6339 & 0,6056 & \textbf{+0,0283} & 8,62 & 9,91 & 374,27 & 364,76 & 54,17 & 63,46 & \texttt{MCTS\_STOP} \\
+    \texttt{S6\_short\_deep\_clamp} & Can. & 0,8305 & 0,8160 & \textbf{+0,0145} & 8,06 & 8,04 & \textbf{112,60} & 124,27 & 50,06 & 58,10 & \texttt{MCTS\_STOP} \\
+    \midrule
+    \textbf{Média Can.\ (S1--S6)} & --- & \textbf{0,6519} & 0,6235 & \textbf{+0,0285} & \textbf{8,85} & 11,03 & 381,43 & 299,02 & 52,25 & 60,78 & 4 STOP / 2 CONV \\
+    \midrule
+    \texttt{G1\_dual\_pad\_angled} & OOD & 0,5968 & 0,5176 & \textbf{+0,0792} & 8,28 & 16,99 & 505,56 & 203,00 & 52,94 & 53,81 & \texttt{MCTS\_STOP} \\
+    \texttt{G2\_bridge\_mbb} & OOD & 0,7861 & 0,8192 & $-$0,0331 & 12,21 & 13,23 & 76,21 & \textbf{50,20} & 6,39 & 54,35 & \texttt{MAX\_P2\_STEPS} \\
+    \texttt{G3\_keepout\_window} & OOD & 0,5380 & 0,4529 & \textbf{+0,0850} & 7,71 & 12,97 & 816,28 & 601,82 & 59,69 & 60,46 & \texttt{REWARD\_CONV} \\
+    \texttt{G4\_thick\_3d\_48x24x12} & OOD & 0,6792 & 0,6616 & \textbf{+0,0176} & 10,89 & 10,45 & \textbf{191,29} & 230,97 & 33,41 & 49,03 & \texttt{REWARD\_CONV} \\
+    \midrule
+    \textbf{Média OOD (G1--G4)} & --- & \textbf{0,6500} & 0,6128 & \textbf{+0,0372} & \textbf{9,77} & 13,41 & 397,34 & 271,50 & 38,11 & 54,41 & 1 STOP / 2 CONV / 1 MAX \\
+    \textbf{Média Geral (\texttt{ALL 10})} & --- & \textbf{0,6512} & 0,6192 & \textbf{+0,0320} & \textbf{9,22} & 11,98 & 387,79 & 288,01 & 46,59 & 58,23 & \textbf{10/10 Conectados} \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Métricas de dinâmica construtiva, segurança de deslocamento ($u_{\max} < 400$), integridade topológica (\texttt{cc6}, \texttt{cb3d}), sobreposição geométrica 3D (\texttt{IoU}, \texttt{Dice}) e calibração neural (\texttt{Value MAE}) extraídas diretamente dos bancos SQLite oficiais.}
+  \label{tab:dynamics}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}lcrrrrrrrrrrr@{}}
+    \toprule
+    Cenário & Resolução & \texttt{P1} & \texttt{P2} (MEF) & Iter.\ BESO & $u_{\max}$ AB & $u_{\max}$ BESO & \texttt{cc6} & \texttt{cb3d} & \texttt{IoU} 3D & \texttt{Dice} 3D & $I_y$ AB / BESO & \texttt{Value MAE} \\
+    \midrule
+    \texttt{S1} & $64\times 32\times 8$ & 25 & 53 & 79 & \textbf{49,94} & 206,42 & 1 & 0 & 0,198 & 0,330 & 0,452 / 0,536 & 0,0603 \\
+    \texttt{S2} & $64\times 32\times 8$ & 25 & 53 & 80 & \textbf{221,68} & 311,63 & 1 & 0 & 0,236 & 0,383 & 0,539 / 0,668 & 0,0957 \\
+    \texttt{S3} & $64\times 32\times 8$ & 26 & 78 & 93 & 41,55 & 6,45 & 1 & 0 & 0,430 & 0,601 & 0,484 / 0,575 & 0,0153 \\
+    \texttt{S4} & $64\times 32\times 8$ & 27 & 54 & 83 & \textbf{216,60} & 345,84 & 1 & 0 & 0,180 & 0,305 & 0,488 / 0,641 & 0,0375 \\
+    \texttt{S5} & $64\times 32\times 8$ & 25 & 46 & 90 & 78,67 & 12,17 & 1 & 0 & 0,245 & 0,394 & 0,444 / 0,599 & 0,0150 \\
+    \texttt{S6} & $64\times 32\times 8$ & 21 & 49 & 108 & 39,94 & 4,92 & 1 & 0 & 0,507 & 0,673 & 0,403 / 0,506 & 0,0305 \\
+    \texttt{G1} & $64\times 32\times 8$ & 27 & 91 & 63 & 211,42 & 7,79 & 1 & 0 & 0,202 & 0,336 & 0,483 / 0,570 & 0,0222 \\
+    \texttt{G2} & $64\times 32\times 8$ & 27 & 97 & 84 & 37,27 & 1,75 & 1 & 0 & 0,245 & 0,393 & 0,384 / 0,541 & 0,0625 \\
+    \texttt{G3} & $64\times 32\times 8$ & 26 & 39 & 80 & \textbf{229,52} & 360,12 & 1 & 0 & 0,399 & 0,570 & 0,483 / 0,567 & 0,0457 \\
+    \texttt{G4} & $48\times 24\times 12$ & 24 & 63 & 88 & \textbf{7,50} & 211,72 & 1 & 0 & 0,229 & 0,372 & 0,473 / 0,569 & 0,1415 \\
+    \midrule
+    \textbf{Média} & --- & \textbf{25,3} & \textbf{62,3} & 84,8 & 113,41 & 146,88 & \textbf{1,0} & \textbf{0,0} & \textbf{0,287} & \textbf{0,436} & 0,463 / 0,577 & 0,0526 \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\subsection[Trade-offs físicos e dinâmica de construção]{Análise da fronteira $C(V)$, métricas estruturais e trajetórias na Fase~2}
+
+A Figura~\ref{fig:pareto} projeta os 10~pares sobre as isolinhas exatas da Equação~\eqref{eq:reward_v33} no plano Compliance $\times$ Volume. As setas vetoriais (BESO $\to$ AlphaBuild) separam de imediato os dois regimes de ganho: dominância estrita em rigidez a massa equivalente (\texttt{S6} e \texttt{G4}, deslocamento vertical para baixo) e economia substancial de material (\texttt{S1}, \texttt{S2}, \texttt{S4}, \texttt{S5}, \texttt{G1} e \texttt{G3}, deslocamento acentuado para a esquerda). A Figura~\ref{fig:dumbbells} detalha a dispersão de volume, rigidez e vacuidade por cenário, enquanto a Figura~\ref{fig:dynamics} mostra as curvas temporais $R_{\text{FEM}}(t)$ e $V(t)$ da Fase~2, o orçamento de chamadas MEF ($62{,}3$ no AlphaBuild contra $84{,}8$ iterações no BESO, redução de $26{,}5\%$) e a independência geométrica medida por \texttt{IoU} 3D (média $0{,}287$).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{fig04_tradeoff_pareto_compliance_volume.png}
+  \caption{Mapa de trade-off na fronteira de Pareto: (A)~deslocamento vetorial BESO~3D Pareto $\to$ AlphaBuild Gen~16 \texttt{best} no plano Compliance (escala log, menor é mais rígido) versus Fração Volumétrica $V$ sobre as isolinhas da recompensa $R_{\text{v3.3}}$; (B)~eficiência de massa mostrando a concentração operacional do AlphaBuild na banda enxuta $7{,}5\%$--$12{,}2\%$.}
+  \label{fig:pareto}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{fig05_dumbbell_metrics_and_structural_bars.png}
+  \caption{Decomposição física pareada por cenário: (A)~fração volumétrica $V$ (menor é mais leve); (B)~compliance FEM $C$ em escala logarítmica (menor é mais rígido); (C)~vacuidade lateral XY (\textit{hollowness}), evidenciando o gargalo remanescente específico em \texttt{G2} ($6{,}39\%$ vs.\ $54{,}35\%$).}
+  \label{fig:dumbbells}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{fig06_phase_dynamics_and_calibration.png}
+  \caption{Dinâmica de inferência pura \texttt{v4.5}: (A)~trajetórias de recompensa $R_{\text{FEM}}(t)$ e (B)~de volume $V(t)$ na Fase~2; (C)~comparação do número de passos \texttt{P1}/\texttt{P2} frente às iterações do BESO~3D; (D)~sobreposição volumétrica \texttt{IoU} 3D contra o BESO e erro médio \texttt{Value MAE} da cabeça de valor na Fase~2.}
+  \label{fig:dynamics}
+\end{figure}
+
+\FloatBarrier
+
+% =============================================================================
+\section{Parte IV --- Atlas Morfológico 3D Completo (S1--S6 e G1--G4)}
+\sectionmark{Parte IV --- Atlas Morfológico 3D}
+
+Todas as visualizações desta parte foram renderizadas diretamente a partir dos tensores binários finais gravados nos bancos SQLite oficiais (\texttt{eval\_v57\_gen16\_best\_canonical.db} e \texttt{eval\_v57\_gen16\_best\_ood.db}) e no arquivo de referência \texttt{beso3d\_geometries.npz}, sem suavização artificial nem geometria substituta. As vistas isométricas 3D preservam o eixo vertical $Y$ apontando para cima, o vão $X$ da esquerda para a direita e a espessura $Z$ em profundidade sob a mesma câmera (\texttt{elev = 19°}, \texttt{azim = $-$62°}) e proporção física real (evidenciando a profundidade $50\%$ maior de \texttt{G4} em $48\times 24\times 12$ e o volume proibido tracejado em vermelho em \texttt{G3}).
+
+A Figura~\ref{fig:gallery_5x2} reúne em uma única página panorâmica os 10~pares 3D lado a lado. Na sequência, as Pranchas~\ref{fig:plate_s13} a~\ref{fig:plate_g34} apresentam cada cenário em escala de manuscrito, fixando \textbf{AlphaBuild Gen~16 \texttt{best} na linha superior} e \textbf{BESO~3D Pareto na linha inferior}, combinando a malha 3D isométrica com a tríade ortográfica padronizada do projeto: vista lateral \texttt{XY}, elevação frontal \texttt{YZ ($-$X)} olhando da carga para os apoios e Corte A--A' no meio do vão ocupado.
+
+\begin{figure}[p]
+  \centering
+  \includegraphics[width=\textwidth,height=0.90\textheight,keepaspectratio]{fig07_3d_gallery_5x2_overview.png}
+  \caption{Galeria panorâmica $5\times 2$ com renderizações 3D isométricas reais de todos os 10~cenários (S1--S6 e G1--G4): AlphaBuild Gen~16 \texttt{best} à esquerda (azul) e BESO~3D Pareto à direita (grafite), mesma escala e câmera.}
+  \label{fig:gallery_5x2}
+\end{figure}
+
+\FloatBarrier
+
+\subsection[Anatomia canônica S1--S3 e S4--S6]{Anatomia estrutural da suíte canônica (S1--S3 e S4--S6)}
+
+Na Prancha~\ref{fig:plate_s13} (\texttt{FULL\_CLAMP}), observa-se o comportamento dos balanços engastados:
+
+\begin{itemize}
+  \item \textbf{\texttt{S1} ($\Delta = +0{,}0480$):} treliça espacial leve ($V = 9{,}13\%$ vs.\ $12{,}83\%$, vacuidade $53{,}13\%$) com banzos superior e inferior nítidos no corte A--A' e deslocamento máximo $4\times$ menor que o do BESO ($49{,}94$ vs.\ $206{,}42$).
+  \item \textbf{\texttt{S2} ($\Delta = +0{,}0693$):} maior avanço canônico em relação à Geração~14 ($0{,}4788 \to 0{,}5903$). Em lugar de uma cunha maciça, o AlphaBuild ergue um arco-tirante assimétrico delgado ($V = 7{,}50\%$ contra $13{,}02\%$; vacuidade $54{,}90\%$; $I_y = 0{,}539$) que ancora a tração na parte superior do engaste e conduz a compressão inclinada até a carga inferior ($y = 6$), reduzindo o deslocamento máximo ($221{,}68$ vs.\ $311{,}63$).
+  \item \textbf{\texttt{S3} ($\Delta = -0{,}0109$):} derrota estreita a massa equivalente ($10{,}99\%$ vs.\ $10{,}85\%$), onde o BESO alcança compliance $5{,}1\%$ menor ($162{,}86$ vs.\ $171{,}09\text{ J}$) e maior vacuidade ($54{,}29\%$ vs.\ $44{,}58\%$), com \texttt{IoU} elevado ($0{,}430$).
+\end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth,height=0.84\textheight,keepaspectratio]{fig08_3d_canonical_S1_S3_detail.png}
+  \caption{Prancha anatômica canônica S1--S3 (\texttt{FULL\_CLAMP}): comparação direta 3D e ortográfica (\texttt{XY}, \texttt{YZ ($-$X)} e Corte A--A') com AlphaBuild Gen~16 \texttt{best} em cima e BESO~3D Pareto embaixo.}
+  \label{fig:plate_s13}
+\end{figure}
+
+Na Prancha~\ref{fig:plate_s46} (\texttt{RAIL\_XY} e balanço curto profundo):
+
+\begin{itemize}
+  \item \textbf{\texttt{S4} ($\Delta = +0{,}0216$) e \texttt{S5} ($\Delta = +0{,}0283$):} sob apoio articulado em trilho, o AlphaBuild desenvolve banzos abertos com alta vacuidade ($56{,}67\%$ e $54{,}17\%$) e economia de material ($8{,}79\%$ e $8{,}62\%$). Em \texttt{S5}, as vistas \texttt{YZ ($-$X)} e A--A' evidenciam o redirecionamento tridimensional limpo da estrutura em direção à carga excêntrica em $Z = [1, 3]$, quase empatando o compliance do BESO ($374{,}27$ vs.\ $364{,}76\text{ J}$) com $1{,}29\text{ p.p.}$ menos volume.
+  \item \textbf{\texttt{S6} ($\Delta = +0{,}0145$):} exemplo direto de \textbf{dominância estrita em rigidez}: sob volume idêntico ($8{,}06\%$ vs.\ $8{,}04\%$), o AlphaBuild reduz o compliance em $9{,}4\%$ ($112{,}60$ vs.\ $124{,}27\text{ J}$) em $49$ passos de Fase~2 contra $108$ iterações do BESO (\texttt{IoU} $= 0{,}507$).
+\end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth,height=0.84\textheight,keepaspectratio]{fig09_3d_canonical_S4_S6_detail.png}
+  \caption{Prancha anatômica canônica S4--S6 (\texttt{RAIL\_XY} centrado, \texttt{RAIL\_XY} 3D excêntrico e balanço curto \texttt{S6}): AlphaBuild Gen~16 \texttt{best} em cima e BESO~3D Pareto embaixo.}
+  \label{fig:plate_s46}
+\end{figure}
+
+\FloatBarrier
+
+\subsection[Anatomia OOD G1--G2 e G3--G4]{Anatomia estrutural da suíte OOD (G1--G2 e G3--G4)}
+
+Na Prancha~\ref{fig:plate_g12} (estruturas multi-suporte):
+
+\begin{itemize}
+  \item \textbf{\texttt{G1} (dupla aba de engaste + carga a $30^\circ$, $\Delta = +0{,}0792$):} o AlphaBuild conecta ambas as abas extremas ($y \in [0, 8]$ e $y \in [24, 32]$) por meio de uma treliça espacial esbelta de $8{,}28\%$ de volume (menos da metade dos $16{,}99\%$ usados pelo BESO~3D Pareto), mantendo vacuidade equivalente ($52{,}94\%$ vs.\ $53{,}81\%$) e deslocamento controlado ($u_{\max} = 211{,}42 < 400$).
+  \item \textbf{\texttt{G2} (ponte bi-apoiada MBB, $\Delta = -0{,}0331$):} a reconexão em inferência pura ocorreu em $27$ passos de Fase~1, recuperando $+0{,}7861$ ($+0{,}0049$ sobre a Gen~14). Ainda assim, a anatomia comparada mostra o motivo físico da derrota: o BESO~3D constrói um arco-tirante alto e amplamente vazado ($\text{Hol} = 54{,}35\%$, $C = 50{,}20\text{ J}$, $u_{\max} = 1{,}75$), enquanto o AlphaBuild converge para uma viga-arco baixa e pouco escavada ($\text{Hol} = 6{,}39\%$, $C = 76{,}21\text{ J}$) ao atingir o limite \texttt{MAX\_PHASE2\_STEPS = 97}.
+\end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth,height=0.76\textheight,keepaspectratio]{fig10_3d_ood_G1_G2_detail.png}
+  \caption{Prancha anatômica OOD multi-suporte \texttt{G1} (dupla aba $30^\circ$) e \texttt{G2} (ponte bi-apoiada MBB pino + rolete): AlphaBuild Gen~16 \texttt{best} em cima e BESO~3D Pareto embaixo.}
+  \label{fig:plate_g12}
+\end{figure}
+
+Na Prancha~\ref{fig:plate_g34} (obstáculo interno e domínio 3D espesso):
+
+\begin{itemize}
+  \item \textbf{\texttt{G3} (janela proibida central, $\Delta = +0{,}0850$):} maior margem da suíte. Ambos os métodos respeitam estritamente a máscara \texttt{domain\_mask\_blob} ($x \in [18, 38]$, $y \in [10, 22]$), mas o AlphaBuild contorna a abertura por banzos superiores e inferiores significativamente mais leves ($V = 7{,}71\%$ vs.\ $12{,}97\%$, vacuidade $59{,}69\%$, convergindo em $39$ passos de Fase~2) e com menor deslocamento máximo ($229{,}52$ vs.\ $360{,}12$).
+  \item \textbf{\texttt{G4} (bloco espesso $48\times 24\times 12$, $\Delta = +0{,}0176$):} primeira vitória da linhagem em malha espessa multirresolução (salto de $+0{,}1132$ sobre a Gen~14) e segundo caso de \textbf{dominância estrita em rigidez}: a massa quase igual ($10{,}89\%$ vs.\ $10{,}45\%$), o AlphaBuild reduz o compliance em $17{,}2\%$ ($191{,}29$ contra $230{,}97\text{ J}$) e o deslocamento máximo em $28\times$ ($7{,}50$ contra $211{,}72$), aproveitando a largura completa $Z = 12$ no corte A--A' para absorver a torção da carga excêntrica.
+\end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth,height=0.76\textheight,keepaspectratio]{fig11_3d_ood_G3_G4_detail.png}
+  \caption{Prancha anatômica OOD \texttt{G3} (janela proibida com contorno exato do \texttt{domain\_mask}) e \texttt{G4} (domínio 3D espesso $48\times 24\times 12$, carga excêntrica em $Z$): AlphaBuild Gen~16 \texttt{best} em cima e BESO~3D Pareto embaixo.}
+  \label{fig:plate_g34}
+\end{figure}
+
+\FloatBarrier
+
+% =============================================================================
+\section{Parte V --- Discussão Crítica de Engenharia Estrutural}
+\sectionmark{Parte V --- Discussão Crítica}
+
+\subsection[Regimes de rigidez versus massa]{Separação dos dois mecanismos de vitória: rigidez estrita versus regime de baixa massa}
+
+A análise conjunta da Tabela~\ref{tab:full_scenarios} e da Figura~\ref{fig:pareto} impede interpretações simplistas do score agregado. Nas oito vitórias obtidas pelo AlphaBuild Gen~16 \texttt{best}, atuam dois mecanismos fisicamente distintos:
+
+\begin{enumerate}
+  \item \textbf{Dominância estrita em rigidez (\texttt{S6} e \texttt{G4}):} o AlphaBuild obtém compliance substancialmente menor ($-9{,}4\%$ em \texttt{S6} e $-17{,}2\%$ em \texttt{G4}) sob fração volumétrica praticamente empatada com o BESO ($+0{,}02\text{ p.p.}$ e $+0{,}44\text{ p.p.}$). Nesses cenários, a solução neural domina o método evolucionário inclusive se a métrica fosse exclusivamente a minimização de flexibilidade.
+  \item \textbf{Regime de massa reduzida (\texttt{S1}, \texttt{S2}, \texttt{S4}, \texttt{S5}, \texttt{G1} e \texttt{G3}):} o AlphaBuild localiza pontos de operação sensivelmente mais leves ($7{,}50\%$--$9{,}13\%$ contra $9{,}91\%$--$16{,}99\%$ do BESO), trocando compliance bruto maior por forte economia de volume que eleva a recompensa composta $R_{\text{v3.3}}$ e, em quatro desses seis cenários (\texttt{S1}, \texttt{S2}, \texttt{S4} e \texttt{G3}), produz inclusive menor deslocamento nodal máximo $u_{\max}$.
+\end{enumerate}
+
+O confronto permanece estritamente justo porque o ponto BESO~3D Pareto é selecionado sob a mesma função $R_{\text{v3.3}}$ ao longo de toda a sua trajetória de volume. Ainda assim, do ponto de vista de projeto estrutural, essa separação merece destaque explícito no TCC: estruturas regidas por estados limites de serviço severos (restrição estrita de flecha) demandariam recalibração dos pesos entre rigidez ($0{,}90$) e massa ($0{,}55$) na função de recompensa.
+
+\subsection[Interpretação rigorosa das derrotas em G2 e S3]{Interpretação mecânica das derrotas residuais (\texttt{G2} e \texttt{S3})}
+
+No cenário \textbf{\texttt{G2\_bridge\_mbb}}, convém registrar a física sem ambiguidade: \textbf{compliance menor é melhor}. O BESO~3D Pareto alcançou $C = 50{,}20\text{ J}$ e $u_{\max} = 1{,}75$ ao esculpir, a partir do bloco cheio inicial, um arco comprimido superior e um tirante tracionado inferior separados por uma cavidade central aberta ($\text{Hol} = 54{,}35\%$), maximizando o braço de alavanca interno $z_{\text{ef}}$. O AlphaBuild, embora tenha reconectado ambos os apoios de forma confiável ($P_1 = 27$) e utilizado $1{,}02\text{ p.p.}$ menos material ($12{,}21\%$ vs.\ $13{,}23\%$), manteve uma seção-arco compacta ($\text{Hol} = 6{,}39\%$) que esgotou o orçamento \texttt{MAX\_PHASE2\_STEPS = 97} antes de abrir o núcleo, resultando em compliance $51{,}8\%$ maior ($76{,}21\text{ J}$) e margem $\Delta = -0{,}0331$. Já em \textbf{\texttt{S3}}, a diferença ($-0{,}0109$) reflete apenas pequena margem de rigidez ($171{,}09$ vs.\ $162{,}86\text{ J}$) a volumes quase idênticos, sem defeito topológico.
+
+\subsection[Independência morfológica, eficiência MEF e calibração]{Independência morfológica, eficiência em MEF e dinâmica de épocas}
+
+Três evidências complementares emergem da Tabela~\ref{tab:dynamics}. Primeira: a sobreposição volumétrica média de $\text{IoU} = 0{,}287$ ($\text{Dice} = 0{,}436$), combinada a $\texttt{cc6} = 1$ e $\texttt{cb3d} = 0$ em $10/10$ cenários, confirma que o AlphaBuild sintetiza famílias geométricas próprias, limpas e livres de instabilidades numéricas de padrão xadrez. Segunda: na Fase~2, o AlphaBuild exige em média $62{,}3$ chamadas de MEF frente a $84{,}8$ iterações do BESO~3D até o ponto Pareto ($-26{,}5\%$), graças à conectividade inicial obtida sem MEF na Fase~1 ($25{,}3$ passos em média). Terceira: em \texttt{G4}, a rede venceu em rigidez mesmo com \texttt{Value MAE} mais alto ($0{,}1415$), pois o MCTS ancora o estado atual no cálculo exato de MEF e depende sobretudo do ranqueamento relativo entre candidatos. Por fim, o desempenho superior da Época~1 (\texttt{best}) sobre as Épocas~4 e~5 indica que, partindo da bacia suave do \texttt{v57\_gen15\_swa} em uma janela limpa, uma passagem com \texttt{--multisup-p1-weight 2.0} bastou para consolidar \texttt{G2} sem induzir o sobreajuste observado no fim do ciclo de cinco épocas.
+
+% =============================================================================
+\section{Parte VI --- Limitações Metodológicas, Riscos e Fronteira Pré-Cega}
+\sectionmark{Parte VI --- Limitações e Riscos}
+
+\begin{enumerate}
+  \item \textbf{Estatuto estritamente pré-cego:} os candidatos complementares \texttt{swa} e \texttt{last} da Geração~16 ainda finalizam avaliação oficial para fechamento de \texttt{v57\_final\_promotion.json}, e a \textbf{Suíte Cega T1--T6} ainda não foi executada. Nenhuma conclusão definitiva de superioridade generalizada deve ser proclamada antes do veredito único em T1--T6.
+  \item \textbf{Risco de viés de seleção iterativo em S1--S6 + G1--G4:} embora nenhum dos 10~cenários de avaliação integre o conjunto de treino, os ajustes sucessivos entre a Geração~9 e a Geração~16 foram guiados pelo diagnóstico agregado sobre essa suíte. A validação cega única em T1--T6 é o mecanismo indispensável para mensurar a generalização isenta desse viés.
+  \item \textbf{Limites de poder estatístico em amostras pequenas ($n = 10$, OOD $n = 4$):} com apenas quatro cenários OOD, uma única derrota moderada (\texttt{G2} $= -0{,}0331$) faz com que cerca de $8\%$ das reamostragens de bootstrap sorteiem múltiplas réplicas de \texttt{G2} e cruzem zero ($\text{IC~95\%} = [-0{,}0077,\; +0{,}0821]$), mesmo com média $+0{,}0372$ e $3/4$ vitórias. A mesma prudência interpretativa aplicar-se-á à amostra de $n = 6$ cenários em T1--T6.
+  \item \textbf{Escopo físico do simulador:} o ambiente modela elasticidade linear isotrópica em pequenos deslocamentos sobre grade uniforme, sem restrições explícitas de tensão admissível (von Mises), flambagem local/global, peso próprio ou restrições de manufatura.
+  \item \textbf{Dependência de heurísticas na fase de treinamento:} o destravamento de mínimos locais exigiu heurísticas restritas à coleta e ao treinamento (guias analíticos de Fase~1, bloqueio de remoção na Fase~1 em autojogo, torneios contrafactuais e ponderação \texttt{AWR}). Embora ausentes na inferência pura \texttt{v4.5}, a eliminação progressiva dessas heurísticas --- em conjunto com a evolução arquitetural da \texttt{Phys-UViT~3D} --- constitui a agenda central de trabalhos futuros.
+\end{enumerate}
+
+% =============================================================================
+\section{Parte VII --- Protocolo de Congelamento e Próximo Marco (T1--T6)}
+\sectionmark{Parte VII --- Protocolo Suíte Cega T1--T6}
+
+Concluídas as avaliações oficiais dos candidatos \texttt{v57\_gen16\_\allowbreak swa} e \texttt{v57\_gen16\_\allowbreak last}, o manifesto de promoção (\texttt{v57\_final\_\allowbreak promotion.json}) definirá o campeão único pré-cego. Em seguida, a Fase~4 executará o protocolo irreversível de teste cego por meio do comando:
+\begin{verbatim}
+python scripts/evaluate_blind_suite_t1_t6.py --mode run-blind
+\end{verbatim}
+organizado em três etapas sequenciais:
+
+\begin{enumerate}
+  \item \textbf{Congelamento criptográfico prévio:} gravação de \texttt{blind\_t1\_t6\_\allowbreak freeze\_manifest.json} contendo o hash \texttt{SHA-256} do checkpoint campeão único, o commit Git, a semente (\texttt{2026}), os parâmetros de inferência pura \texttt{v4.5} (\texttt{forbid\_p1\_\allowbreak remove = False}) e o hash \texttt{SHA-256} da suíte T1--T6 antes da primeira simulação.
+  \item \textbf{Execução única pareada:} avaliação de AlphaBuild e do baseline BESO~3D Pareto nos 6~cenários inéditos da Tabela~\ref{tab:blind_suite}, com trava anti-sobrescrita em \texttt{blind\_t1\_t6\_\allowbreak verdict.json}.
+  \item \textbf{Veredito formal e integração ao TCC:} emissão automática de \texttt{VITORIA} ($6/6$ conectados, $\bar{\Delta} > 0$, $\text{IC}_{95,\text{inf}} > 0$ e $\ge 4/6$ vitórias ou $0$ derrotas), \texttt{EMPATE\_TECNICO} ($6/6$ conectados e IC cruzando zero) ou \texttt{DERROTA} (qualquer desconexão ou $\text{IC}_{95,\text{sup}} < 0$). Somente após esse veredito o manuscrito do TCC receberá os números definitivos e as capturas oficiais do AlphaBuilder Studio.
+\end{enumerate}
+
+\begin{table}[H]
+  \centering
+  \caption{Composição dos 6 cenários inéditos da Suíte Cega Congelada T1--T6 (Decisão D9), ainda não executada na data deste relatório pré-cego.}
+  \label{tab:blind_suite}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}llcc@{}}
+    \toprule
+    Identificador Cego & Desafio Estrutural Inédito & Resolução & Condição de Contorno \\
+    \midrule
+    \texttt{T1\_cantilever\_asymmetric\_top} & Balanço assimétrico superior de longo vão & $64\times 32\times 8$ & \texttt{FULL\_CLAMP} \\
+    \texttt{T2\_multiload\_3d\_dual} & Duas cargas simultâneas 3D assimétricas & $64\times 32\times 8$ & \texttt{FULL\_CLAMP} \\
+    \texttt{T3\_double\_keepout\_cantilever} & Balanço com duas janelas proibidas (\texttt{domain\_mask}) & $64\times 32\times 8$ & \texttt{KEEPOUT\_WINDOW} \\
+    \texttt{T4\_unseen\_res\_56x28x8} & Resolução tridimensional nunca vista no treino & $56\times 28\times 8$ & \texttt{RAIL\_XY} \\
+    \texttt{T5\_bridge\_mbb\_asymmetric} & Ponte bi-apoiada MBB com carga assimétrica ($x = 20$) & $64\times 32\times 8$ & \texttt{BRIDGE\_MBB} \\
+    \texttt{T6\_corner\_l\_3d\_angled} & Apoio de canto em L com carga 3D inclinada & $64\times 32\times 8$ & \texttt{CORNER\_L} \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\subsection*{Rastreabilidade e reprodutibilidade dos artefatos}
+
+Todos os números, testes de hipótese, curvas de dinâmica e renderizações volumétricas tridimensionais deste relatório foram extraídos diretamente dos bancos SQLite oficiais de avaliação (\texttt{eval\_v57\_gen16\_\allowbreak best\_canonical.db} e \texttt{eval\_v57\_gen16\_\allowbreak best\_ood.db}), do comparativo oficial \texttt{compare\_beso\_\allowbreak gen16\_best.json} (gerado em \texttt{2027-01-01T15:36:17Z}) e da base de referência \texttt{data/analysis/beso3d\_geometries.npz}. Para garantir reprodutibilidade integral no repositório sem versionar bancos SQLite pesados ou pesos \texttt{.pt}, os artefatos compactos e o gerador gráfico encontram-se versionados na branch \texttt{feat/stage6-v44-gate-a}:
+
+\begin{itemize}
+  \item \textbf{Snapshots compactos de auditoria} (\path{data/analysis/v57_gen16_best/}): \path{compare_beso_v57_gen16_best.json}, \path{alphabuild_gen16_best_geometries.npz} (10 grades binárias 3D finais) e \path{gen16_best_trajectories.json} (curvas passo a passo de Fase~2, \texttt{cc6}, \texttt{cb3d}, \texttt{IoU}/\texttt{Dice} e \texttt{Value MAE}).
+  \item \textbf{Gerador reproduzível das 11 figuras (300~DPI):} \path{scripts/generate_v57_gen16_best_study_figures.py}, gravando todas as pranchas em \path{docs/figures/gen16_best/}.
+  \item \textbf{Fontes pareadas do manuscrito técnico:} \path{docs/alphabuilder_stage6_v57_gen16_best_estudo_tecnico.md} e \texttt{.tex}, compiláveis com \texttt{xelatex} em duas passagens sem avisos de formatação.
+\end{itemize}
+
+\end{document}
