@@ -1,0 +1,434 @@
+{
+  "generated_at_utc": "2027-01-01T17:16:07.478688+00:00",
+  "sources": {
+    "alphaBuild": "eval_v57_gen16_best_canonical.db + eval_v57_gen16_best_ood.db (Gen16 best v5.7b)",
+    "beso": "beso3d_pareto_showcase.db convertido de beso3d_geometries.npz + beso3d_benchmark_results.json",
+    "metrics": "metricas_oficiais.json = compare_beso_v57_gen16_best.json 2027-01-01T15:36:17Z",
+    "app": "AlphaBuilder Studio HEAD v4.3.0 (commit 87f763d), binário nativo x86_64 compilado localmente, SQLite/WebGL reais"
+  },
+  "sets": {
+    "capturas_studio": [
+      {
+        "file": "capturas_studio/G1_alphabuild_vs_beso_pareto_compare.png",
+        "width": 1702,
+        "height": 1362,
+        "mode": "RGB",
+        "bytes": 291590,
+        "sha256": "50de848b9bbd2c011c9870a8f70466eda8632e491b8ee23d4eb446e245e6f146"
+      },
+      {
+        "file": "capturas_studio/G2_alphabuild_vs_beso_pareto_compare.png",
+        "width": 1702,
+        "height": 1362,
+        "mode": "RGB",
+        "bytes": 295001,
+        "sha256": "517ab163604bac4557bf6577e2d5843f376a5d32943e9a41627c17edec3543e8"
+      },
+      {
+        "file": "capturas_studio/G3_alphabuild_vs_beso_pareto_compare.png",
+        "width": 1702,
+        "height": 1362,
+        "mode": "RGB",
+        "bytes": 281471,
+        "sha256": "45084f7965aabb150a70cf52b6ce91df23e0e7f72dbd95ca1586eeff60778908"
+      },
+      {
+        "file": "capturas_studio/G4_alphabuild_vs_beso_pareto_compare.png",
+        "width": 1702,
+        "height": 1362,
+        "mode": "RGB",
+        "bytes": 272960,
+        "sha256": "e1a82808ea0649f26090e4c51b8b9d3ad7f43a71857dabd3703d79d7c8cb5ccf"
+      },
+      {
+        "file": "capturas_studio/S1_alphabuild_vs_beso_pareto_compare.png",
+        "width": 1702,
+        "height": 1362,
+        "mode": "RGB",
+        "bytes": 295812,
+        "sha256": "b453c8ef8042f56154adab509514bf12064ea1ba710394c8a92f790d8efe8e69"
+      },
+      {
+        "file": "capturas_studio/S2_alphabuild_vs_beso_pareto_compare.png",
+        "width": 1702,
+        "height": 1362,
+        "mode": "RGB",
+        "bytes": 307476,
+        "sha256": "e7359699c97a1c56324b775ff16a324992594f4148be1c0d9d8dcb3f7fcb8e4e"
+      },
+      {
+        "file": "capturas_studio/S3_alphabuild_vs_beso_pareto_compare.png",
+        "width": 1702,
+        "height": 1362,
+        "mode": "RGB",
+        "bytes": 271602,
+        "sha256": "79fc9e68c5bb7f9bb06e2723104dfa2cc9edfe89de68de0781447b9e9b3c1505"
+      },
+      {
+        "file": "capturas_studio/S4_alphabuild_vs_beso_pareto_compare.png",
+        "width": 1702,
+        "height": 1362,
+        "mode": "RGB",
+        "bytes": 306108,
+        "sha256": "d717320bae8948b9ad606a4b3e0b9f0502cd4a1794d842a225e95a25f8b440e0"
+      },
+      {
+        "file": "capturas_studio/S5_alphabuild_vs_beso_pareto_compare.png",
+        "width": 1702,
+        "height": 1362,
+        "mode": "RGB",
+        "bytes": 298111,
+        "sha256": "1865e3d5364b09de625c1c4fee3ceb3fa75f1dc0229a54a7841d7035df777ecf"
+      },
+      {
+        "file": "capturas_studio/S6_alphabuild_vs_beso_pareto_compare.png",
+        "width": 1702,
+        "height": 1362,
+        "mode": "RGB",
+        "bytes": 255521,
+        "sha256": "e4409a7f1c83bb6d354849b41e270e11b65efd823764f5bc936b297f1ea5b2fe"
+      }
+    ],
+    "export_4k": [
+      {
+        "file": "export_4k/G1_alphabuild_vs_beso_pareto_4k.png",
+        "width": 3840,
+        "height": 2160,
+        "mode": "RGBA",
+        "bytes": 566338,
+        "sha256": "ce9fa0fd2a04e9a32dbe5dc19050466bb8b0933f9db5d8f0b19f0c2c7a968f21",
+        "margins_px_pane_L": [
+          239,
+          225,
+          616,
+          838
+        ],
+        "margins_px_pane_R": [
+          239,
+          119,
+          616,
+          680
+        ]
+      },
+      {
+        "file": "export_4k/G2_alphabuild_vs_beso_pareto_4k.png",
+        "width": 3840,
+        "height": 2160,
+        "mode": "RGBA",
+        "bytes": 578101,
+        "sha256": "266e188907249c54aafc2fe5ac9acb94bd2e3933fce2d6b9c8de3a32294243f3",
+        "margins_px_pane_L": [
+          290,
+          112,
+          740,
+          498
+        ],
+        "margins_px_pane_R": [
+          290,
+          112,
+          723,
+          498
+        ]
+      },
+      {
+        "file": "export_4k/G3_alphabuild_vs_beso_pareto_4k.png",
+        "width": 3840,
+        "height": 2160,
+        "mode": "RGBA",
+        "bytes": 550642,
+        "sha256": "4773731ae3dc873f109f7bff456c712f438ffdb98f05b7a99984ff821c6dfd45",
+        "margins_px_pane_L": [
+          239,
+          167,
+          616,
+          821
+        ],
+        "margins_px_pane_R": [
+          239,
+          67,
+          616,
+          741
+        ]
+      },
+      {
+        "file": "export_4k/G4_alphabuild_vs_beso_pareto_4k.png",
+        "width": 3840,
+        "height": 2160,
+        "mode": "RGBA",
+        "bytes": 576870,
+        "sha256": "3f7c1a691c65d14dff947efea957a2b3f8241010d062b2789757c905cc9ac2d5",
+        "margins_px_pane_L": [
+          310,
+          213,
+          688,
+          874
+        ],
+        "margins_px_pane_R": [
+          310,
+          213,
+          688,
+          802
+        ]
+      },
+      {
+        "file": "export_4k/S1_alphabuild_vs_beso_pareto_4k.png",
+        "width": 3840,
+        "height": 2160,
+        "mode": "RGBA",
+        "bytes": 596938,
+        "sha256": "5db3042194ea4fb2e44876456e3c44d43dad95054da5a8b257a388f5052f9e56",
+        "margins_px_pane_L": [
+          239,
+          89,
+          616,
+          785
+        ],
+        "margins_px_pane_R": [
+          239,
+          54,
+          616,
+          722
+        ]
+      },
+      {
+        "file": "export_4k/S2_alphabuild_vs_beso_pareto_4k.png",
+        "width": 3840,
+        "height": 2160,
+        "mode": "RGBA",
+        "bytes": 599719,
+        "sha256": "c8e365f98f48d2b1163cac8d44fd5cf8e9e5a3d8417e4fb680ee9b07f5c31bc7",
+        "margins_px_pane_L": [
+          239,
+          136,
+          616,
+          579
+        ],
+        "margins_px_pane_R": [
+          239,
+          138,
+          616,
+          499
+        ]
+      },
+      {
+        "file": "export_4k/S3_alphabuild_vs_beso_pareto_4k.png",
+        "width": 3840,
+        "height": 2160,
+        "mode": "RGBA",
+        "bytes": 517900,
+        "sha256": "8680e94b151b73a132438d2abd8301007b990ed88570ea1d193f2585ed3cba2a",
+        "margins_px_pane_L": [
+          239,
+          587,
+          616,
+          902
+        ],
+        "margins_px_pane_R": [
+          239,
+          570,
+          616,
+          911
+        ]
+      },
+      {
+        "file": "export_4k/S4_alphabuild_vs_beso_pareto_4k.png",
+        "width": 3840,
+        "height": 2160,
+        "mode": "RGBA",
+        "bytes": 591313,
+        "sha256": "ddf3ac6f2095b9e47422a7be38ff52c78ad802fb85b757df528e0c82d8bf31a5",
+        "margins_px_pane_L": [
+          239,
+          213,
+          616,
+          830
+        ],
+        "margins_px_pane_R": [
+          239,
+          123,
+          616,
+          681
+        ]
+      },
+      {
+        "file": "export_4k/S5_alphabuild_vs_beso_pareto_4k.png",
+        "width": 3840,
+        "height": 2160,
+        "mode": "RGBA",
+        "bytes": 584443,
+        "sha256": "687fe1a3b650945ce22339fa6140ae5c9e2db34b9e6787a0da6d30e354a2e653",
+        "margins_px_pane_L": [
+          239,
+          357,
+          616,
+          796
+        ],
+        "margins_px_pane_R": [
+          239,
+          314,
+          616,
+          734
+        ]
+      },
+      {
+        "file": "export_4k/S6_alphabuild_vs_beso_pareto_4k.png",
+        "width": 3840,
+        "height": 2160,
+        "mode": "RGBA",
+        "bytes": 482313,
+        "sha256": "1ba316e581066ac434292a92ba727b3e12dd32ddfe060f7c56cec67c155ce136",
+        "margins_px_pane_L": [
+          239,
+          788,
+          616,
+          916
+        ],
+        "margins_px_pane_R": [
+          239,
+          775,
+          616,
+          933
+        ]
+      }
+    ],
+    "laminas_A4": [
+      {
+        "file": "laminas_A4/00_visao_geral_Gen16_best_vs_BESO_A4_300dpi.png",
+        "width": 2480,
+        "height": 3508,
+        "mode": "RGB",
+        "bytes": 422114,
+        "sha256": "1f4c0628e5883bd7b58b4e78e8502b62f92d20b5373250fb6c33218f75e52cb7",
+        "dpi": [
+          300.0,
+          300.0
+        ]
+      },
+      {
+        "file": "laminas_A4/01_S1_AlphaBuild_vs_BESO_A4_300dpi.png",
+        "width": 2480,
+        "height": 3508,
+        "mode": "RGB",
+        "bytes": 726208,
+        "sha256": "52fa19bdad5d474351eb01f1e23cb468b8a139a7268959ada4ba4f5afa96bb57",
+        "dpi": [
+          300.0,
+          300.0
+        ]
+      },
+      {
+        "file": "laminas_A4/02_S2_AlphaBuild_vs_BESO_A4_300dpi.png",
+        "width": 2480,
+        "height": 3508,
+        "mode": "RGB",
+        "bytes": 763548,
+        "sha256": "9302e11223c37c5dc9ad911f09ef716821293cf4435abdc7e72e0a56de36ae1d",
+        "dpi": [
+          300.0,
+          300.0
+        ]
+      },
+      {
+        "file": "laminas_A4/03_S3_AlphaBuild_vs_BESO_A4_300dpi.png",
+        "width": 2480,
+        "height": 3508,
+        "mode": "RGB",
+        "bytes": 811678,
+        "sha256": "b5aae0a31c347486a22ec494450cf04d7b893a33e623a8627e59181092991e92",
+        "dpi": [
+          300.0,
+          300.0
+        ]
+      },
+      {
+        "file": "laminas_A4/04_S4_AlphaBuild_vs_BESO_A4_300dpi.png",
+        "width": 2480,
+        "height": 3508,
+        "mode": "RGB",
+        "bytes": 738305,
+        "sha256": "8ca243cf44e16c80890f572ee69f297a68cad87c29cc01c68df0f8c7474687eb",
+        "dpi": [
+          300.0,
+          300.0
+        ]
+      },
+      {
+        "file": "laminas_A4/05_S5_AlphaBuild_vs_BESO_A4_300dpi.png",
+        "width": 2480,
+        "height": 3508,
+        "mode": "RGB",
+        "bytes": 775548,
+        "sha256": "914f5054038224cc58125e806802c2ff073d840c3f28f6d812f4fad0b1c0dca6",
+        "dpi": [
+          300.0,
+          300.0
+        ]
+      },
+      {
+        "file": "laminas_A4/06_S6_AlphaBuild_vs_BESO_A4_300dpi.png",
+        "width": 2480,
+        "height": 3508,
+        "mode": "RGB",
+        "bytes": 849036,
+        "sha256": "94ddc5c035d769a0570cabc44441c52f072e453bf778658fa230343d64591264",
+        "dpi": [
+          300.0,
+          300.0
+        ]
+      },
+      {
+        "file": "laminas_A4/07_G1_AlphaBuild_vs_BESO_A4_300dpi.png",
+        "width": 2480,
+        "height": 3508,
+        "mode": "RGB",
+        "bytes": 705529,
+        "sha256": "3a0ffaec3a397d18adb7f806ce01d0dae90bcbbfab8b6c8dab67f69caf3cd4a2",
+        "dpi": [
+          300.0,
+          300.0
+        ]
+      },
+      {
+        "file": "laminas_A4/08_G2_AlphaBuild_vs_BESO_A4_300dpi.png",
+        "width": 2480,
+        "height": 3508,
+        "mode": "RGB",
+        "bytes": 693906,
+        "sha256": "286e1772bcf9bd35fff68f3bbb703cf070387f461495b28908b46cd3b1362cfd",
+        "dpi": [
+          300.0,
+          300.0
+        ]
+      },
+      {
+        "file": "laminas_A4/09_G3_AlphaBuild_vs_BESO_A4_300dpi.png",
+        "width": 2480,
+        "height": 3508,
+        "mode": "RGB",
+        "bytes": 741091,
+        "sha256": "7b601c69b0ac8ffb60e6ede15c919998c7cafeba8b4e2c10c5ce587b61b5d005",
+        "dpi": [
+          300.0,
+          300.0
+        ]
+      },
+      {
+        "file": "laminas_A4/10_G4_AlphaBuild_vs_BESO_A4_300dpi.png",
+        "width": 2480,
+        "height": 3508,
+        "mode": "RGB",
+        "bytes": 769038,
+        "sha256": "50552a8237876d8b14ffc1e5a0c836e5825a27dec7a234c74d4e03739279c4e1",
+        "dpi": [
+          300.0,
+          300.0
+        ]
+      }
+    ]
+  },
+  "pdf": {
+    "file": "laminas_A4/laminas_TCC_Gen16_best_vs_BESO_A4.pdf",
+    "bytes": 5703569,
+    "sha256": "c7000d9331a5c4ee9dc023e539f7fcf3c1b732749cf09f0cf3b883dbb5d7a982"
+  }
+}

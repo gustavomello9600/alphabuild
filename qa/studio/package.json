@@ -1,0 +1,14 @@
+{
+  "name": "alphabuilder-studio-qa",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "QA E2E/regressão do AlphaBuilder Studio v4.3.0 (frontend real + IPC Tauri mockado) e evidências nativas",
+  "scripts": {
+    "qa": "node run_qa.mjs",
+    "visual": "node visual_audit.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.54.2"
+  }
+}
