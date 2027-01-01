@@ -325,8 +325,8 @@ def main() -> None:
         "--balanced-family-mode",
         type=str,
         default="v54",
-        choices=["v54", "v56", "v57"],
-        help="Slot schedule for --balanced-family-quota (`v57` allocates 3/12 multires 3D with nz=12, 2/12 BRIDGE_MBB, 2/12 extreme asym FULL_CLAMP)",
+        choices=["v54", "v56", "v57", "v57b"],
+        help="Slot schedule for --balanced-family-quota (`v57b` allocates 3/12 BRIDGE_MBB, 2/12 thick nz=12 multires, 2/12 extreme asym FULL_CLAMP)",
     )
     parser.add_argument(
         "--v55-sync-p1-chords",

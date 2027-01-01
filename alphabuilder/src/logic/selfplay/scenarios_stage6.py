@@ -519,6 +519,28 @@ BALANCED_FAMILY_SLOTS_V57: Tuple[str, ...] = (
     "corner_or_twoload",
 )
 
+# Stage 6 v5.7b surgical Gen-16 12-slot balanced quota:
+# - 3/12 = 25% true 2-support BRIDGE_MBB (9/36 episodes) to harden G2 Phase-1 transfer under pure v4.5
+# - 2/12 thick 3D nz=12 multires slots (6/36 episodes) keeping strong G4/multi-res representation
+#   without crowding out 64x32x8 multi-support scenes
+# - 2/12 extreme long-span asymmetric FULL_CLAMP (preserves S2 breakthrough), 2/12 RAIL_XY,
+#   1/12 dual_pad_angled, 1/12 keepout_window, 1/12 corner_or_twoload.
+# Strictly excludes canonical S1-S6, OOD G4 exact neighborhood, AND frozen blind test suite T1-T6.
+BALANCED_FAMILY_SLOTS_V57B: Tuple[str, ...] = (
+    "bridge_mbb",
+    "multires_3d_thick",
+    "full_clamp_asym_extreme",
+    "rail_xy_asym",
+    "bridge_mbb",
+    "dual_pad_angled",
+    "multires_3d_thick",
+    "full_clamp_asym_extreme",
+    "bridge_mbb",
+    "rail_xy_asym",
+    "keepout_window",
+    "corner_or_twoload",
+)
+
 
 def sample_balanced_family_scenario(
     slot_index: int,
@@ -526,7 +548,7 @@ def sample_balanced_family_scenario(
     mode: str = "v54",
 ) -> SelfPlayScenario:
     """
-    Deterministic 12-slot balanced family sampler for Stage 6 v5.4+/v5.6/v5.7 self-play so every
+    Deterministic 12-slot balanced family sampler for Stage 6 v5.4+/v5.6/v5.7/v5.7b self-play so every
     generation guarantees coverage across FULL_CLAMP (centered & asymmetric), RAIL_XY
     (centered, asymmetric & 3D eccentric), BRIDGE_MBB, KEEPOUT_WINDOW, DUAL_PAD_CLAMP,
     PARTIAL_CLAMP, multires 3D (`48x24x12` / `56x24x12` / `48x28x12` / `48x32x8` / `64x24x8`),
@@ -534,7 +556,9 @@ def sample_balanced_family_scenario(
     """
     r = rng if rng is not None else random.Random()
     m = str(mode).lower()
-    if m == "v57":
+    if m == "v57b":
+        slots = BALANCED_FAMILY_SLOTS_V57B
+    elif m == "v57":
         slots = BALANCED_FAMILY_SLOTS_V57
     elif m == "v56":
         slots = BALANCED_FAMILY_SLOTS_V56

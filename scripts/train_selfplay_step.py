@@ -621,6 +621,7 @@ def main() -> None:
     parser.add_argument("--awr-clip-max", type=float, default=4.0)
     parser.add_argument("--episode-len-norm", action="store_true", default=False, help="Normalize policy gradient weight by 1/n_pol_steps per episode (fixes 96-step heavy-episode bias)")
     parser.add_argument("--db-recency-weights", type=str, default="", help="Optional comma-separated recency multipliers aligned with --selfplay-dbs (e.g. '0.6,1.0,1.5')")
+    parser.add_argument("--multisup-p1-weight", type=float, default=1.0, help="Phase-1 GROWTH policy/op loss weight multiplier for multi-support BCs (BRIDGE_MBB, DUAL_PAD_CLAMP) (v5.7b)")
     parser.add_argument("--strict-stop-filter", action="store_true", default=False, help="Block STOP op_target supervision on overweight/MAX_PHASE2_STEPS/low-hollow trajectories (v5.7)")
     parser.add_argument("--stop-max-volume", type=float, default=0.140)
     parser.add_argument("--stop-min-hollow", type=float, default=0.20)
@@ -701,6 +702,7 @@ def main() -> None:
         awr_clip_max=args.awr_clip_max,
         episode_len_norm=args.episode_len_norm,
         db_recency_weights=db_rec_weights,
+        multisup_p1_weight=args.multisup_p1_weight,
         strict_stop_filter=args.strict_stop_filter,
         stop_max_volume=args.stop_max_volume,
         stop_min_hollow=args.stop_min_hollow,
@@ -792,6 +794,7 @@ def main() -> None:
                 f"p2_pol_min_hol={args.sp_policy_min_hollow:.2f} (masked={sp_train.p2_policy_masked_games_count}) | "
                 f"p1_pol_min_hol={args.sp_p1_policy_min_hollow:.2f} (masked={sp_train.p1_policy_masked_games_count}) | "
                 f"req_multisup={args.sp_require_multisup} (rej={sp_train.multisup_rejected_games_count}) | "
+                f"multisup_p1_w={args.multisup_p1_weight:.2f} | "
                 f"bp0_aux_prob={args.bp_empty_aux_prob} (lambda={args.lambda_bp_empty}) | bp_lr_mult={args.bp_head_lr_mult}"
             )
         print("=" * 64)

@@ -176,6 +176,7 @@ def test_v57_bridge_blueprint_has_open_hollow_arch_and_tie():
     bc = np.zeros((3, *res), dtype=np.float32)
     bc[:, 0, 0:6, :] = 1.0
     bc[1, 63, 0:6, :] = 1.0
+    # Top-deck MBB bridge (G2-like)
     forces = np.zeros((3, *res), dtype=np.float32)
     forces[1, 32, 29:31, 3:5] = -1.0
     cfg = {"x": 32, "y": 30, "z_start": 3, "z_end": 5, "bc_type": "BRIDGE_MBB"}
@@ -184,6 +185,38 @@ def test_v57_bridge_blueprint_has_open_hollow_arch_and_tie():
     hol, iy = measure_blueprint_truss_quality(bp > 0.35)
     assert hol >= 0.30, f"Expected hollow arch+tie MBB blueprint >= 0.30, got {hol:.3f}"
     assert iy >= 0.25, f"Expected high transverse inertia on MBB blueprint, got {iy:.3f}"
+    assert bool((bp[0, 0:6, :] > 0.35).any()) and bool((bp[63, 0:6, :] > 0.35).any())
+
+    # Bottom-deck symmetric MBB bridge (c_load ~= c_sup edge case) must also detect is_bridge=True!
+    f_bot = np.zeros((3, *res), dtype=np.float32)
+    f_bot[1, 32, 1:3, 3:5] = -1.0
+    cfg_bot = {"x": 32, "y": 2, "z_start": 3, "z_end": 5, "bc_type": "BRIDGE_MBB"}
+    bp_bot = build_euler_bernoulli_blueprint((bc[0], bc[1], bc[2]), (f_bot[0], f_bot[1], f_bot[2]), cfg_bot)
+    assert bp_bot is not None
+    hol_b, iy_b = measure_blueprint_truss_quality(bp_bot > 0.35)
+    assert hol_b >= 0.25, f"Expected open arch on bottom-deck MBB bridge, got hol={hol_b:.3f}"
+    assert iy_b >= 0.25
+    assert bool((bp_bot[0, 0:6, :] > 0.35).any()) and bool((bp_bot[63, 0:6, :] > 0.35).any())
+
+
+def test_v57b_balanced_quota_bridge_boost_and_zero_leakage():
+    thick_nz12 = 0
+    bridges = 0
+    for slot in range(36):
+        sc = sample_balanced_family_scenario(slot_index=slot, rng=random.Random(5716 + slot), mode="v57b")
+        if sc.resolution[2] == 12:
+            thick_nz12 += 1
+        if sc.bc_type == "BRIDGE_MBB":
+            bridges += 1
+        assert sc.resolution != (56, 28, 8), "Must never sample blind T4 unseen resolution!"
+        assert not is_near_ood_multires_scenario(sc.resolution, sc.load_config, sc.bc_type, tol_xy=2)
+        if sc.resolution == (64, 32, 8):
+            assert not is_near_canonical_scenario(sc.load_config, sc.bc_type, tol_xy=1)
+            assert not is_near_blind_scenario(sc.load_config, sc.bc_type, tol_xy=2)
+            if sc.bc_type == "BRIDGE_MBB":
+                assert abs(int(sc.load_config["x"]) - 20) >= 6, "Must stay outside blind T5 x=20"
+    assert bridges == 9, f"Expected 9/36 (3/12) BRIDGE_MBB in v57b quota, got {bridges}"
+    assert thick_nz12 == 6, f"Expected 6/36 (2/12) thick nz=12 in v57b quota, got {thick_nz12}"
 
 
 def test_v57_balanced_quota_thick_3d_coverage_zero_leakage_and_proxy_disjoint():
@@ -344,9 +377,19 @@ def test_v57_colab_notebook_integrity_and_inviolable_rules():
             assert "'--forbid-p1-remove'" not in eval_fn
         if "def collect_v57_sharded" in src:
             coll_fn = src.split("def collect_v57_sharded", 1)[1]
-            assert "'--balanced-family-mode', 'v57'" in coll_fn
+            assert "'--balanced-family-mode', str(balanced_family_mode)" in coll_fn
+            assert "balanced_family_mode: str = 'v57'" in src
             assert "'--forbid-p1-remove'" in coll_fn
             assert "'--v51-bp-source', 'neural_or_physics'" in coll_fn
+            assert "def state_dicts_equal" in src
+        if "GEN16_DB = collect_v57_sharded" in src:
+            assert "balanced_family_mode='v57b'" in src
+            assert "v57_gen15_train/swa_model.pt" in src
+            assert "'--multisup-p1-weight', '2.0'" in src
+            assert "'--res-balance-alpha', '0.25'" in src
+            assert "'--res-max-repeat', '4'" in src
+            assert "selfplay_v56_gen13.db" not in src
+            assert "state_dicts_equal" in src
 
 
 def test_v57_torch_weighted_policy_loss_and_swa_optional(tmp_path: Path):
@@ -395,3 +438,71 @@ def test_v57_torch_weighted_policy_loss_and_swa_optional(tmp_path: Path):
     assert swa is not None and swa.exists()
     loaded = torch.load(swa, map_location="cpu", weights_only=False)
     assert torch.allclose(loaded["model_state_dict"]["w"], torch.tensor([2.0, 4.0]))
+
+
+def test_v57b_multisup_p1_weight_boosts_only_multisup_growth_optional(tmp_path: Path):
+    pytest.importorskip("torch")
+    from alphabuilder.src.logic.storage import serialize_array, serialize_sparse, sparse_encode
+    from alphabuilder.src.neural.selfplay_dataset import SelfPlayDataset
+
+    res = (8, 8, 4)
+    bc = np.zeros((3, *res), dtype=np.float32)
+    bc[:, 0, 0:2, :] = 1.0
+    forces = np.zeros((3, *res), dtype=np.float32)
+    forces[1, 7, 3:5, 1:3] = -1.0
+    dens = np.ones(res, dtype=np.float32)
+    va = np.zeros(res, dtype=np.float32)
+    va[1, 1, 1] = 10.0
+    va_blob = serialize_sparse(*sparse_encode(va))
+    vr_blob = serialize_sparse(*sparse_encode(np.zeros(res, dtype=np.float32)))
+
+    db = tmp_path / "ms_p1.db"
+    conn = sqlite3.connect(str(db))
+    cur = conn.cursor()
+    cur.execute(
+        "CREATE TABLE games (game_id TEXT PRIMARY KEY, bc_masks_blob BLOB, forces_blob BLOB, "
+        "resolution TEXT, final_score REAL, domain_mask_blob BLOB, bc_type TEXT)"
+    )
+    cur.execute(
+        "CREATE TABLE game_steps (id INTEGER PRIMARY KEY AUTOINCREMENT, game_id TEXT, step INTEGER, "
+        "phase TEXT, density_blob BLOB, mcts_visit_add_blob BLOB, mcts_visit_remove_blob BLOB, "
+        "is_connected INTEGER, compliance_fem REAL, value_target REAL, fem_reward REAL, final_reward REAL, sed_map_blob BLOB)"
+    )
+    for gid, bc_type in (("g_bridge", "BRIDGE_MBB"), ("g_cant", "FULL_CLAMP")):
+        cur.execute(
+            "INSERT INTO games VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (gid, serialize_array(bc), serialize_array(forces), json.dumps(list(res)), 0.70, None, bc_type),
+        )
+        cur.execute(
+            "INSERT INTO game_steps (game_id, step, phase, density_blob, mcts_visit_add_blob, mcts_visit_remove_blob, "
+            "is_connected, compliance_fem, value_target, fem_reward, final_reward, sed_map_blob) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+            (gid, 0, "GROWTH", serialize_array(dens), va_blob, vr_blob, 0, None, 0.70, None, 0.70, None),
+        )
+        cur.execute(
+            "INSERT INTO game_steps (game_id, step, phase, density_blob, mcts_visit_add_blob, mcts_visit_remove_blob, "
+            "is_connected, compliance_fem, value_target, fem_reward, final_reward, sed_map_blob) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+            (gid, 1, "REFINEMENT", serialize_array(dens), va_blob, vr_blob, 1, 120.0, 0.70, 0.70, 0.70, None),
+        )
+    conn.commit()
+    conn.close()
+
+    ds = SelfPlayDataset(
+        [db],
+        augment=False,
+        include_probes=False,
+        awr_beta=0.25,
+        awr_clip_min=0.50,
+        awr_clip_max=2.5,
+        episode_len_norm=True,
+        db_recency_weights=[1.6],
+        multisup_p1_weight=2.0,
+    )
+    weights = {}
+    for idx in range(len(ds)):
+        gid = ds._game_idx_to_id[int(ds._game_indices[idx])]
+        ph = int(ds._phases[idx])
+        weights[(gid, ph)] = float(ds._policy_weights[idx])
+
+    assert weights[("g_bridge", 0)] == pytest.approx(3.2, abs=1e-4)  # 1.6 recency * 2.0 multisup boost
+    assert weights[("g_cant", 0)] == pytest.approx(1.6, abs=1e-4)    # single-support Phase-1 untouched
+    assert weights[("g_bridge", 1)] == pytest.approx(1.0, abs=1e-4)  # Phase-2 uses AWR, not multisup_p1_weight
