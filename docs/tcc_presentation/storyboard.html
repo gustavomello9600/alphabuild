@@ -3,10 +3,12 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Um jogo de construir — Storyboard Interativo (DEC/UFS)</title>
+<title>Um jogo de construir — Storyboard Interativo v3 (DEC/UFS)</title>
+<meta property="og:title" content="Um jogo de construir — Storyboard Interativo (DEC/UFS)" />
+<meta property="og:description" content="Otimização topológica estrutural 3D guiada por redes neurais profundas e AlphaBuilder Studio ao vivo." />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
 <script type="importmap">
 {
@@ -38,9 +40,9 @@
   --magenta: #FF2466;
   --amber: #F5B700;
 
-  --font-brand: "Syne", "Space Grotesk", sans-serif;
+  /* Stylized Computer Modern Display + AlphaBuilder Studio UI + Tabular Mono */
+  --font-display: "Instrument Serif", Georgia, serif;
   --font-ui: "Space Grotesk", system-ui, sans-serif;
-  --font-serif: "Newsreader", Georgia, serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 }
 
@@ -58,12 +60,229 @@ html, body {
 :focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 .scene.light :focus-visible { outline-color: var(--dec-navy); }
 
-/* ==================== FULL-BLEED STAGE ==================== */
-.deck {
+/* ==================== FULL-BLEED STAGE & 16:9 MOBILE MOLD ==================== */
+.stage-shell {
   position: fixed;
   inset: 0;
   width: 100vw;
-  height: 100vh;
+  height: 100dvh;
+  background: var(--void);
+}
+.mobile-top-chrome,
+.mobile-bottom-hint {
+  display: none;
+}
+.stage-mold-outer {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.stage-mold-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.deck {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  container-type: size;
+}
+
+/* Mobile / Portrait 16:9 Theater Mold — content stays locked at 1440×810 (16:9), controls stay outside! */
+body.mobile-mold {
+  background: #04060a;
+  color: #eef2f8;
+}
+body.mobile-mold .reg-marks { display: none; }
+body.mobile-mold .stage-shell {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: stretch;
+  padding: max(12px, env(safe-area-inset-top)) 12px max(14px, env(safe-area-inset-bottom));
+  gap: 12px;
+  background: radial-gradient(120% 80% at 50% 42%, #0b1424 0%, #04060a 75%);
+}
+body.mobile-mold .mobile-top-chrome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 2px 4px;
+  flex-shrink: 0;
+}
+.mob-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #eef2f8;
+}
+.mob-brand img { width: 20px; height: 20px; display: block; }
+.mob-links {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+}
+.mob-links a {
+  color: rgba(238, 242, 248, 0.78);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(238, 242, 248, 0.35);
+  padding-bottom: 1px;
+}
+.mob-ratio-badge {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--cyan);
+  background: rgba(0, 240, 255, 0.10);
+  border: 1px solid rgba(0, 240, 255, 0.25);
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+body.mobile-mold .stage-mold-outer {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+body.mobile-mold .stage-mold-frame {
+  flex-shrink: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--void);
+  box-shadow:
+    0 22px 60px rgba(0, 0, 0, 0.72),
+    0 0 0 1px rgba(255, 255, 255, 0.13);
+}
+body.mobile-mold .deck {
+  inset: auto;
+  top: 0;
+  left: 0;
+  width: 1440px;
+  height: 810px;
+  transform-origin: top left;
+}
+
+/* External Bottom Controls completely OUTSIDE the 16:9 mold on mobile */
+body.mobile-mold .stage-bar {
+  position: static;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(13, 18, 29, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  color: rgba(238, 242, 248, 0.90) !important;
+  pointer-events: auto;
+}
+body.mobile-mold .stage-bar.is-dark::before { display: none; }
+body.mobile-mold .bar-left {
+  justify-content: space-between;
+  font-size: 13px;
+}
+body.mobile-mold .bar-left a { display: none; }
+body.mobile-mold .bar-progress {
+  justify-content: center;
+  gap: 6px;
+}
+body.mobile-mold .prog-dash {
+  flex: 1;
+  max-width: 44px;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.24) !important;
+}
+body.mobile-mold .prog-dash.active {
+  background: var(--cyan) !important;
+}
+body.mobile-mold .bar-right {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 8px;
+}
+body.mobile-mold .bar-btn {
+  justify-content: center;
+  min-height: 40px;
+  padding: 8px 14px;
+  font-size: 13px;
+  color: #eef2f8;
+  border-color: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.06);
+}
+body.mobile-mold #btn-prev { order: 1; }
+body.mobile-mold #btn-grid { order: 2; }
+body.mobile-mold #btn-next { order: 3; background: rgba(0, 240, 255, 0.14); border-color: rgba(0, 240, 255, 0.40); color: var(--cyan); }
+body.mobile-mold .mobile-bottom-hint {
+  display: block;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: rgba(148, 163, 184, 0.72);
+}
+
+/* External Scene Sub-Controls Strip (outside 16:9 mold on mobile portrait) */
+.mobile-scene-controls {
+  display: none;
+}
+body.mobile-mold .mobile-scene-controls {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 2px 4px;
+  flex-shrink: 0;
+  -webkit-overflow-scrolling: touch;
+}
+body.mobile-mold .mobile-scene-controls::-webkit-scrollbar { display: none; }
+body.mobile-mold .mobile-scene-controls:empty { display: none; }
+.mob-sub-btn {
+  cursor: pointer;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(15, 23, 42, 0.75);
+  color: rgba(226, 232, 240, 0.85);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 7px 13px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.mob-sub-btn.active {
+  background: rgba(0, 240, 255, 0.18);
+  border-color: rgba(0, 240, 255, 0.48);
+  color: var(--cyan);
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  body.mobile-mold .mobile-scene-controls { display: none; }
+}
+
+/* Compact external bar in phone landscape so 16:9 mold gets max height */
+@media (max-height: 500px) and (orientation: landscape) {
+  body.mobile-mold .stage-shell { padding: 6px 12px; gap: 6px; }
+  body.mobile-mold .mobile-top-chrome { display: none; }
+  body.mobile-mold .mobile-bottom-hint { display: none; }
+  body.mobile-mold .stage-bar {
+    flex-direction: row;
+    align-items: center;
+    padding: 6px 12px;
+    gap: 12px;
+  }
+  body.mobile-mold .bar-right { display: flex; }
+  body.mobile-mold .bar-btn { min-height: 32px; padding: 4px 10px; font-size: 12px; }
+  body.mobile-mold .prog-dash { flex: none; width: 18px; }
 }
 .scene {
   position: absolute;
@@ -82,12 +301,57 @@ html, body {
   z-index: 2;
 }
 .scene.light {
-  background: radial-gradient(120% 100% at 88% 18%, #edf3fb 0%, var(--paper) 64%);
+  background: radial-gradient(120% 100% at 88% 16%, #edf3fb 0%, var(--paper) 64%);
   color: var(--ink);
 }
 .scene.dark {
   background: radial-gradient(110% 90% at 62% 24%, #0f1d33 0%, #070b14 58%, #050608 100%);
   color: var(--ink-d);
+}
+
+/* ==================== LUSION V3 REGISTRATION CROSSHAIRS (+) ==================== */
+.reg-marks {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+}
+.reg-mark {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  opacity: 0.34;
+  transition: color 250ms ease, opacity 250ms ease;
+}
+.reg-mark::before, .reg-mark::after {
+  content: "";
+  position: absolute;
+  background: currentColor;
+}
+.reg-mark::before { left: 5px; top: 0; width: 1px; height: 11px; }
+.reg-mark::after  { top: 5px; left: 0; width: 11px; height: 1px; }
+.reg-tl { top: 14px; left: 14px; }
+.reg-tr { top: 14px; right: 14px; }
+.reg-bl { bottom: 48px; left: 14px; }
+.reg-br { bottom: 48px; right: 14px; }
+.reg-marks.is-light { color: var(--dec-navy); }
+.reg-marks.is-dark  { color: rgba(238, 242, 248, 0.72); }
+
+/* Subtle Heron AI CAD millimeter ruler along top perimeter of Scene 1 */
+.cad-ruler-top {
+  position: absolute;
+  top: 0;
+  left: 36px;
+  right: 36px;
+  height: 12px;
+  pointer-events: none;
+  z-index: 3;
+  background-image:
+    repeating-linear-gradient(90deg, rgba(18, 45, 88, 0.16) 0 1px, transparent 1px 16px),
+    repeating-linear-gradient(90deg, rgba(18, 45, 88, 0.32) 0 1px, transparent 1px 80px);
+  background-size: 100% 5px, 100% 10px;
+  background-repeat: no-repeat;
+  background-position: top left;
 }
 
 /* Iris Portal Layer (Act I -> Act II signature reveal) */
@@ -100,12 +364,12 @@ html, body {
   clip-path: circle(0% at 50% 50%);
 }
 
-/* ==================== QUIET BOTTOM STAGE BAR (Reference Act II Style) ==================== */
+/* ==================== QUIET BOTTOM STAGE BAR ==================== */
 .stage-bar {
   position: fixed;
   left: 28px;
   right: 28px;
-  bottom: 16px;
+  bottom: 14px;
   z-index: 60;
   display: grid;
   grid-template-columns: 1fr auto 1fr;
@@ -115,13 +379,13 @@ html, body {
   transition: color 250ms ease;
 }
 .stage-bar.is-light { color: var(--ink-2); }
-.stage-bar.is-dark  { color: rgba(238, 242, 248, 0.84); }
+.stage-bar.is-dark  { color: rgba(238, 242, 248, 0.86); }
 .stage-bar.is-dark::before {
   content: "";
   position: fixed;
   left: 0; right: 0; bottom: 0;
   height: 76px;
-  background: linear-gradient(180deg, transparent 0%, rgba(5, 6, 8, 0.78) 100%);
+  background: linear-gradient(180deg, transparent 0%, rgba(5, 6, 8, 0.82) 100%);
   pointer-events: none;
   z-index: -1;
 }
@@ -163,11 +427,9 @@ html, body {
   border: none;
   cursor: pointer;
   background: rgba(15, 23, 42, 0.22);
-  transition: width 280ms cubic-bezier(0.16,1,0.3,1), opacity 220ms ease, background 220ms ease;
+  transition: width 280ms cubic-bezier(0.16,1,0.3,1), background 220ms ease;
 }
-.stage-bar.is-dark .prog-dash {
-  background: rgba(255, 255, 255, 0.28);
-}
+.stage-bar.is-dark .prog-dash { background: rgba(255, 255, 255, 0.28); }
 .prog-dash.active {
   width: 44px;
   background: var(--dec-navy);
@@ -199,6 +461,13 @@ html, body {
 }
 .bar-btn:hover { background: rgba(128, 148, 178, 0.18); border-color: rgba(128, 148, 178, 0.5); }
 .bar-btn svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 1.7; }
+.mob-btn-lbl { display: none; }
+body.mobile-mold .mob-btn-lbl { display: inline; }
+body.mobile-mold .studio-timeline { bottom: 24px; }
+body.mobile-mold .studio-right-dock { bottom: 88px; }
+body.mobile-mold .studio-corner-telem { bottom: 88px; }
+body.mobile-mold .chess-beats-dock,
+body.mobile-mold .floating-caption { bottom: 28px; }
 
 .bg-canvas {
   position: absolute;
@@ -215,12 +484,12 @@ html, body {
   gap: 4px;
   padding: 4px;
   border-radius: 999px;
-  background: rgba(9, 13, 22, 0.72);
+  background: rgba(9, 13, 22, 0.74);
   backdrop-filter: blur(14px);
   border: 1px solid rgba(255, 255, 255, 0.11);
 }
 .hud-controls.light-hud {
-  background: rgba(255, 255, 255, 0.88);
+  background: rgba(255, 255, 255, 0.90);
   border-color: var(--line-l);
 }
 .hud-tab {
@@ -242,31 +511,87 @@ html, body {
 .light-hud .hud-tab:hover { color: var(--ink); }
 .light-hud .hud-tab.active { background: var(--dec-navy); color: #fff; }
 
-/* ==================== SCENE 1: OFFICIAL UFS COVER + LIGHT MOTIVATION ==================== */
+/* ==================== HERON AI PROJECTED 3D CAD CALLOUT TAGS ==================== */
+.callout-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  overflow: hidden;
+}
+.cad-pin {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 4px;
+  background: rgba(7, 11, 20, 0.84);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: #EEF2F8;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  transition: opacity 220ms ease;
+}
+.cad-pin::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 1px;
+  height: 14px;
+  background: currentColor;
+  opacity: 0.55;
+}
+.cad-pin .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--cyan);
+  flex-shrink: 0;
+}
+.cad-pin.is-emerald { border-color: rgba(0, 229, 153, 0.48); color: #d1fae5; }
+.cad-pin.is-emerald .dot { background: var(--emerald); }
+.cad-pin.is-amber   { border-color: rgba(245, 183, 0, 0.48); color: #fef3c7; }
+.cad-pin.is-amber .dot { background: var(--amber); }
+.cad-pin.is-magenta { border-color: rgba(255, 36, 102, 0.55); color: #ffe4ec; }
+.cad-pin.is-magenta .dot { background: var(--magenta); }
+.cad-pin.is-violet  { border-color: rgba(139, 92, 246, 0.55); color: #ede9fe; }
+.cad-pin.is-violet .dot { background: var(--violet); }
+.cad-pin.is-hidden  { opacity: 0; }
+
+/* ==================== SCENE 1: OFFICIAL UFS COVER + RELIABLE-STYLE MOTIVATION ==================== */
+.s1-draft-line {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
 .s1-canvas-wrap {
   position: absolute;
   top: 0;
   right: 0;
-  width: 60vw;
-  height: 100vh;
+  width: 60cqw;
+  height: 100cqh;
   z-index: 1;
 }
 .s1-content {
   position: relative;
   z-index: 2;
   height: 100%;
-  padding: 44px 64px 86px;
+  padding: 46px 64px 86px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  max-width: 55vw;
+  max-width: 55cqw;
   pointer-events: none;
 }
 .s1-content * { pointer-events: auto; }
-@media (max-width: 960px) {
-  .s1-content { max-width: 100%; padding: 28px 28px 80px; }
-  .s1-canvas-wrap { width: 100vw; opacity: 0.25; }
-}
 
 .ufs-header {
   display: flex;
@@ -302,24 +627,24 @@ html, body {
 .s1-top-right img { width: 28px; height: 28px; display: block; }
 
 .cover-hero h1 {
-  font-family: var(--font-brand);
-  font-weight: 800;
-  font-size: clamp(3.2rem, 5.9vw, 5.7rem);
-  line-height: 0.95;
-  letter-spacing: -0.03em;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(4.1rem, 7.6cqw, 7.2rem);
+  line-height: 0.92;
+  letter-spacing: -0.02em;
   color: var(--ink);
   text-wrap: balance;
 }
 .cover-rule {
-  width: 64px;
-  height: 3px;
+  width: 68px;
+  height: 2px;
   background: var(--dec-navy);
-  margin-top: 26px;
+  margin-top: 24px;
 }
 .cover-hero p.sub {
   margin-top: 20px;
-  font-size: clamp(15px, 1.3vw, 18px);
-  line-height: 1.52;
+  font-size: clamp(15px, 1.3cqw, 17.5px);
+  line-height: 1.54;
   color: var(--ink-2);
   max-width: 48ch;
   text-wrap: pretty;
@@ -353,7 +678,7 @@ html, body {
   background: var(--paper);
   padding: 84px 72px 86px;
   display: grid;
-  grid-template-columns: 1.15fr 0.85fr;
+  grid-template-columns: 1.05fr 0.95fr;
   gap: 56px;
   align-items: center;
   opacity: 0;
@@ -361,54 +686,64 @@ html, body {
   transition: opacity 280ms ease;
 }
 .motiv-stage.open { opacity: 1; pointer-events: auto; }
-@media (max-width: 900px) { .motiv-stage { grid-template-columns: 1fr; padding: 32px; } }
 .motiv-stage h2 {
-  font-family: var(--font-brand);
-  font-weight: 700;
-  font-size: clamp(2.1rem, 3.6vw, 3.3rem);
-  line-height: 1.04;
-  letter-spacing: -0.025em;
-  margin-bottom: 30px;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(2.6rem, 4.4cqw, 4.1rem);
+  line-height: 0.98;
+  letter-spacing: -0.02em;
+  margin-bottom: 28px;
   text-wrap: balance;
 }
 .motiv-points {
   display: flex;
   flex-direction: column;
-  gap: 22px;
-  max-width: 56ch;
+  gap: 20px;
+  max-width: 54ch;
 }
 .motiv-row {
   padding-top: 14px;
   border-top: 1px solid var(--line-l);
 }
 .motiv-row.lead { border-top: 2px solid var(--dec-navy); }
-.motiv-row h3 { font-size: 16px; font-weight: 600; margin-bottom: 5px; color: var(--ink); }
-.motiv-row p { font-size: 15px; color: var(--ink-2); text-wrap: pretty; }
+.motiv-row h3 { font-size: 15.5px; font-weight: 600; margin-bottom: 4px; color: var(--ink); }
+.motiv-row p { font-size: 14.5px; color: var(--ink-2); text-wrap: pretty; }
 
 .motiv-visual {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 14px;
 }
-.motiv-visual canvas {
-  width: 100%;
-  height: 300px;
-  display: block;
+.motiv-canvas-frame {
+  position: relative;
   border-radius: 14px;
   background: #ffffff;
   border: 1px solid var(--line-l);
+  overflow: hidden;
+}
+.motiv-canvas-frame canvas {
+  width: 100%;
+  height: 330px;
+  display: block;
+}
+.motiv-steps-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 .motiv-quote {
-  font-family: var(--font-serif);
-  font-size: 20px;
-  line-height: 1.38;
+  font-family: var(--font-display);
+  font-size: 27px;
+  line-height: 1.22;
   color: var(--dec-navy);
 }
 
 /* ==================== SCENE 2: HYPOTHESES FULL-BLEED ==================== */
 .overlay-top {
   position: absolute;
-  top: 34px;
+  top: 32px;
   left: 52px;
   right: 52px;
   z-index: 6;
@@ -420,13 +755,13 @@ html, body {
 }
 .overlay-top > * { pointer-events: auto; }
 .stage-h2 {
-  font-family: var(--font-brand);
-  font-weight: 700;
-  font-size: clamp(1.65rem, 2.55vw, 2.55rem);
-  line-height: 1.06;
-  letter-spacing: -0.025em;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(2.15rem, 3.4cqw, 3.45rem);
+  line-height: 1.00;
+  letter-spacing: -0.015em;
   color: #fff;
-  max-width: 30ch;
+  max-width: 28ch;
   text-wrap: balance;
 }
 .stage-lead {
@@ -441,11 +776,10 @@ html, body {
   inset: 0;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  padding: 204px 52px 84px;
+  padding: 196px 52px 84px;
   gap: 32px;
   z-index: 3;
 }
-@media (max-width: 900px) { .h1-theater { grid-template-columns: 1fr; } }
 .h1-lane {
   display: flex;
   flex-direction: column;
@@ -457,16 +791,37 @@ html, body {
   align-items: baseline;
   gap: 12px;
 }
-.h1-lane-head h3 { font-size: 16px; font-weight: 600; color: #fff; }
-.h1-lane-head span { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-d2); }
+.h1-lane-head h3 { font-size: 15.5px; font-weight: 600; color: #fff; }
+.h1-lane-head span { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-d2); font-variant-numeric: tabular-nums; }
 .h1-lane canvas {
   width: 100%;
   flex: 1;
-  min-height: 280px;
+  min-height: 260px;
   border-radius: 14px;
   background: rgba(5, 9, 17, 0.78);
   border: 1px solid rgba(255, 255, 255, 0.09);
   display: block;
+}
+.h1-meter {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-d2);
+}
+.h1-meter-track {
+  flex: 1;
+  height: 4px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.09);
+  overflow: hidden;
+}
+.h1-meter-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 99px;
+  transition: width 120ms linear;
 }
 .floating-caption {
   position: absolute;
@@ -474,7 +829,7 @@ html, body {
   bottom: 72px;
   z-index: 6;
   max-width: 52ch;
-  background: rgba(8, 12, 22, 0.78);
+  background: rgba(8, 12, 22, 0.80);
   backdrop-filter: blur(14px);
   border: 1px solid var(--line-d);
   border-radius: 14px;
@@ -486,18 +841,18 @@ html, body {
 /* ==================== SCENE 3: PHOTOREALISTIC CHESS 3D ==================== */
 .chess-headline-wrap {
   position: absolute;
-  top: 40px;
+  top: 38px;
   left: 52px;
   z-index: 6;
-  max-width: 490px;
+  max-width: 510px;
   pointer-events: none;
 }
 .chess-headline-wrap h2 {
-  font-family: var(--font-brand);
-  font-weight: 700;
-  font-size: clamp(1.9rem, 3.1vw, 3.05rem);
-  line-height: 1.04;
-  letter-spacing: -0.025em;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(2.35rem, 3.8cqw, 3.85rem);
+  line-height: 0.98;
+  letter-spacing: -0.015em;
   color: #fff;
   text-shadow: 0 12px 34px rgba(0, 0, 0, 0.72);
   text-wrap: balance;
@@ -506,8 +861,8 @@ html, body {
   margin-top: 12px;
   font-size: 15px;
   line-height: 1.52;
-  color: rgba(238, 242, 248, 0.86);
-  text-shadow: 0 6px 22px rgba(0, 0, 0, 0.8);
+  color: rgba(238, 242, 248, 0.88);
+  text-shadow: 0 6px 22px rgba(0, 0, 0, 0.82);
   max-width: 44ch;
   text-wrap: pretty;
 }
@@ -522,7 +877,7 @@ html, body {
 }
 .loader-status {
   position: absolute;
-  top: 42px;
+  top: 40px;
   right: 52px;
   z-index: 6;
   font-family: var(--font-mono);
@@ -544,7 +899,6 @@ html, body {
     radial-gradient(60% 42% at 50% 18%, rgba(2, 132, 199, 0.18) 0%, transparent 70%),
     linear-gradient(180deg, #071224 0%, #0b1f3a 48%, #07101f 74%, #04060b 100%);
 }
-/* Architectural perspective studio floor echoing Act II's glowing horizon */
 .cf-floor-plane {
   position: absolute;
   left: -20%;
@@ -562,21 +916,21 @@ html, body {
 .cf-top {
   position: relative;
   z-index: 6;
-  padding-top: 34px;
+  padding-top: 30px;
   text-align: center;
 }
 .cf-top h2 {
-  font-family: var(--font-brand);
-  font-weight: 800;
-  font-size: clamp(1.85rem, 3.0vw, 2.85rem);
-  letter-spacing: -0.025em;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(2.3rem, 3.8cqw, 3.7rem);
+  line-height: 1.00;
+  letter-spacing: -0.015em;
   color: #fff;
   text-shadow: 0 10px 30px rgba(4, 8, 16, 0.55);
   text-wrap: balance;
 }
-/* Minimal Act-II horizontal underlined breadcrumb nav (like 01 CHAT  02 APIS) */
 .cf-crumbs {
-  margin-top: 16px;
+  margin-top: 14px;
   display: inline-flex;
   gap: 28px;
   flex-wrap: wrap;
@@ -602,7 +956,7 @@ html, body {
 
 .cf-track-wrap {
   position: absolute;
-  inset: 152px 0 78px;
+  inset: 146px 0 78px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -620,14 +974,14 @@ html, body {
 }
 .cf-card {
   position: absolute;
-  width: min(680px, 54vw);
-  height: min(432px, 56vh);
+  width: min(700px, 56cqw);
+  height: min(444px, 58cqh);
   border-radius: 18px;
   background: linear-gradient(165deg, rgba(14, 23, 39, 0.92) 0%, rgba(7, 11, 20, 0.96) 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    0 38px 95px rgba(2, 6, 16, 0.72),
-    0 12px 32px rgba(0, 240, 255, 0.08);
+    inset 0 1px 0 rgba(0, 240, 255, 0.32),
+    0 38px 95px rgba(2, 6, 16, 0.74),
+    0 12px 38px rgba(0, 240, 255, 0.12);
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -635,8 +989,29 @@ html, body {
 }
 .cf-card.is-flank {
   cursor: pointer;
-  width: min(480px, 38vw);
-  height: min(350px, 46vh);
+  width: min(480px, 38cqw);
+  height: min(350px, 46cqh);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 28px 70px rgba(2, 6, 16, 0.65);
+}
+.cf-center-top-hud {
+  position: absolute;
+  top: 14px;
+  left: 18px;
+  right: 18px;
+  z-index: 6;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  pointer-events: none;
+}
+.cf-center-top-hud > * { pointer-events: auto; }
+.cf-telem {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: rgba(238, 242, 248, 0.68);
+  font-variant-numeric: tabular-nums;
 }
 .cf-flank-canvas {
   position: absolute;
@@ -660,13 +1035,14 @@ html, body {
   margin-bottom: 4px;
 }
 .cf-flank-scrim strong {
-  font-family: var(--font-brand);
-  font-size: 21px;
+  font-family: var(--font-ui);
+  font-weight: 600;
+  font-size: 18px;
   color: #fff;
   display: block;
 }
 .cf-flank-scrim p {
-  font-size: 13px;
+  font-size: 12.5px;
   color: rgba(226, 232, 240, 0.78);
   margin-top: 4px;
 }
@@ -677,15 +1053,15 @@ html, body {
   right: 0;
   bottom: 0;
   z-index: 5;
-  padding: 26px 26px 20px;
-  background: linear-gradient(180deg, transparent 0%, rgba(5, 8, 16, 0.88) 58%);
+  padding: 28px 26px 20px;
+  background: linear-gradient(180deg, transparent 0%, rgba(5, 8, 16, 0.90) 58%);
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
   gap: 18px;
   pointer-events: none;
 }
-.cf-card-meta strong { font-family: var(--font-brand); font-size: 20px; color: #fff; display: block; }
+.cf-card-meta strong { font-family: var(--font-ui); font-weight: 600; font-size: 19px; color: #fff; display: block; }
 .cf-card-meta span { font-size: 13px; color: rgba(226, 232, 240, 0.82); display: block; margin-top: 3px; }
 .cf-score-num {
   font-family: var(--font-mono);
@@ -700,8 +1076,8 @@ html, body {
 .studio-topbar {
   position: absolute;
   top: 20px;
-  left: 24px;
-  right: 24px;
+  left: 34px;
+  right: 34px;
   z-index: 10;
   display: flex;
   justify-content: space-between;
@@ -725,14 +1101,28 @@ html, body {
 }
 .studio-brand-chip img { width: 20px; height: 20px; display: block; }
 
+/* Igloo Inc.-inspired whisper-quiet corner CAD telemetry */
+.studio-corner-telem {
+  position: absolute;
+  left: 36px;
+  bottom: 126px;
+  z-index: 8;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1.65;
+  color: rgba(148, 163, 184, 0.72);
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+
 .studio-right-dock {
   position: absolute;
   top: 76px;
-  right: 24px;
+  right: 34px;
   bottom: 128px;
-  width: 252px;
+  width: 256px;
   z-index: 10;
-  background: rgba(14, 16, 21, 0.82);
+  background: rgba(14, 16, 21, 0.84);
   backdrop-filter: blur(16px);
   border: 1px solid var(--line-d);
   border-radius: 16px;
@@ -742,7 +1132,6 @@ html, body {
   gap: 14px;
   overflow: auto;
 }
-@media (max-width: 860px) { .studio-right-dock { display: none; } }
 .st-metrics {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -773,8 +1162,8 @@ html, body {
 
 .studio-timeline {
   position: absolute;
-  left: 24px;
-  right: 24px;
+  left: 34px;
+  right: 34px;
   bottom: 62px;
   z-index: 10;
   background: rgba(14, 16, 21, 0.84);
@@ -814,15 +1203,21 @@ html, body {
   align-items: center;
   flex: 1;
 }
-@media (max-width: 960px) { .s7-top { grid-template-columns: 1fr; } }
 .s7-top h2 {
-  font-family: var(--font-brand);
-  font-weight: 700;
-  font-size: clamp(1.85rem, 3vw, 2.85rem);
-  line-height: 1.06;
-  letter-spacing: -0.025em;
-  margin-bottom: 16px;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(2.4rem, 4.1cqw, 3.85rem);
+  line-height: 0.98;
+  letter-spacing: -0.02em;
+  margin-bottom: 14px;
   text-wrap: balance;
+}
+.s7-chart-note {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--dec-navy);
+  min-height: 18px;
+  margin-top: 8px;
 }
 .s7-honesty {
   padding-top: 18px;
@@ -839,8 +1234,7 @@ html, body {
   padding-top: 22px;
   border-top: 1px solid var(--line-l);
 }
-@media (max-width: 820px) { .s7-future { grid-template-columns: 1fr; } }
-.s7-future h4 { font-family: var(--font-brand); font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+.s7-future h4 { font-family: var(--font-ui); font-size: 15.5px; font-weight: 600; margin-bottom: 6px; color: var(--ink); }
 .s7-future p { font-size: 13.5px; color: var(--ink-2); text-wrap: pretty; }
 
 .s7-closing {
@@ -874,7 +1268,7 @@ html, body {
   justify-content: space-between;
   align-items: center;
 }
-.grid-head h2 { font-family: var(--font-brand); font-size: 26px; color: #fff; }
+.grid-head h2 { font-family: var(--font-display); font-weight: 400; font-size: 38px; color: #fff; }
 .grid-tiles {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
@@ -893,7 +1287,7 @@ html, body {
 .grid-tile:hover { transform: translateY(-2px); border-color: rgba(0, 240, 255, 0.5); }
 .grid-tile.current { border-color: var(--cyan); background: rgba(0, 240, 255, 0.08); }
 .grid-tile small { font-family: var(--font-mono); font-size: 11px; color: var(--cyan); display: block; margin-bottom: 6px; }
-.grid-tile strong { font-family: var(--font-brand); font-size: 17px; display: block; margin-bottom: 6px; }
+.grid-tile strong { font-family: var(--font-ui); font-weight: 600; font-size: 16px; display: block; margin-bottom: 6px; }
 .grid-tile p { font-size: 13px; color: var(--ink-d2); }
 
 .hidden { display: none !important; }
@@ -906,10 +1300,38 @@ html, body {
 
 <div id="iris-portal"></div>
 
-<main class="deck">
+<!-- Lusion v3 corner registration crosshairs -->
+<div class="reg-marks is-light" id="reg-marks" aria-hidden="true">
+  <span class="reg-mark reg-tl"></span>
+  <span class="reg-mark reg-tr"></span>
+  <span class="reg-mark reg-bl"></span>
+  <span class="reg-mark reg-br"></span>
+</div>
+
+<div class="stage-shell" id="stage-shell">
+  <!-- External Top Header shown ONLY in mobile 16:9 mold -->
+  <header class="mobile-top-chrome">
+    <div class="mob-brand">
+      <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InAyLWJnIiB4MT0iMCUiIHkxPSIwJSIgeDI9IjEwMCUiIHkyPSIxMDAlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iIzAwZjBmZiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjUyJSIgc3RvcC1jb2xvcj0iIzM4YmRmOCIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiM4YjVjZjYiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InAyLXNoZWVuIiB4MT0iMCUiIHkxPSIwJSIgeDI9IjgwJSIgeTI9IjgwJSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiNmZmZmZmYiIHN0b3Atb3BhY2l0eT0iMC4zMiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjQ1JSIgc3RvcC1jb2xvcj0iI2ZmZmZmZiIgc3RvcC1vcGFjaXR5PSIwLjA0Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iIzA1MDYwOCIgc3RvcC1vcGFjaXR5PSIwLjE4Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KCiAgPHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIHJ4PSIxMTYiIGZpbGw9InVybCgjcDItYmcpIi8+CiAgPHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIHJ4PSIxMTYiIGZpbGw9InVybCgjcDItc2hlZW4pIi8+CiAgPHJlY3QgeD0iNiIgeT0iNiIgd2lkdGg9IjUwMCIgaGVpZ2h0PSI1MDAiIHJ4PSIxMTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZmZmZiIgc3Ryb2tlLW9wYWNpdHk9IjAuMjgiIHN0cm9rZS13aWR0aD0iMyIvPgoKICA8Zz4KICAgIDxsaW5lIHgxPSIxNDYiIHkxPSIxNDYiIHgyPSIxNDYiIHkyPSIzNjYiIHN0cm9rZT0iIzA1MDYwOCIgc3Ryb2tlLXdpZHRoPSIzMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgICA8bGluZSB4MT0iMTQ2IiB5MT0iMTQ2IiB4Mj0iMzY2IiB5Mj0iMzY2IiBzdHJva2U9IiMwNTA2MDgiIHN0cm9rZS13aWR0aD0iMzIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogICAgPGxpbmUgeDE9IjE0NiIgeTE9IjM2NiIgeDI9IjM2NiIgeTI9IjE0NiIgc3Ryb2tlPSIjMDUwNjA4IiBzdHJva2Utd2lkdGg9IjMyIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KCiAgICA8Y2lyY2xlIGN4PSIxNDYiIGN5PSIxNDYiIHI9IjM0IiBmaWxsPSIjMDUwNjA4Ii8+CiAgICA8Y2lyY2xlIGN4PSIxNDYiIGN5PSIxNDYiIHI9IjEyIiBmaWxsPSIjMDBmMGZmIi8+CiAgICA8Y2lyY2xlIGN4PSIxNDYiIGN5PSIzNjYiIHI9IjM0IiBmaWxsPSIjMDUwNjA4Ii8+CiAgICA8Y2lyY2xlIGN4PSIxNDYiIGN5PSIzNjYiIHI9IjEyIiBmaWxsPSIjMThkOGY4Ii8+CiAgICA8Y2lyY2xlIGN4PSIzNjYiIGN5PSIxNDYiIHI9IjM0IiBmaWxsPSIjMDUwNjA4Ii8+CiAgICA8Y2lyY2xlIGN4PSIzNjYiIGN5PSIxNDYiIHI9IjEyIiBmaWxsPSIjNjM5OGY3Ii8+CiAgICA8Y2lyY2xlIGN4PSIzNjYiIGN5PSIzNjYiIHI9IjM0IiBmaWxsPSIjMDUwNjA4Ii8+CiAgICA8Y2lyY2xlIGN4PSIzNjYiIGN5PSIzNjYiIHI9IjEyIiBmaWxsPSIjOGI1Y2Y2Ii8+CiAgPC9nPgo8L3N2Zz4K" alt="AlphaBuilder" />
+      <span>Um jogo de construir</span>
+    </div>
+    <div class="mob-links">
+      <span class="mob-ratio-badge">16:9</span>
+      <a href="moodboard.html">Moodboard</a>
+    </div>
+  </header>
+
+  <div class="stage-mold-outer" id="stage-mold-outer">
+    <div class="stage-mold-frame" id="stage-mold-frame">
+      <main class="deck" id="deck">
 
   <!-- ==================== CENA 1: CAPA OFICIAL UFS + MOTIVAÇÃO INICIAL ==================== -->
   <section class="scene light active" data-scene="0" data-theme="light" data-name="Capa Oficial UFS e Motivação">
+    <div class="cad-ruler-top" aria-hidden="true"></div>
+    <svg class="s1-draft-line" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
+      <line x1="0" y1="680" x2="1440" y2="180" stroke="rgba(18,45,88,0.08)" stroke-width="1" />
+    </svg>
+
     <div class="s1-canvas-wrap">
       <canvas id="canvas-s1" class="bg-canvas"></canvas>
     </div>
@@ -946,7 +1368,7 @@ html, body {
       </div>
     </div>
 
-    <!-- Sub-view 1B: Light Motivation (Humanized, GA as 1 clean bullet + visual schematic) -->
+    <!-- Sub-view 1B: Light Motivation + Reliable Robotics 3-Stage Blueprint Diagram -->
     <div class="motiv-stage" id="s1-motiv-layer">
       <div>
         <h2>Onde colocar material e onde deixar vazio?</h2>
@@ -957,7 +1379,7 @@ html, body {
           </div>
           <div class="motiv-row">
             <h3>Ponto de partida com Algoritmos Genéticos</h3>
-            <p>A pesquisa nasceu de testes iniciais com o Prof. Jorge usando Algoritmos Genéticos em placa em balanço. O limite apareceu rápido: métodos evolutivos e clássicos esquecem tudo a cada nova obra e recomeçam do zero.</p>
+            <p>A pesquisa começou em testes com o Prof. Jorge usando Algoritmos Genéticos em placa em balanço. O limite ficou claro cedo: métodos evolutivos e clássicos esquecem tudo a cada nova obra e recomeçam do zero.</p>
           </div>
           <div class="motiv-row lead">
             <h3>A pergunta que guia o trabalho</h3>
@@ -966,7 +1388,17 @@ html, body {
         </div>
       </div>
       <div class="motiv-visual">
-        <canvas id="canvas-motiv"></canvas>
+        <div class="motiv-canvas-frame">
+          <canvas id="canvas-motiv"></canvas>
+        </div>
+        <div class="motiv-steps-bar">
+          <div class="hud-controls light-hud" id="motiv-step-tabs">
+            <button class="hud-tab" data-mstep="0">1. Volume e carga</button>
+            <button class="hud-tab" data-mstep="1">2. Caminhos de tensão</button>
+            <button class="hud-tab active" data-mstep="2">3. Escultura S1</button>
+          </div>
+          <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--dec-navy)" id="motiv-stat">Volume final: 9,38%</span>
+        </div>
         <p class="motiv-quote">
           Em vez de descartar milhares de análises elásticas a cada novo problema, o algoritmo aprende com a física e guarda essa experiência nos pesos da rede.
         </p>
@@ -990,26 +1422,40 @@ html, body {
       </div>
     </div>
 
-    <!-- H1 Split Canvas -->
+    <!-- H1 Split Canvas + Live Reach Readout -->
     <div class="h1-theater" id="s2-h1-wrap">
       <div class="h1-lane">
         <div class="h1-lane-head">
           <h3>Rede convolucional local (CNN)</h3>
-          <span id="h1-cnn-stat">Estêncil vizinho (sinal atenua no vão)</span>
+          <span>Estêncil vizinho (sinal atenua no vão)</span>
         </div>
         <canvas id="canvas-h1-cnn"></canvas>
+        <div class="h1-meter">
+          <span>Resposta na ponta carregada</span>
+          <div class="h1-meter-track"><div class="h1-meter-fill" id="h1-meter-cnn" style="background:var(--magenta)"></div></div>
+          <span id="h1-pct-cnn">0%</span>
+        </div>
       </div>
       <div class="h1-lane">
         <div class="h1-lane-head">
           <h3 style="color:var(--cyan)">Transformer com atenção global</h3>
-          <span style="color:var(--cyan)" id="h1-tr-stat">Acoplamento direto em 1 salto</span>
+          <span style="color:var(--cyan)">Acoplamento direto em 1 salto</span>
         </div>
         <canvas id="canvas-h1-tr"></canvas>
+        <div class="h1-meter">
+          <span style="color:var(--cyan)">Resposta na ponta carregada</span>
+          <div class="h1-meter-track"><div class="h1-meter-fill" id="h1-meter-tr" style="background:var(--cyan)"></div></div>
+          <span id="h1-pct-tr" style="color:var(--cyan)">0%</span>
+        </div>
       </div>
     </div>
 
-    <!-- H2 Full-bleed 3D Loss Landscape -->
+    <!-- H2 Full-bleed 3D Loss Landscape + Heron AI Projected 3D Pins -->
     <canvas id="canvas-h2" class="bg-canvas hidden"></canvas>
+    <div class="callout-layer hidden" id="h2-pins">
+      <div class="cad-pin is-magenta" id="h2-pin-local"><span class="dot"></span>Mínimo local raso (trava)</div>
+      <div class="cad-pin is-emerald" id="h2-pin-deep"><span class="dot"></span>Vale profundo (ponto de sela)</div>
+    </div>
     <div class="floating-caption hidden" id="s2-h2-caption">
       <h3 id="h2-cap-title">Espaço físico direto: terreno acidentado</h3>
       <p id="h2-cap-body">Otimizar blocos 0/1 diretamente cria barreiras altas que prendem o método local em vales rasos. Alterne acima para ver a paisagem neural em 4,9 milhões de parâmetros.</p>
@@ -1019,6 +1465,13 @@ html, body {
   <!-- ==================== CENA 3: XADREZ 3D ULTRARREALISTA (POLY HAVEN PBR) ==================== -->
   <section class="scene dark" data-scene="2" data-theme="dark" data-name="Xadrez 3D PBR e o Jogo de Construir">
     <canvas id="canvas-chess" class="bg-canvas"></canvas>
+
+    <!-- Heron AI live 3D-projected probability / value callouts -->
+    <div class="callout-layer" id="chess-pins">
+      <div class="cad-pin" id="chess-pin-0"><span class="dot"></span><span>P = 0,61</span></div>
+      <div class="cad-pin is-amber" id="chess-pin-1"><span class="dot"></span><span>P = 0,24</span></div>
+      <div class="cad-pin is-violet" id="chess-pin-2"><span class="dot"></span><span>P = 0,11</span></div>
+    </div>
 
     <div class="chess-headline-wrap">
       <h2 id="chess-h2">O jogador humano descarta quase toda a árvore por intuição.</h2>
@@ -1037,9 +1490,19 @@ html, body {
     </div>
   </section>
 
-  <!-- ==================== CENA 4: PHYS-UVIT 3D & SWIN 75% ZERO-PADDING ==================== -->
+  <!-- ==================== CENA 4: PHYS-UVIT 3D (LUSION LABS POINT CLOUD + CAD PINS) ==================== -->
   <section class="scene dark" data-scene="3" data-theme="dark" data-name="Arquitetura Phys-UViT 3D">
     <canvas id="canvas-arch" class="bg-canvas"></canvas>
+
+    <!-- Projected 3D CAD stage annotations -->
+    <div class="callout-layer" id="arch-pins">
+      <div class="cad-pin" id="arch-pin-0"><span class="dot"></span>Entrada 64×32×8 (0% padding)</div>
+      <div class="cad-pin" id="arch-pin-1"><span class="dot"></span>ConvNeXt 3D (1/4×)</div>
+      <div class="cad-pin is-violet" id="arch-pin-2"><span class="dot"></span>5× RoPE Transformer (256 tokens)</div>
+      <div class="cad-pin is-amber" id="arch-pin-3"><span class="dot"></span>Valor + Canal de Veto</div>
+      <div class="cad-pin is-emerald" id="arch-pin-4"><span class="dot"></span>Decoder + 4 Cabeças</div>
+      <div class="cad-pin is-magenta is-hidden" id="arch-pin-swin"><span class="dot"></span>Swin-UNETR: 64×32×32 (75% zeros)</div>
+    </div>
 
     <div class="overlay-top">
       <div>
@@ -1081,7 +1544,6 @@ html, body {
 
     <div class="cf-track-wrap" id="cf-track">
       <div class="cf-stage-tilt" id="cf-stage-tilt">
-        <!-- Flanking left card with real topology preview canvas -->
         <div class="cf-card is-flank" id="cf-left" role="button" tabindex="0" aria-label="Geração anterior">
           <canvas id="canvas-cf-left" class="cf-flank-canvas"></canvas>
           <div class="cf-flank-scrim">
@@ -1091,8 +1553,14 @@ html, body {
           </div>
         </div>
 
-        <!-- Center live 3D interactive card -->
         <div class="cf-card" id="cf-center">
+          <div class="cf-center-top-hud">
+            <span class="cf-telem" id="cf-center-telem">CENÁRIO S1  |  CONECTIVIDADE 10/10  |  INFERÊNCIA LIMPA</span>
+            <div class="hud-controls" style="padding:3px">
+              <button class="hud-tab active" data-cflens="sed" style="padding:4px 10px;font-size:11px">Energia SED</button>
+              <button class="hud-tab" data-cflens="structure" style="padding:4px 10px;font-size:11px">Estrutura</button>
+            </div>
+          </div>
           <canvas id="canvas-cf" style="width:100%;height:100%;display:block"></canvas>
           <div class="cf-card-meta">
             <div>
@@ -1103,7 +1571,6 @@ html, body {
           </div>
         </div>
 
-        <!-- Flanking right card with real topology preview canvas -->
         <div class="cf-card is-flank" id="cf-right" role="button" tabindex="0" aria-label="Próxima geração">
           <canvas id="canvas-cf-right" class="cf-flank-canvas"></canvas>
           <div class="cf-flank-scrim">
@@ -1116,7 +1583,7 @@ html, body {
     </div>
   </section>
 
-  <!-- ==================== CENA 6: ALPHABUILDER STUDIO AO VIVO (FULL-BLEED) ==================== -->
+  <!-- ==================== CENA 6: ALPHABUILDER STUDIO AO VIVO (IGLOO + STRUCTURE) ==================== -->
   <section class="scene dark" data-scene="5" data-theme="dark" data-name="AlphaBuilder Studio ao Vivo">
     <canvas id="canvas-studio" class="bg-canvas"></canvas>
 
@@ -1140,6 +1607,13 @@ html, body {
       </div>
     </div>
 
+    <!-- Igloo Inc. whisper-quiet corner CAD telemetry -->
+    <div class="studio-corner-telem" id="st-corner-telem">
+      DOMÍNIO 64×32×8<br />
+      PARIDADE MEF 5,94×10⁻¹¹<br />
+      ARRASTE PARA ORBITAR
+    </div>
+
     <aside class="studio-right-dock">
       <div class="st-metrics">
         <div class="st-m"><small>Recompensa</small><strong id="st-k-score" style="color:var(--emerald)">+0,6017</strong></div>
@@ -1151,7 +1625,7 @@ html, body {
       <div id="st-scen-list" style="display:flex;flex-direction:column;gap:6px"></div>
 
       <p style="margin-top:auto;font-size:11.5px;color:var(--ink-d2);line-height:1.48">
-        Malhas 3D reais extraídas de <code>beso3d_geometries.npz</code> com iluminação HDRI de estúdio. No app final da banca, cada cenário lê diretamente seu arquivo <code>.abmesh</code>.
+        Malhas 3D reais extraídas de <code>beso3d_geometries.npz</code> com iluminação HDRI e sombra de estúdio. No app final da banca, cada cenário lê diretamente seu arquivo <code>.abmesh</code>.
       </p>
     </aside>
 
@@ -1169,13 +1643,14 @@ html, body {
     </div>
   </section>
 
-  <!-- ==================== CENA 7: RESULTADOS, HONESTIDADE E PRÓXIMOS PASSOS ==================== -->
+  <!-- ==================== CENA 7: RESULTADOS, HONESTIDADE E PRÓXIMOS PASSOS (LIGHT) ==================== -->
   <section class="scene light" data-scene="6" data-theme="light" data-name="Resultados e Próximos Passos">
     <div class="s7-wrap">
       <div class="s7-top">
         <div>
           <h2>Da validação inicial até superar o BESO 3D Pareto</h2>
-          <svg id="s7-chart" viewBox="0 0 640 245" style="width:100%;max-width:660px;height:auto;display:block"></svg>
+          <svg id="s7-chart" viewBox="0 0 640 248" style="width:100%;max-width:660px;height:auto;display:block"></svg>
+          <div class="s7-chart-note" id="s7-chart-note">Passe o cursor nos marcos da curva para inspecionar cada salto geracional.</div>
         </div>
 
         <div class="s7-honesty">
@@ -1215,29 +1690,38 @@ html, body {
     </div>
   </section>
 
-</main>
+      </main>
+    </div>
+  </div>
 
-<!-- Quiet Bottom Bar -->
-<footer class="stage-bar is-light" id="stage-bar">
-  <div class="bar-left">
-    <span class="bar-counter" id="bar-counter">01 / 07</span>
-    <span id="bar-scene-name">Capa Oficial UFS e Motivação</span>
-    <a href="moodboard.html">Moodboard</a>
-  </div>
-  <div class="bar-progress" id="bar-progress"></div>
-  <div class="bar-right">
-    <button class="bar-btn" id="btn-grid">
-      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
-      Mapa
-    </button>
-    <button class="bar-btn" id="btn-prev" aria-label="Cena anterior">
-      <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
-    </button>
-    <button class="bar-btn" id="btn-next" aria-label="Próxima cena">
-      <svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
-    </button>
-  </div>
-</footer>
+  <!-- External Scene Sub-Controls mirrored cleanly OUTSIDE the 16:9 mold on mobile -->
+  <div class="mobile-scene-controls" id="mobile-scene-controls" aria-label="Controles da cena atual"></div>
+
+  <!-- Quiet Bottom Bar (floats on desktop; sits cleanly OUTSIDE the 16:9 mold on mobile!) -->
+  <footer class="stage-bar is-light" id="stage-bar">
+    <div class="bar-left">
+      <span class="bar-counter" id="bar-counter">01 / 07</span>
+      <span id="bar-scene-name">Capa Oficial UFS e Motivação</span>
+      <a href="moodboard.html">Moodboard</a>
+    </div>
+    <div class="bar-progress" id="bar-progress"></div>
+    <div class="bar-right">
+      <button class="bar-btn" id="btn-grid">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        Mapa
+      </button>
+      <button class="bar-btn" id="btn-prev" aria-label="Cena anterior">
+        <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+        <span class="mob-btn-lbl">Anterior</span>
+      </button>
+      <button class="bar-btn" id="btn-next" aria-label="Próxima cena">
+        <span class="mob-btn-lbl">Próxima</span>
+        <svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+      </button>
+    </div>
+  </footer>
+  <div class="mobile-bottom-hint">Palco travado em 16:9 — gire o celular para ampliar</div>
+</div>
 
 <!-- Storyboard Grid Overview -->
 <div id="grid-overlay">
@@ -1259,7 +1743,7 @@ const CHESS_GLTF_DATA = {"asset": {"generator": "Khronos glTF Blender I/O v4.0.4
 const STUDIO_HDRI_URL = 'https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/studio_small_09_1k.hdr';
 
 /* ============================================================
-   SHARED GEOMETRY & TURBO COLORMAP UTILITIES
+   SHARED GEOMETRY, PROJECTION & TURBO UTILITIES
    ============================================================ */
 function clamp01(v) { return Math.min(1, Math.max(0, v)); }
 function turboRgb(t) {
@@ -1269,6 +1753,16 @@ function turboRgb(t) {
     clamp01(0.09140261 + 2.19418839*x + 4.84296658*x2 - 14.18503333*x3 + 4.27729857*x4 + 2.82956604*x5),
     clamp01(0.1066733 + 12.64194608*x - 60.58204836*x2 + 110.36276771*x3 - 89.90310912*x4 + 27.34824973*x5)
   ];
+}
+function projectPin(el, worldPos, camera, canvas, yOffsetPx = -12) {
+  const v = worldPos.clone().project(camera);
+  if (v.z > 1) { el.style.opacity = '0'; return; }
+  const w = canvas.clientWidth || window.innerWidth;
+  const h = canvas.clientHeight || window.innerHeight;
+  const sx = (v.x * 0.5 + 0.5) * w;
+  const sy = (-v.y * 0.5 + 0.5) * h + yOffsetPx;
+  el.style.left = `${sx.toFixed(1)}px`;
+  el.style.top = `${sy.toFixed(1)}px`;
 }
 function decodeBits(b64, dims) {
   const bin = atob(b64);
@@ -1328,7 +1822,7 @@ function buildVoxelMeshGeo(grid, dims, opts = {}) {
         if (at(x+1,y,z)) occ++; if (at(x-1,y,z)) occ++;
         if (at(x,y+1,z)) occ++; if (at(x,y-1,z)) occ++;
         if (at(x,y,z+1)) occ++; if (at(x,y,z-1)) occ++;
-        const ao = 0.62 + 0.38 * (1 - occ / 6);
+        const ao = 0.60 + 0.40 * (1 - occ / 6);
         let bc;
         if (lens === 'sed') bc = turboRgb(sed);
         else if (lens === 'deform') bc = turboRgb(clamp01(xn * 0.95));
@@ -1340,7 +1834,7 @@ function buildVoxelMeshGeo(grid, dims, opts = {}) {
           const fc = faces[f];
           if (at(x + fc.d[0], y + fc.d[1], z + fc.d[2])) continue;
           const cut = (f === 0 && x === clipX && clipX < nx - 1);
-          const cc = cut ? [0.0, 0.94, 1.0] : [bc[0]*ao, bc[1]*ao, bc[2]*ao];
+          const cc = cut ? [0.0, 0.96, 1.0] : [bc[0]*ao, bc[1]*ao, bc[2]*ao];
           for (let k = 0; k < 4; k++) {
             const p = fc.c[k];
             pos.push(x + p[0] - cx, y + p[1] - cy + dyD, z + p[2] - cz);
@@ -1367,7 +1861,7 @@ for (const [k, v] of Object.entries(REAL_GEOMETRIES)) {
   solidWebs[k] = makeSolidWeb(decoded[k], v.dims);
 }
 
-// Render a crisp 2D orthographic architectural silhouette of any real 3D grid onto a 2D canvas
+// Render crisp 2D architectural silhouette of real 3D topologies
 function drawTopologyPreview2D(canvas, grid, dims, opts = {}) {
   const w = canvas.width = (canvas.clientWidth || 520) * 2;
   const h = canvas.height = (canvas.clientHeight || 340) * 2;
@@ -1375,67 +1869,99 @@ function drawTopologyPreview2D(canvas, grid, dims, opts = {}) {
   ctx.clearRect(0, 0, w, h);
 
   const [nx, ny, nz] = dims;
-  const padX = w * 0.10, padTop = h * 0.14, padBot = h * 0.34;
+  const padX = w * 0.11, padTop = h * 0.15, padBot = opts.light ? h * 0.16 : h * 0.34;
   const availW = w - padX * 2, availH = h - padTop - padBot;
   const scale = Math.min(availW / nx, availH / ny);
   const ox = (w - nx * scale) * 0.5;
   const oy = padTop + (availH - ny * scale) * 0.5;
 
-  // Subtle blueprint domain frame
-  ctx.strokeStyle = opts.light ? 'rgba(18, 45, 88, 0.18)' : 'rgba(0, 240, 255, 0.18)';
+  // Blueprint domain frame
+  ctx.strokeStyle = opts.light ? 'rgba(18, 45, 88, 0.22)' : 'rgba(0, 240, 255, 0.20)';
   ctx.lineWidth = 2;
   ctx.strokeRect(ox, oy, nx * scale, ny * scale);
 
-  // Subtle left support hatching
-  ctx.strokeStyle = opts.light ? 'rgba(18, 45, 88, 0.38)' : 'rgba(0, 240, 255, 0.45)';
-  ctx.lineWidth = 2;
+  // Encastramento hatching on left edge
+  ctx.strokeStyle = opts.light ? '#122D58' : 'rgba(0, 240, 255, 0.52)';
+  ctx.lineWidth = 2.5;
   ctx.beginPath();
   ctx.moveTo(ox - 4, oy);
   ctx.lineTo(ox - 4, oy + ny * scale);
-  for (let sy = 0; sy <= ny * scale; sy += 14) {
+  for (let sy = 0; sy <= ny * scale; sy += 16) {
     ctx.moveTo(ox - 4, oy + sy);
-    ctx.lineTo(ox - 16, oy + sy + 10);
+    ctx.lineTo(ox - 18, oy + sy + 11);
   }
   ctx.stroke();
 
-  // Draw projected solid voxels
-  const stepFrac = opts.stepFrac ?? 1.0;
-  for (let x = 0; x < nx; x++) {
-    if (stepFrac < 0.999 && (x / nx) > stepFrac * 1.04) continue;
-    const xn = x / (nx - 1);
-    for (let y = 0; y < ny; y++) {
-      let depthCount = 0;
-      for (let z = 0; z < nz; z++) if (grid[(x*ny + y)*nz + z]) depthCount++;
-      if (!depthCount) continue;
-      const yn = Math.abs((y - ny * 0.5) / (ny * 0.5));
-      if (opts.turbo) {
-        const sed = clamp01(0.18 + 0.62 * (1 - 0.65 * xn) * (0.35 + 0.85 * yn) + 0.25 * Math.exp(-Math.pow((xn - 0.95)/0.12, 2)));
-        const [r, g, b] = turboRgb(sed);
-        ctx.fillStyle = `rgb(${Math.round(r*255)},${Math.round(g*255)},${Math.round(b*255)})`;
-      } else if (opts.light) {
-        const a = 0.45 + 0.55 * (depthCount / nz);
-        ctx.fillStyle = `rgba(18, 45, 88, ${a.toFixed(2)})`;
-      } else {
-        const a = 0.35 + 0.60 * (depthCount / nz);
-        ctx.fillStyle = opts.solidMock ? `rgba(148, 163, 184, ${a.toFixed(2)})` : `rgba(56, 189, 248, ${a.toFixed(2)})`;
+  const stage = opts.blueprintStage ?? 2; // 0=volume, 1=stress lines, 2=real topology
+  if (stage === 0) {
+    ctx.fillStyle = 'rgba(2, 132, 199, 0.10)';
+    ctx.fillRect(ox, oy, nx * scale, ny * scale);
+    ctx.strokeStyle = 'rgba(18, 45, 88, 0.12)';
+    ctx.lineWidth = 1;
+    for (let gx = 8; gx < nx; gx += 8) {
+      ctx.beginPath(); ctx.moveTo(ox + gx*scale, oy); ctx.lineTo(ox + gx*scale, oy + ny*scale); ctx.stroke();
+    }
+    for (let gy = 8; gy < ny; gy += 8) {
+      ctx.beginPath(); ctx.moveTo(ox, oy + gy*scale); ctx.lineTo(ox + nx*scale, oy + gy*scale); ctx.stroke();
+    }
+  } else if (stage === 1) {
+    ctx.fillStyle = 'rgba(2, 132, 199, 0.04)';
+    ctx.fillRect(ox, oy, nx * scale, ny * scale);
+    // Principal tension (blue) & compression (crimson) load paths (Reliable Robotics style)
+    const tipX = ox + nx * scale, tipY = oy + ny * scale * 0.5;
+    for (let i = 0; i < 4; i++) {
+      ctx.strokeStyle = `rgba(2, 132, 199, ${(0.88 - i*0.18).toFixed(2)})`;
+      ctx.lineWidth = 4 - i * 0.6;
+      ctx.beginPath();
+      ctx.moveTo(ox, oy + (2 + i*3)*scale);
+      ctx.quadraticCurveTo(ox + nx*scale*0.55, oy + (3 + i*4.5)*scale, tipX, tipY);
+      ctx.stroke();
+
+      ctx.strokeStyle = `rgba(255, 36, 102, ${(0.76 - i*0.16).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.moveTo(ox, oy + (ny - 2 - i*3)*scale);
+      ctx.quadraticCurveTo(ox + nx*scale*0.55, oy + (ny - 3 - i*4.5)*scale, tipX, tipY);
+      ctx.stroke();
+    }
+  } else {
+    const stepFrac = opts.stepFrac ?? 1.0;
+    for (let x = 0; x < nx; x++) {
+      if (stepFrac < 0.999 && (x / nx) > stepFrac * 1.04) continue;
+      const xn = x / (nx - 1);
+      for (let y = 0; y < ny; y++) {
+        let depthCount = 0;
+        for (let z = 0; z < nz; z++) if (grid[(x*ny + y)*nz + z]) depthCount++;
+        if (!depthCount) continue;
+        const yn = Math.abs((y - ny * 0.5) / (ny * 0.5));
+        if (opts.turbo) {
+          const sed = clamp01(0.18 + 0.62 * (1 - 0.65 * xn) * (0.35 + 0.85 * yn) + 0.25 * Math.exp(-Math.pow((xn - 0.95)/0.12, 2)));
+          const [r, g, b] = turboRgb(sed);
+          ctx.fillStyle = `rgb(${Math.round(r*255)},${Math.round(g*255)},${Math.round(b*255)})`;
+        } else if (opts.light) {
+          const a = 0.52 + 0.48 * (depthCount / nz);
+          ctx.fillStyle = `rgba(18, 45, 88, ${a.toFixed(2)})`;
+        } else {
+          const a = 0.36 + 0.60 * (depthCount / nz);
+          ctx.fillStyle = opts.solidMock ? `rgba(148, 163, 184, ${a.toFixed(2)})` : `rgba(56, 189, 248, ${a.toFixed(2)})`;
+        }
+        ctx.fillRect(ox + x * scale, oy + (ny - 1 - y) * scale, Math.ceil(scale), Math.ceil(scale));
       }
-      ctx.fillRect(ox + x * scale, oy + (ny - 1 - y) * scale, Math.ceil(scale), Math.ceil(scale));
     }
   }
 
-  // Load arrow at tip
-  const lx = ox + nx * scale + 14;
+  // Load vector at tip
+  const lx = ox + nx * scale + 16;
   const ly = oy + ny * scale * 0.5;
   ctx.strokeStyle = '#FF2466';
   ctx.fillStyle = '#FF2466';
-  ctx.lineWidth = 3.5;
-  ctx.beginPath(); ctx.moveTo(lx, ly - 32); ctx.lineTo(lx, ly + 22); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(lx - 8, ly + 14); ctx.lineTo(lx + 8, ly + 14); ctx.lineTo(lx, ly + 28); ctx.fill();
+  ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(lx, ly - 36); ctx.lineTo(lx, ly + 22); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(lx - 9, ly + 14); ctx.lineTo(lx + 9, ly + 14); ctx.lineTo(lx, ly + 30); ctx.fill();
 }
 
-function applyStudioHDRI(renderer, scene, intensity = 1.0) {
+function applyStudioHDRI(renderer, scene, intensity = 0.95) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.1;
+  renderer.toneMappingExposure = 1.08;
   const pmrem = new THREE.PMREMGenerator(renderer);
   pmrem.compileEquirectangularShader();
   new RGBELoader().load(STUDIO_HDRI_URL, (tex) => {
@@ -1450,10 +1976,75 @@ function applyStudioHDRI(renderer, scene, intensity = 1.0) {
 }
 
 /* ============================================================
+   MOBILE / NARROW 16:9 STAGE MOLD CONTROLLER (1440×810 VIRTUAL STAGE)
+   ============================================================ */
+const deckEl = document.getElementById('deck');
+const moldOuter = document.getElementById('stage-mold-outer');
+const moldFrame = document.getElementById('stage-mold-frame');
+const mobSubBar = document.getElementById('mobile-scene-controls');
+
+const sceneSubSelectors = [
+  '#s1-mode-cover, #s1-mode-motiv',
+  '#s2-tab-h1, #s2-tab-h2, #s2-action-btn',
+  '[data-chess]',
+  '[data-arch], #btn-swin',
+  '#cf-crumbs button, [data-cflens]',
+  '#st-lens-bar button, #st-compare-btn, #st-play',
+  ''
+];
+
+function syncMobileSubControls(sceneIdx) {
+  mobSubBar.innerHTML = '';
+  const sel = sceneSubSelectors[sceneIdx];
+  if (!sel) return;
+  const targets = Array.from(document.querySelectorAll(sel));
+  targets.forEach((srcBtn) => {
+    const btn = document.createElement('button');
+    btn.className = 'mob-sub-btn' + (srcBtn.classList.contains('active') ? ' active' : '');
+    btn.textContent = srcBtn.textContent.trim();
+    btn.addEventListener('click', () => {
+      srcBtn.click();
+      setTimeout(() => syncMobileSubControls(currentScene), 30);
+    });
+    mobSubBar.appendChild(btn);
+  });
+}
+
+function updateStageMold() {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const useMold = vw <= 1024 || (vw / Math.max(1, vh)) < 1.25;
+  document.body.classList.toggle('mobile-mold', useMold);
+  if (useMold) {
+    const rect = moldOuter.getBoundingClientRect();
+    const availW = Math.max(240, rect.width);
+    const availH = Math.max(135, rect.height);
+    let targetW = availW;
+    let targetH = targetW * (9 / 16);
+    if (targetH > availH) {
+      targetH = availH;
+      targetW = targetH * (16 / 9);
+    }
+    const scale = targetW / 1440;
+    moldFrame.style.width = `${targetW.toFixed(1)}px`;
+    moldFrame.style.height = `${targetH.toFixed(1)}px`;
+    deckEl.style.transform = `scale(${scale.toFixed(5)})`;
+  } else {
+    moldFrame.style.width = '';
+    moldFrame.style.height = '';
+    deckEl.style.transform = '';
+  }
+}
+window.addEventListener('resize', updateStageMold);
+window.addEventListener('orientationchange', () => setTimeout(updateStageMold, 120));
+updateStageMold();
+
+/* ============================================================
    DECK NAVIGATION + DIRECTIONAL CHOREOGRAPHY + GSAP IRIS PORTAL
    ============================================================ */
 const scenes = Array.from(document.querySelectorAll('.scene'));
 const stageBar = document.getElementById('stage-bar');
+const regMarks = document.getElementById('reg-marks');
 const barCounter = document.getElementById('bar-counter');
 const barName = document.getElementById('bar-scene-name');
 const barProg = document.getElementById('bar-progress');
@@ -1462,13 +2053,13 @@ const gridOverlay = document.getElementById('grid-overlay');
 const gridTiles = document.getElementById('grid-tiles');
 
 const sceneDescriptions = [
-  'Brasão oficial UFS, identidade AlphaBuilder Studio, treliça 3D real em estúdio e motivação inicial leve.',
-  'Comparação visual CNN vs. Transformer (H1) e paisagem 3D de otimização com morph contínuo (H2).',
-  'Tabuleiro e peças esculpidas PBR reais (Poly Haven CC0) explicando Política, MCTS e Valor até voxels 3D.',
-  'Anatomia 3D interativa da Phys-UViT 3D (4,91M) e contraste com os 75% de zero-padding da Swin-UNETR.',
-  'Carrossel coverflow em profundidade no padrão do Ato II percorrendo a evolução das gerações.',
-  'Instância full-bleed do AlphaBuilder Studio com 6 malhas reais, lentes Turbo SED e corte A–A\'.',
-  'Curva quantitativa até Gen 14, transparência sobre vieses de treino e 3 próximos passos (Lean, Zero, CAD).'
+  'Brasão oficial UFS, Computer Modern display, treliça 3D em estúdio e diagrama interativo de motivação.',
+  'Comparação CNN vs. Transformer com medidor de alcance (H1) e relevo 3D com pinos CAD projetados (H2).',
+  'Xadrez PBR esculpido em mármore (Poly Haven CC0) com tags CAD de Política, MCTS e Valor até voxels 3D.',
+  'Phys-UViT 3D com nuvem de pontos volumétrica, etiquetas 3D ao vivo e contraste Swin-UNETR (75% padding).',
+  'Carrossel coverflow no ritmo do Ato II com lentes SED/Estrutura e previews reais nas abas inclinadas.',
+  'Instância full-bleed do AlphaBuilder Studio com 6 malhas reais, sombra física, corte A–A\' e telemetria.',
+  'Curva interativa até Gen 14, transparência sobre vieses de treino e 3 próximos passos (Lean, Zero, CAD).'
 ];
 
 let currentScene = 0;
@@ -1504,14 +2095,18 @@ function goToScene(nextIdx, opts = {}) {
     gsap.set(scenes[prev], { clearProps: 'transform,opacity' });
     currentScene = target;
     const theme = scenes[target].dataset.theme;
-    stageBar.classList.toggle('is-light', theme === 'light');
-    stageBar.classList.toggle('is-dark', theme === 'dark');
+    const isLight = theme === 'light';
+    stageBar.classList.toggle('is-light', isLight);
+    stageBar.classList.toggle('is-dark', !isLight);
+    regMarks.classList.toggle('is-light', isLight);
+    regMarks.classList.toggle('is-dark', !isLight);
     barCounter.textContent = `${String(target + 1).padStart(2, '0')} / ${String(scenes.length).padStart(2, '0')}`;
     barName.textContent = scenes[target].dataset.name;
     barProg.querySelectorAll('.prog-dash').forEach((d, i) => d.classList.toggle('active', i === target));
     gridTiles.querySelectorAll('.grid-tile').forEach((t, i) => t.classList.toggle('current', i === target));
     window.dispatchEvent(new Event('resize'));
     sceneLifecycle[target]?.onEnter?.();
+    syncMobileSubControls(target);
   };
 
   if (opts.instant) {
@@ -1549,17 +2144,32 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'ArrowLeft' || e.key === 'PageUp') goToScene(currentScene - 1);
 });
 
-// Support ?scene=N query parameter for direct scene inspection
 const initParam = new URLSearchParams(window.location.search).get('scene');
 
 /* ============================================================
-   SCENE 1: OFFICIAL UFS COVER 3D REAL TRUSS + WIREFRAME ACCENTS
+   SCENE 1: OFFICIAL UFS COVER + RELIABLE ROBOTICS 3-STEP BLUEPRINT
    ============================================================ */
 const s1MotivLayer = document.getElementById('s1-motiv-layer');
 const s1BtnCover = document.getElementById('s1-mode-cover');
 const s1BtnMotiv = document.getElementById('s1-mode-motiv');
 const motivCanvas = document.getElementById('canvas-motiv');
+const motivStat = document.getElementById('motiv-stat');
+const motivStatLabels = [
+  'Domínio cheio: 100% de volume (peso morto)',
+  'Tração superior (azul) e compressão inferior (vermelho)',
+  'Volume final S1: 9,38% (−90,6% massa)'
+];
+let curMotivStep = 2;
 
+function renderMotivDiagram(step) {
+  curMotivStep = step;
+  document.querySelectorAll('#motiv-step-tabs button').forEach((b, i) => b.classList.toggle('active', i === step));
+  motivStat.textContent = motivStatLabels[step];
+  drawTopologyPreview2D(motivCanvas, decoded.S1, REAL_GEOMETRIES.S1.dims, { light: true, blueprintStage: step });
+}
+document.querySelectorAll('#motiv-step-tabs button').forEach((b) => {
+  b.addEventListener('click', () => renderMotivDiagram(Number(b.dataset.mstep)));
+});
 s1BtnCover.addEventListener('click', () => {
   s1BtnCover.classList.add('active'); s1BtnMotiv.classList.remove('active');
   s1MotivLayer.classList.remove('open');
@@ -1567,7 +2177,7 @@ s1BtnCover.addEventListener('click', () => {
 s1BtnMotiv.addEventListener('click', () => {
   s1BtnMotiv.classList.add('active'); s1BtnCover.classList.remove('active');
   s1MotivLayer.classList.add('open');
-  requestAnimationFrame(() => drawTopologyPreview2D(motivCanvas, decoded.S1, REAL_GEOMETRIES.S1.dims, { light: true }));
+  requestAnimationFrame(() => renderMotivDiagram(curMotivStep));
 });
 
 (function initS1() {
@@ -1605,7 +2215,6 @@ s1BtnMotiv.addEventListener('click', () => {
     new THREE.EdgesGeometry(geo, 28),
     new THREE.LineBasicMaterial({ color: '#0284C7', transparent: true, opacity: 0.30 })
   );
-  // Subtle blueprint bounding box + corner vertex pins (echoes Act I architectural precision)
   const boxWire = new THREE.LineSegments(
     new THREE.EdgesGeometry(new THREE.BoxGeometry(64, 32, 8)),
     new THREE.LineBasicMaterial({ color: '#122D58', transparent: true, opacity: 0.16 })
@@ -1645,7 +2254,7 @@ s1BtnMotiv.addEventListener('click', () => {
 })();
 
 /* ============================================================
-   SCENE 2: H1 (CNN vs TRANSFORMER) & H2 (3D LANDSCAPE MORPH)
+   SCENE 2: H1 (CNN vs TRANSFORMER + METERS) & H2 (3D LANDSCAPE + PINS)
    ============================================================ */
 let s2Sub = 'h1', h1Pulse = 0, h1Active = false, h2Target = 0;
 const s2Tab1 = document.getElementById('s2-tab-h1');
@@ -1654,6 +2263,7 @@ const s2Action = document.getElementById('s2-action-btn');
 const s2H1Wrap = document.getElementById('s2-h1-wrap');
 const s2H2Canvas = document.getElementById('canvas-h2');
 const s2H2Cap = document.getElementById('s2-h2-caption');
+const h2PinsLayer = document.getElementById('h2-pins');
 
 function triggerH1Pulse() {
   h1Pulse = 0.01;
@@ -1668,6 +2278,7 @@ function setS2Sub(mode) {
   s2H1Wrap.classList.toggle('hidden', !isH1);
   s2H2Canvas.classList.toggle('hidden', isH1);
   s2H2Cap.classList.toggle('hidden', isH1);
+  h2PinsLayer.classList.toggle('hidden', isH1);
   document.getElementById('s2-title').textContent = isH1
     ? 'Remover um apoio altera a estrutura inteira no mesmo instante.'
     : 'A alta dimensão abre caminhos onde o gradiente físico trava.';
@@ -1696,22 +2307,23 @@ s2Action.addEventListener('click', () => {
 });
 
 sceneLifecycle[1] = {
-  onEnter: () => { if (s2Sub === 'h1') setTimeout(triggerH1Pulse, 450); }
+  onEnter: () => { if (s2Sub === 'h1') setTimeout(triggerH1Pulse, 400); }
 };
 
-// H1 Beam Canvas (3Blue1Brown visual clarity)
 (function initS2H1() {
   const cC = document.getElementById('canvas-h1-cnn');
   const cT = document.getElementById('canvas-h1-tr');
   const ctxC = cC.getContext('2d'), ctxT = cT.getContext('2d');
+  const mC = document.getElementById('h1-meter-cnn'), pC = document.getElementById('h1-pct-cnn');
+  const mT = document.getElementById('h1-meter-tr'),  pT = document.getElementById('h1-pct-tr');
+
   function draw(ctx, canvas, isTr) {
     const w = canvas.width = (canvas.clientWidth || 480) * 2;
     const h = canvas.height = (canvas.clientHeight || 300) * 2;
     ctx.clearRect(0, 0, w, h);
-    const cols = 16, rows = 6, px = 72, py = 74;
+    const cols = 16, rows = 6, px = 72, py = 72;
     const cw = (w - px*2)/cols, ch = (h - py*2)/rows;
 
-    // Clamped left wall hatching (structural encastramento)
     ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
     ctx.lineWidth = 3;
     ctx.beginPath();
@@ -1749,7 +2361,6 @@ sceneLifecycle[1] = {
       }
     }
 
-    // CNN radial fading ripple showing local stencil bottleneck
     if (h1Active && !isTr) {
       const sx = px + cw*0.5, sy = py + ch*4.8;
       const rad = h1Pulse * cw * 9.5;
@@ -1761,14 +2372,12 @@ sceneLifecycle[1] = {
       ctx.stroke();
     }
 
-    // Load vector at right tip
     const lx = px + cols*cw + 18, ly = py + rows*ch*0.5;
     ctx.strokeStyle = '#F5B700'; ctx.lineWidth = 5;
     ctx.beginPath(); ctx.moveTo(lx, ly - 44); ctx.lineTo(lx, ly + 26); ctx.stroke();
     ctx.fillStyle = '#F5B700';
     ctx.beginPath(); ctx.moveTo(lx - 11, ly + 17); ctx.lineTo(lx + 11, ly + 17); ctx.lineTo(lx, ly + 36); ctx.fill();
 
-    // Transformer global 1-hop attention arcs directly to critical nodes & load tip
     if (h1Active && isTr) {
       const a = Math.min(1, h1Pulse * 5.0);
       const sx = px + cw*0.5, sy = py + ch*4.5;
@@ -1788,13 +2397,19 @@ sceneLifecycle[1] = {
   (function loop() {
     requestAnimationFrame(loop);
     if (currentScene !== 1 || s2Sub !== 'h1') return;
-    if (h1Active) h1Pulse = Math.min(1.6, h1Pulse + 0.013);
+    if (h1Active) {
+      h1Pulse = Math.min(1.6, h1Pulse + 0.014);
+      const cnnReach = Math.round(Math.min(14, h1Pulse * 11));
+      const trReach = Math.round(Math.min(100, h1Pulse * 420));
+      mC.style.width = `${cnnReach}%`; pC.textContent = `${cnnReach}%`;
+      mT.style.width = `${trReach}%`;  pT.textContent = `${trReach}%`;
+    }
     draw(ctxC, cC, false);
     draw(ctxT, cT, true);
   })();
 })();
 
-// H2 3D Surface + Glowing Descent Trail
+// H2 3D Surface + Glowing Descent Trail + Live 3D CAD Callout Pins
 (function initS2H2() {
   const canvas = s2H2Canvas;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -1807,7 +2422,7 @@ sceneLifecycle[1] = {
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true;
   controls.autoRotate = true;
-  controls.autoRotateSpeed = 0.42;
+  controls.autoRotateSpeed = 0.40;
 
   const dl = new THREE.DirectionalLight('#ffffff', 2.0);
   dl.position.set(12, 24, 14);
@@ -1834,6 +2449,9 @@ sceneLifecycle[1] = {
   const trailMat = new THREE.LineBasicMaterial({ color: '#FF2466', transparent: true, opacity: 0.78 });
   const trailLine = new THREE.Line(trailGeo, trailMat);
   scene.add(ball, trailLine);
+
+  const pinLocal = document.getElementById('h2-pin-local');
+  const pinDeep = document.getElementById('h2-pin-deep');
 
   let blend = 0, t = 0;
   function surfaceY(x, z, b) { return hPhys(x, z)*(1-b) + hNN(x, z)*b; }
@@ -1894,12 +2512,17 @@ sceneLifecycle[1] = {
     tPos.needsUpdate = true;
     controls.update();
     renderer.render(scene, camera);
+
+    // Update live Heron AI 3D CAD pins
+    pinLocal.style.opacity = isNN ? '0.35' : '1';
+    pinDeep.style.opacity = isNN ? '1' : '0.45';
+    projectPin(pinLocal, new THREE.Vector3(-3.5, surfaceY(-3.5, -2.4, blend) + 1.0, -2.4), camera, canvas, -18);
+    projectPin(pinDeep, new THREE.Vector3(3.8, surfaceY(3.8, 2.8, blend) + 1.0, 2.8), camera, canvas, -18);
   })();
 })();
 
 /* ============================================================
-   SCENE 3: ULTRAREALISTIC POLY HAVEN PBR CHESS SET + HDRI!
-   Real Queen's Gambit tactical position on exact 0.057888m grid
+   SCENE 3: ULTRAREALISTIC POLY HAVEN MARBLE CHESS + LIVE CAD PINS
    ============================================================ */
 (function initRealChess() {
   const canvas = document.getElementById('canvas-chess');
@@ -1918,7 +2541,6 @@ sceneLifecycle[1] = {
   controls.enableDamping = true;
   controls.target.set(0.03, 0.06, 0.02);
 
-  // Museum-grade 3-point PBR studio lighting calibrated for carved marble detail
   const key = new THREE.DirectionalLight('#fff5e4', 1.85);
   key.position.set(1.2, 2.2, 1.4);
   key.castShadow = true;
@@ -1936,7 +2558,6 @@ sceneLifecycle[1] = {
   warmFill.position.set(-1.2, 0.8, 1.4);
   scene.add(warmFill);
 
-  // Matte obsidian studio cyclorama floor receiving soft shadows
   const floor = new THREE.Mesh(
     new THREE.CircleGeometry(4.5, 64),
     new THREE.MeshStandardMaterial({ color: '#070a11', roughness: 0.72, metalness: 0.18 })
@@ -1946,18 +2567,15 @@ sceneLifecycle[1] = {
   floor.receiveShadow = true;
   scene.add(floor);
 
-  // Rotate chessRoot by PI so White pieces sit closest to viewer (+Z) & advance toward -Z,
-  // putting piece_knight_white_02 right in the golden center-right foreground!
   const chessRoot = new THREE.Group();
   chessRoot.rotation.y = Math.PI;
   const overlayGroup = new THREE.Group();
-  chessRoot.add(overlayGroup); // Local board coords match GLTF nodes automatically!
+  chessRoot.add(overlayGroup);
 
   const voxelRoot = new THREE.Group();
   voxelRoot.visible = false;
   scene.add(chessRoot, voxelRoot);
 
-  // Real S6 voxel truss for Beat 3 ("Bloco estrutural 3D")
   const s6Geo = buildVoxelMeshGeo(decoded.S6, REAL_GEOMETRIES.S6.dims, { lens: 'sed' });
   const s6Mesh = new THREE.Mesh(s6Geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.32, metalness: 0.24 }));
   s6Mesh.scale.setScalar(0.0072);
@@ -1977,10 +2595,10 @@ sceneLifecycle[1] = {
   const prunedLines = [];
   const treeGroup = new THREE.Group();
   const valueLeafMats = [];
+  const chessAnchors = [];
   overlayGroup.add(policyArcsGroup, treeGroup);
   treeGroup.visible = false;
 
-  // Exact square pitch of Poly Haven chess_set_1k = 0.05788809m, board top Y = 0.01739265m
   const SQ = 0.05788809;
   const BOARD_Y = 0.01739265;
   const sqPos = (col, row) => new THREE.Vector3(col * SQ, BOARD_Y, row * SQ);
@@ -2002,22 +2620,18 @@ sceneLifecycle[1] = {
     const model = gltf.scene;
     const byName = {};
     model.traverse((o) => {
-      if (o.isMesh) {
-        o.castShadow = true;
-        o.receiveShadow = true;
-      }
+      if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
       if (o.name) byName[o.name] = o;
     });
 
-    // Stage an authentic Queen's Gambit tactical opening using the real sculpted pieces!
-    if (byName.piece_pawn_white_05) byName.piece_pawn_white_05.position.copy(sqPos(-0.5, -0.5)); // d4
-    if (byName.piece_pawn_black_04) byName.piece_pawn_black_04.position.copy(sqPos(-0.5, +0.5)); // d5
-    if (byName.piece_pawn_white_06) byName.piece_pawn_white_06.position.copy(sqPos(-1.5, -0.5)); // c4
-    if (byName.piece_pawn_black_03) byName.piece_pawn_black_03.position.copy(sqPos(-1.5, +1.5)); // e6
-    if (byName.piece_knight_black_02) byName.piece_knight_black_02.position.copy(sqPos(+1.5, +1.5)); // Nf6
+    if (byName.piece_pawn_white_05) byName.piece_pawn_white_05.position.copy(sqPos(-0.5, -0.5));
+    if (byName.piece_pawn_black_04) byName.piece_pawn_black_04.position.copy(sqPos(-0.5, +0.5));
+    if (byName.piece_pawn_white_06) byName.piece_pawn_white_06.position.copy(sqPos(-1.5, -0.5));
+    if (byName.piece_pawn_black_03) byName.piece_pawn_black_03.position.copy(sqPos(-1.5, +1.5));
+    if (byName.piece_knight_black_02) byName.piece_knight_black_02.position.copy(sqPos(+1.5, +1.5));
     if (byName.piece_knight_white_02) {
       heroKnight = byName.piece_knight_white_02;
-      heroKnight.position.copy(sqPos(-1.5, -1.5)); // Nc3 (golden right-foreground after PI rotation!)
+      heroKnight.position.copy(sqPos(-1.5, -1.5));
       knightRestPos.copy(heroKnight.position);
     }
 
@@ -2025,11 +2639,9 @@ sceneLifecycle[1] = {
     loaderBadge.textContent = 'Modelo 3D PBR real (Poly Haven CC0)';
     gsap.to(loaderBadge, { opacity: 0.68, duration: 1.0, delay: 1.4 });
 
-    // Origin sits right at the crest of our real carved Staunton knight!
     const origin = knightRestPos.clone().add(new THREE.Vector3(0, 0.068, 0));
     policyArcsGroup.add(addSquareGlow(-1.5, -1.5, '#00F0FF'));
 
-    // 12 dim candidate moves across valid in-bounds board squares that fade away under intuition
     const prunedSquares = [
       [-3.5, -0.5], [-2.5, -0.5], [-3.5, -2.5], [-0.5, -2.5],
       [+0.5, -1.5], [+1.5, -0.5], [+2.5, -1.5], [+2.5, +0.5],
@@ -2047,11 +2659,10 @@ sceneLifecycle[1] = {
       policyArcsGroup.add(line);
     });
 
-    // 3 REAL, LEGAL, IN-BOUNDS L-shaped knight moves from (-1.5, -1.5)!
     const targets = [
-      { col: -0.5, row: +0.5, colHex: '#00F0FF', valHex: '#00E599' }, // Nxd5 (best central strike)
-      { col: -2.5, row: +0.5, colHex: '#38bdf8', valHex: '#F5B700' }, // Nb5 (tactical outpost)
-      { col: +0.5, row: -0.5, colHex: '#8B5CF6', valHex: '#FF2466' }, // Ne4 (risky flank)
+      { col: -0.5, row: +0.5, colHex: '#00F0FF', valHex: '#00E599' },
+      { col: -2.5, row: +0.5, colHex: '#38bdf8', valHex: '#F5B700' },
+      { col: +0.5, row: -0.5, colHex: '#8B5CF6', valHex: '#FF2466' },
     ];
 
     const rootTree = knightRestPos.clone().add(new THREE.Vector3(0, 0.125, 0));
@@ -2071,7 +2682,11 @@ sceneLifecycle[1] = {
         addSquareGlow(t.col, t.row, t.colHex)
       );
 
-      // MCTS tree level 1 & level 2 floating directly above the real wooden squares
+      // Anchor markers for live CAD callouts (square top & leaf top)
+      const sqAnchor = new THREE.Object3D();
+      sqAnchor.position.set(t.col * SQ, BOARD_Y + 0.045, t.row * SQ);
+      overlayGroup.add(sqAnchor);
+
       const n1 = sqPos(t.col, t.row); n1.y = 0.175;
       const s1 = new THREE.Mesh(
         new THREE.SphereGeometry(0.0085, 16, 16),
@@ -2082,6 +2697,11 @@ sceneLifecycle[1] = {
         new THREE.BufferGeometry().setFromPoints([rootTree, n1]),
         new THREE.LineBasicMaterial({ color: '#00F0FF', transparent: true, opacity: 0.80 })
       ));
+
+      let leafAnchor = new THREE.Object3D();
+      leafAnchor.position.copy(n1).add(new THREE.Vector3(0, 0.085, 0.02));
+      overlayGroup.add(leafAnchor);
+      chessAnchors.push({ sqAnchor, leafAnchor });
 
       [-0.028, 0.028].forEach((dx, j) => {
         const n2 = n1.clone().add(new THREE.Vector3(dx, 0.068, 0.026));
@@ -2100,6 +2720,25 @@ sceneLifecycle[1] = {
     loaderBadge.textContent = 'Erro ao carregar texturas Poly Haven (verifique conexão)';
     console.error(err);
   });
+
+  const chessPinEls = [0, 1, 2].map((i) => document.getElementById(`chess-pin-${i}`));
+  const beatPinText = [
+    [
+      { txt: 'P = 0,61 (lance central)', cls: '' },
+      { txt: 'P = 0,24 (avanço lateral)', cls: 'is-amber' },
+      { txt: 'P = 0,11 (troca no centro)', cls: 'is-violet' },
+    ],
+    [
+      { txt: 'Ramo A: 64 simulações', cls: '' },
+      { txt: 'Ramo B: 28 simulações', cls: 'is-amber' },
+      { txt: 'Ramo C: 12 simulações', cls: 'is-violet' },
+    ],
+    [
+      { txt: 'V = +0,78 (vantagem clara)', cls: 'is-emerald' },
+      { txt: 'V = +0,14 (equilibrado)', cls: 'is-amber' },
+      { txt: 'V = −0,42 (risco tático)', cls: 'is-magenta' },
+    ],
+  ];
 
   const beatCopy = [
     {
@@ -2140,6 +2779,13 @@ sceneLifecycle[1] = {
     voxelRoot.visible = idx === 3;
     policyArcsGroup.visible = idx === 0;
     treeGroup.visible = idx === 1 || idx === 2;
+    chessPinEls.forEach((el, k) => {
+      el.classList.toggle('is-hidden', idx === 3);
+      if (idx < 3) {
+        el.className = `cad-pin ${beatPinText[idx][k].cls}`.trim();
+        el.querySelector('span:last-child').textContent = beatPinText[idx][k].txt;
+      }
+    });
     valueLeafMats.forEach((m) => {
       const col = idx === 2 ? m.userData.valCol : '#38bdf8';
       m.color.set(col); m.emissive.set(col);
@@ -2161,6 +2807,7 @@ sceneLifecycle[1] = {
   }
   window.addEventListener('resize', resize);
   resize();
+  const tmpV = new THREE.Vector3();
   (function loop() {
     requestAnimationFrame(loop);
     if (currentScene !== 2) return;
@@ -2172,11 +2819,19 @@ sceneLifecycle[1] = {
     if (curBeat === 3) voxelRoot.rotation.y += 0.005;
     controls.update();
     renderer.render(scene, camera);
+
+    if (curBeat < 3 && chessAnchors.length === 3) {
+      chessAnchors.forEach((a, k) => {
+        const obj = curBeat === 0 ? a.sqAnchor : a.leafAnchor;
+        obj.getWorldPosition(tmpV);
+        projectPin(chessPinEls[k], tmpV, camera, canvas, -12);
+      });
+    }
   })();
 })();
 
 /* ============================================================
-   SCENE 4: PHYS-UVIT 3D VOLUMETRIC GLASS ARCHITECTURE + SWIN
+   SCENE 4: PHYS-UVIT 3D (LUSION LABS POINT CLOUD + 3D STAGE PINS)
    ============================================================ */
 (function initArch() {
   const canvas = document.getElementById('canvas-arch');
@@ -2184,7 +2839,7 @@ sceneLifecycle[1] = {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setClearColor('#050608', 1);
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2('#050608', 0.036);
+  scene.fog = new THREE.FogExp2('#050608', 0.032);
   applyStudioHDRI(renderer, scene, 0.95);
   const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 200);
   camera.position.set(0, 5.2, 27.5);
@@ -2195,10 +2850,22 @@ sceneLifecycle[1] = {
   dl.position.set(14, 22, 16);
   scene.add(dl);
 
-  // Subtle dark studio grid melting softly into the fog void
   const floorGrid = new THREE.GridHelper(64, 32, '#182436', '#0c121d');
   floorGrid.position.y = -4.3;
   scene.add(floorGrid);
+
+  // Lusion Labs subtle ambient volumetric R&D point-cloud
+  const ptCount = 460;
+  const ptArr = new Float32Array(ptCount * 3);
+  for (let i = 0; i < ptCount; i++) {
+    ptArr[i*3]   = (Math.random() - 0.5) * 34;
+    ptArr[i*3+1] = (Math.random() - 0.5) * 12;
+    ptArr[i*3+2] = (Math.random() - 0.5) * 16 - 4;
+  }
+  const ptGeo = new THREE.BufferGeometry();
+  ptGeo.setAttribute('position', new THREE.BufferAttribute(ptArr, 3));
+  const ptCloud = new THREE.Points(ptGeo, new THREE.PointsMaterial({ color: '#38bdf8', size: 0.09, transparent: true, opacity: 0.36 }));
+  scene.add(ptCloud);
 
   function glassSlab(w, h, d, col, x, y = 0) {
     const g = new THREE.Group();
@@ -2231,7 +2898,6 @@ sceneLifecycle[1] = {
   s4.add(glassSlab(2.2, 1.45, 0.68, '#10b981', 4.3), glassSlab(4.8, 2.45, 0.72, '#00E599', 8.4));
   stages.push(s0, s1, s2, s3, s4);
 
-  // Swin-UNETR 75% zero-padding volumetric cage
   const swinCage = new THREE.Group();
   const cageGeo = new THREE.BoxGeometry(5.4, 2.8, 3.0);
   swinCage.add(
@@ -2246,9 +2912,17 @@ sceneLifecycle[1] = {
     new THREE.BufferGeometry().setFromPoints(skipCurve.getPoints(40)),
     new THREE.LineBasicMaterial({ color: '#00F0FF', transparent: true, opacity: 0.44 })
   );
-  // Flowing light pulse traveling along the skip connection
   const skipPulse = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 12), new THREE.MeshBasicMaterial({ color: '#00F0FF' }));
   scene.add(s0, s1, s2, s3, s4, swinCage, skip, skipPulse);
+
+  const pinAnchors = [
+    { el: document.getElementById('arch-pin-0'), pos: new THREE.Vector3(-9.4, 1.65, 0) },
+    { el: document.getElementById('arch-pin-1'), pos: new THREE.Vector3(-4.4, 1.25, 0) },
+    { el: document.getElementById('arch-pin-2'), pos: new THREE.Vector3(0.1, 1.75, 0) },
+    { el: document.getElementById('arch-pin-3'), pos: new THREE.Vector3(0.1, -2.35, 0) },
+    { el: document.getElementById('arch-pin-4'), pos: new THREE.Vector3(7.4, 1.65, 0) },
+  ];
+  const swinPinEl = document.getElementById('arch-pin-swin');
 
   const info = [
     { x: -8.0, t: 'Entrada física limpa (9 canais, 0% zero-padding)', p: 'Recebe densidade atual, apoios, forças e máscara de domínio válido sem inflar o eixo Z.' },
@@ -2259,10 +2933,13 @@ sceneLifecycle[1] = {
   ];
 
   let swinOn = false;
-  function pickStage(i) {
+  function pickStage(i, animateCam = true) {
     document.querySelectorAll('[data-arch]').forEach((b, k) => b.classList.toggle('active', k === i));
-    gsap.to(controls.target, { x: info[i].x * 0.65, y: i === 3 ? -1.4 : 0, duration: 0.72, ease: 'power3.out' });
+    if (animateCam) {
+      gsap.to(controls.target, { x: info[i].x * 0.22, y: i === 3 ? -0.9 : 0, duration: 0.72, ease: 'power3.out' });
+    }
     stages.forEach((g, k) => gsap.to(g.scale, { x: k === i ? 1.09 : 0.96, y: k === i ? 1.09 : 0.96, z: k === i ? 1.09 : 0.96, duration: 0.45, ease: 'power2.out' }));
+    pinAnchors.forEach((p, k) => { p.el.style.opacity = (k === i) ? '1' : '0.48'; });
     document.getElementById('arch-cap-t').textContent = info[i].t;
     document.getElementById('arch-cap-p').textContent = info[i].p;
   }
@@ -2270,17 +2947,20 @@ sceneLifecycle[1] = {
   document.getElementById('btn-swin').addEventListener('click', (e) => {
     swinOn = !swinOn;
     swinCage.visible = swinOn;
+    swinPinEl.classList.toggle('is-hidden', !swinOn);
     e.currentTarget.style.background = swinOn ? 'rgba(255,36,102,0.22)' : '';
     if (swinOn) {
-      gsap.to(controls.target, { x: -7.5, y: 0, duration: 0.72, ease: 'power3.out' });
+      gsap.to(controls.target, { x: -3.2, y: 0, duration: 0.72, ease: 'power3.out' });
       document.getElementById('arch-h2').textContent = 'Por que desistimos da Swin-UNETR em 2026.';
       document.getElementById('arch-cap-t').textContent = 'Swin-UNETR: 75% do volume vira zero-padding em Z';
       document.getElementById('arch-cap-p').textContent = 'Por exigir divisor 32, a placa fina 64×32×8 infla para 64×32×32, levando cada passo de MCTS de ~5s para 17–20s.';
     } else {
       document.getElementById('arch-h2').textContent = 'Phys-UViT 3D: atenção global sem desperdício em Z.';
-      pickStage(0);
+      pickStage(0, false);
+      gsap.to(controls.target, { x: 0, y: 0, duration: 0.65, ease: 'power3.out' });
     }
   });
+  pickStage(0, false);
 
   function resize() {
     const w = canvas.clientWidth || 800, h = canvas.clientHeight || 600;
@@ -2294,23 +2974,26 @@ sceneLifecycle[1] = {
   (function loop() {
     requestAnimationFrame(loop);
     if (currentScene !== 3) return;
-    t += 0.016;
+    t += 0.015;
     rays.rotation.x = Math.sin(t) * 0.14;
+    ptCloud.rotation.y = t * 0.025;
     skipPulse.position.copy(skipCurve.getPoint((t * 0.22) % 1));
     controls.update();
     renderer.render(scene, camera);
+    pinAnchors.forEach((p) => projectPin(p.el, p.pos, camera, canvas, -12));
+    if (swinOn) projectPin(swinPinEl, new THREE.Vector3(-9.4, -2.05, 1.5), camera, canvas, -6);
   })();
 })();
 
 /* ============================================================
-   SCENE 5: ACT II TRUE DEPTH COVERFLOW + REAL FLANK RENDERS
+   SCENE 5: ACT II TRUE DEPTH COVERFLOW + LIVE LENS TOGGLE
    ============================================================ */
 (function initCoverflow() {
   const cfData = [
-    { name: 'SimpleBackbone v3.3', scen: 'S1', solid: true,  step: 0.85, score: '+0,0570', desc: 'Validação inicial no Ciclo II: aprende o contorno externo, mas mantém a alma maciça.' },
-    { name: 'v4.4 Gen 2 (Escultura interna)', scen: 'S1', solid: true,  step: 1.0,  score: '+0,5277', desc: 'Libera remoção interna protegida por BFS e supera o SIMP contínuo em regime binário.' },
-    { name: 'v5.3 / Gen 10 (Bacia vazada)', scen: 'S6', solid: false, step: 1.0,  score: '+0,8290', desc: 'Quebra a barreira de inércia sem usar BESO e vence o BESO 3D em rigidez e recompensa no S6.' },
-    { name: 'v5.6 Gen 14 campeã', scen: 'S1', solid: false, step: 1.0,  score: '+0,6220', desc: '10 de 10 cenários conectados sob inferência limpa, superando o BESO 3D Pareto (+0,6182) no Combo.' },
+    { name: 'SimpleBackbone v3.3', scen: 'S1', solid: true,  step: 0.85, score: '+0,0570', telem: 'CICLO II  |  ALMA MACIÇA  |  VALIDAÇÃO INICIAL', desc: 'Validação inicial no Ciclo II: aprende o contorno externo, mas mantém a alma maciça.' },
+    { name: 'v4.4 Gen 2 (Escultura interna)', scen: 'S1', solid: true,  step: 1.0,  score: '+0,5277', telem: 'REMOÇÃO INTERNA BFS  |  SUPERA SIMP CONTÍNUO', desc: 'Libera remoção interna protegida por BFS e supera o SIMP contínuo em regime binário.' },
+    { name: 'v5.3 / Gen 10 (Bacia vazada)', scen: 'S6', solid: false, step: 1.0,  score: '+0,8290', telem: 'CENÁRIO S6  |  VITÓRIA DUPLA SOBRE BESO 3D', desc: 'Quebra a barreira de inércia sem usar BESO e vence o BESO 3D em rigidez e recompensa no S6.' },
+    { name: 'v5.6 Gen 14 campeã', scen: 'S1', solid: false, step: 1.0,  score: '+0,6220', telem: 'CENÁRIO S1  |  CONECTIVIDADE 10/10  |  INFERÊNCIA LIMPA', desc: '10 de 10 cenários conectados sob inferência limpa, superando o BESO 3D Pareto (+0,6182) no Combo.' },
   ];
 
   const canvas = document.getElementById('canvas-cf');
@@ -2338,12 +3021,12 @@ sceneLifecycle[1] = {
   const elRight = document.getElementById('cf-right');
   const stageTilt = document.getElementById('cf-stage-tilt');
 
-  // Subtle Act-II physical parallax responding to cursor
   const qRotY = gsap.quickTo(stageTilt, 'rotateY', { duration: 0.55, ease: 'power3.out' });
   const qRotX = gsap.quickTo(stageTilt, 'rotateX', { duration: 0.55, ease: 'power3.out' });
   document.getElementById('cf-track').addEventListener('pointermove', (e) => {
-    const nx = (e.clientX / window.innerWidth - 0.5) * 2;
-    const ny = (e.clientY / window.innerHeight - 0.5) * 2;
+    const r = e.currentTarget.getBoundingClientRect();
+    const nx = ((e.clientX - r.left) / Math.max(1, r.width) - 0.5) * 2;
+    const ny = ((e.clientY - r.top) / Math.max(1, r.height) - 0.5) * 2;
     qRotY(nx * 3.8);
     qRotX(-ny * 2.2);
   });
@@ -2356,6 +3039,19 @@ sceneLifecycle[1] = {
   layoutFlanks();
 
   let idx = 3;
+  let cfLens = 'sed';
+
+  function rebuildCenterMesh() {
+    const d = cfData[idx];
+    while (group.children.length) {
+      const c = group.children.pop(); c.geometry?.dispose(); c.material?.dispose();
+    }
+    const g = buildVoxelMeshGeo(d.solid ? solidWebs[d.scen] : decoded[d.scen], REAL_GEOMETRIES[d.scen].dims, {
+      lens: d.solid ? 'structure' : cfLens, stepFrac: d.step, solidMock: d.solid
+    });
+    group.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, metalness: 0.2 })));
+  }
+
   function drawFlanks(prevIdx, nextIdx) {
     const dL = cfData[prevIdx], dR = cfData[nextIdx];
     drawTopologyPreview2D(canvasL, dL.solid ? solidWebs[dL.scen] : decoded[dL.scen], REAL_GEOMETRIES[dL.scen].dims, {
@@ -2373,6 +3069,7 @@ sceneLifecycle[1] = {
     const d = cfData[idx];
 
     document.querySelectorAll('#cf-crumbs button').forEach((b, i) => b.classList.toggle('active', i === idx));
+    document.getElementById('cf-center-telem').textContent = d.telem;
     document.getElementById('cf-center-name').textContent = d.name;
     document.getElementById('cf-center-desc').textContent = d.desc;
     document.getElementById('cf-center-score').textContent = d.score;
@@ -2388,17 +3085,17 @@ sceneLifecycle[1] = {
       { x: dir > 0 ? '24%' : '-24%', rotateY: dir > 0 ? -12 : 12, opacity: 0.42, scale: 0.92 },
       { x: '0%', rotateY: 0, opacity: 1, scale: 1, duration: 0.52, ease: 'power3.out' }
     );
-
-    while (group.children.length) {
-      const c = group.children.pop(); c.geometry?.dispose(); c.material?.dispose();
-    }
-    const g = buildVoxelMeshGeo(d.solid ? solidWebs[d.scen] : decoded[d.scen], REAL_GEOMETRIES[d.scen].dims, {
-      lens: d.solid ? 'structure' : 'sed', stepFrac: d.step, solidMock: d.solid
-    });
-    group.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, metalness: 0.2 })));
+    rebuildCenterMesh();
     drawFlanks(prev, nxt);
   }
 
+  document.querySelectorAll('[data-cflens]').forEach((b) => {
+    b.addEventListener('click', () => {
+      cfLens = b.dataset.cflens;
+      document.querySelectorAll('[data-cflens]').forEach((x) => x.classList.toggle('active', x === b));
+      rebuildCenterMesh();
+    });
+  });
   document.querySelectorAll('#cf-crumbs button').forEach((b) => {
     b.addEventListener('click', () => { const n = Number(b.dataset.cf); renderCf(n, n >= idx ? 1 : -1); });
   });
@@ -2434,14 +3131,16 @@ sceneLifecycle[1] = {
 })();
 
 /* ============================================================
-   SCENE 6: FULL-BLEED ALPHABUILDER STUDIO LIVE (6 REAL MESHES)
+   SCENE 6: FULL-BLEED ALPHABUILDER STUDIO (SHADOWS + IGLOO TELEMETRY)
    ============================================================ */
 (function initStudio() {
   const canvas = document.getElementById('canvas-studio');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
   renderer.setClearColor('#050608', 1);
   const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2('#050608', 0.0045);
   applyStudioHDRI(renderer, scene, 0.72);
   const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 600);
   camera.position.set(66, 28, 78);
@@ -2449,14 +3148,27 @@ sceneLifecycle[1] = {
   controls.enableDamping = true;
   controls.target.set(8, 0, 0);
 
-  const dl = new THREE.DirectionalLight('#ffffff', 1.35);
-  dl.position.set(35, 65, 45);
-  const rimL = new THREE.DirectionalLight('#38bdf8', 0.55);
+  const dl = new THREE.DirectionalLight('#ffffff', 1.45);
+  dl.position.set(35, 68, 45);
+  dl.castShadow = true;
+  dl.shadow.mapSize.set(1024, 1024);
+  dl.shadow.camera.left = -45; dl.shadow.camera.right = 45;
+  dl.shadow.camera.top = 35; dl.shadow.camera.bottom = -35;
+  dl.shadow.normalBias = 0.05;
+  const rimL = new THREE.DirectionalLight('#00F0FF', 0.62);
   rimL.position.set(-45, 25, -40);
   scene.add(dl, rimL);
+
   const grid = new THREE.GridHelper(130, 32, '#1c2533', '#0e131b');
   grid.position.y = -18;
-  scene.add(grid);
+  const shadowFloor = new THREE.Mesh(
+    new THREE.PlaneGeometry(150, 150),
+    new THREE.ShadowMaterial({ opacity: 0.32 })
+  );
+  shadowFloor.rotation.x = -Math.PI / 2;
+  shadowFloor.position.y = -17.95;
+  shadowFloor.receiveShadow = true;
+  scene.add(grid, shadowFloor);
 
   const modelGrp = new THREE.Group();
   scene.add(modelGrp);
@@ -2473,18 +3185,19 @@ sceneLifecycle[1] = {
         buildVoxelMeshGeo(decoded[st.scen], dims, { clipFrac: st.clip, stepFrac: st.step, lens: st.lens === 'wire' ? 'structure' : st.lens }),
         new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, metalness: 0.2, wireframe: st.lens === 'wire' })
       );
-      m1.position.z = 9.5;
+      m1.position.z = 9.5; m1.castShadow = true;
       const m2 = new THREE.Mesh(
         buildVoxelMeshGeo(solidWebs[st.scen], dims, { clipFrac: st.clip, stepFrac: st.step, lens: st.lens === 'wire' ? 'structure' : st.lens, solidMock: true }),
         new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, transparent: true, opacity: 0.85, wireframe: st.lens === 'wire' })
       );
-      m2.position.z = -9.5;
+      m2.position.z = -9.5; m2.castShadow = true;
       modelGrp.add(m1, m2);
     } else {
       const m = new THREE.Mesh(
         buildVoxelMeshGeo(decoded[st.scen], dims, { clipFrac: st.clip, stepFrac: st.step, lens: st.lens === 'wire' ? 'structure' : st.lens }),
         new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, metalness: 0.2, wireframe: st.lens === 'wire' })
       );
+      m.castShadow = true; m.receiveShadow = true;
       modelGrp.add(m);
     }
 
@@ -2494,21 +3207,18 @@ sceneLifecycle[1] = {
       new THREE.LineBasicMaterial({ color: '#334155', transparent: true, opacity: 0.42 })
     ));
 
-    // Luminous cyan section-cut glass plane when A-A' slider < 99%
     if (st.clip < 0.99) {
       const cutX = Math.floor(nx * st.clip) - nx * 0.5 + 1;
       const cutPlane = new THREE.Mesh(
         new THREE.PlaneGeometry(nz + 6, ny + 6),
         new THREE.MeshBasicMaterial({ color: '#00F0FF', transparent: true, opacity: 0.14, side: THREE.DoubleSide })
       );
-      cutPlane.rotation.y = Math.PI / 2;
-      cutPlane.position.x = cutX;
+      cutPlane.rotation.y = Math.PI / 2; cutPlane.position.x = cutX;
       const cutEdge = new THREE.LineSegments(
         new THREE.EdgesGeometry(new THREE.PlaneGeometry(nz + 6, ny + 6)),
-        new THREE.LineBasicMaterial({ color: '#00F0FF', transparent: true, opacity: 0.72 })
+        new THREE.LineBasicMaterial({ color: '#00F0FF', transparent: true, opacity: 0.78 })
       );
-      cutEdge.rotation.y = Math.PI / 2;
-      cutEdge.position.x = cutX;
+      cutEdge.rotation.y = Math.PI / 2; cutEdge.position.x = cutX;
       modelGrp.add(cutPlane, cutEdge);
     }
 
@@ -2532,6 +3242,7 @@ sceneLifecycle[1] = {
     document.getElementById('st-k-comp').textContent = info.C;
     document.getElementById('st-k-vol').textContent = info.V;
     document.getElementById('st-k-hol').textContent = info.hol;
+    document.getElementById('st-corner-telem').innerHTML = `DOMÍNIO ${dims.join('×')}<br />PARIDADE MEF 5,94×10⁻¹¹<br />ARRASTE PARA ORBITAR`;
   }
 
   const list = document.getElementById('st-scen-list');
@@ -2606,17 +3317,18 @@ sceneLifecycle[1] = {
 })();
 
 /* ============================================================
-   SCENE 7: ANIMATED QUANTITATIVE CHART
+   SCENE 7: INTERACTIVE QUANTITATIVE CHART
    ============================================================ */
 function drawS7Chart() {
   const svg = document.getElementById('s7-chart');
+  const noteEl = document.getElementById('s7-chart-note');
   const pts = [
-    { l: 'Gen 0', v: 0.0762 },
-    { l: 'v4.3',  v: 0.4568 },
-    { l: 'v4.4',  v: 0.5277 },
-    { l: 'v5.3',  v: 0.5305 },
-    { l: 'Gen 10', v: 0.4980 },
-    { l: 'Gen 14', v: 0.6320 },
+    { l: 'Gen 0',  v: 0.0762, detail: 'Gen 0 (+0,0762 em S1–S6): política inicial antes do autojogo focado.' },
+    { l: 'v4.3',   v: 0.4568, detail: 'v4.3 (+0,4568 em S1–S6): consolidação da Phys-UViT 3D e controle SED.' },
+    { l: 'v4.4',   v: 0.5277, detail: 'v4.4 (+0,5277 em S1–S6): libera escultura interna BFS e supera o SIMP contínuo (+0,5092).' },
+    { l: 'v5.3',   v: 0.5305, detail: 'v5.3 (+0,5305 em S1–S6): introduz guia analítico na Fase 1 para romper a alma maciça.' },
+    { l: 'Gen 10', v: 0.4980, detail: 'Gen 10 (+0,4980 médio; +0,8290 no S6): primeira vitória dupla sobre o BESO 3D em rigidez e recompensa.' },
+    { l: 'Gen 14', v: 0.6320, detail: 'Gen 14 campeã (+0,6320 S1–S6, +0,6220 Combo): 10/10 conectados sob inferência limpa, superando BESO Pareto (+0,6182).' },
   ];
   const pL = 36, pR = 34, pT = 32, pB = 36, W = 640, H = 248;
   const xOf = (i) => pL + (i / (pts.length - 1)) * (W - pL - pR);
@@ -2643,12 +3355,17 @@ function drawS7Chart() {
       const below = (i === 1 || i === 4);
       const ly = below ? yOf(p.v) + 19 : yOf(p.v) - 12;
       return `
-      <circle cx="${xOf(i)}" cy="${yOf(p.v)}" r="${i === pts.length - 1 ? 6.5 : 4.2}" fill="${i === pts.length - 1 ? '#059669' : '#0284C7'}" stroke="#fff" stroke-width="2"/>
-      <text x="${xOf(i)}" y="${H - 10}" text-anchor="middle" font-family="JetBrains Mono" font-size="10.5" fill="#475569">${p.l}</text>
-      <text x="${xOf(i)}" y="${ly}" text-anchor="middle" font-family="JetBrains Mono" font-size="10.5" font-weight="600" fill="${i === pts.length - 1 ? '#059669' : '#0F172A'}">+${p.v.toFixed(3).replace('.', ',')}</text>
-      `;
+      <g class="s7-pt" data-i="${i}" style="cursor:pointer">
+        <circle cx="${xOf(i)}" cy="${yOf(p.v)}" r="15" fill="transparent"/>
+        <circle cx="${xOf(i)}" cy="${yOf(p.v)}" r="${i === pts.length - 1 ? 6.5 : 4.4}" fill="${i === pts.length - 1 ? '#059669' : '#0284C7'}" stroke="#fff" stroke-width="2"/>
+        <text x="${xOf(i)}" y="${H - 10}" text-anchor="middle" font-family="JetBrains Mono" font-size="10.5" fill="#475569">${p.l}</text>
+        <text x="${xOf(i)}" y="${ly}" text-anchor="middle" font-family="JetBrains Mono" font-size="10.5" font-weight="600" fill="${i === pts.length - 1 ? '#059669' : '#0F172A'}">+${p.v.toFixed(3).replace('.', ',')}</text>
+      </g>`;
     }).join('')}
   `;
+  svg.querySelectorAll('.s7-pt').forEach((g) => {
+    g.addEventListener('mouseenter', () => { noteEl.textContent = pts[Number(g.dataset.i)].detail; });
+  });
   const path = svg.querySelector('#s7-line');
   const len = path.getTotalLength();
   gsap.fromTo(path, { strokeDasharray: len, strokeDashoffset: len }, { strokeDashoffset: 0, duration: 1.15, ease: 'power3.out' });
@@ -2662,6 +3379,7 @@ if (initParam !== null) {
     goToScene(n, { instant: true });
   }
 }
+syncMobileSubControls(currentScene);
 </script>
 </body>
 </html>

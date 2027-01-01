@@ -4,9 +4,11 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Moodboard — Um jogo de construir (AlphaBuilder Studio / DEC-UFS)</title>
+<meta property="og:title" content="Moodboard — Um jogo de construir (AlphaBuilder Studio / DEC-UFS)" />
+<meta property="og:description" content="Direção de arte, referências externas, curadoria Awwwards, normas UFS e tipografia Computer Modern display." />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
 <style>
 :root {
@@ -26,9 +28,9 @@
   --ab-emerald: #00E599;
   --ab-magenta: #FF2466;
 
-  --font-brand: "Syne", "Space Grotesk", sans-serif;
+  --font-brand: "Instrument Serif", Georgia, serif;
   --font-ui: "Space Grotesk", system-ui, sans-serif;
-  --font-serif: "Newsreader", Georgia, serif;
+  --font-serif: "Instrument Serif", Georgia, serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 }
 
@@ -74,10 +76,10 @@ body {
 }
 .mast-left img { width: 26px; height: 26px; display: block; }
 .mast-title {
-  font-family: var(--font-brand);
-  font-weight: 700;
-  font-size: 15px;
-  letter-spacing: -0.02em;
+  font-family: var(--font-ui);
+  font-weight: 600;
+  font-size: 14.5px;
+  letter-spacing: -0.015em;
 }
 .mast-nav {
   display: flex;
@@ -126,10 +128,10 @@ body {
 
 .intro-band h1 {
   font-family: var(--font-brand);
-  font-weight: 800;
-  font-size: clamp(2.6rem, 5.2vw, 4.7rem);
-  line-height: 0.98;
-  letter-spacing: -0.03em;
+  font-weight: 400;
+  font-size: clamp(3.3rem, 6.2vw, 5.6rem);
+  line-height: 0.94;
+  letter-spacing: -0.02em;
   text-wrap: balance;
 }
 .intro-lead {
@@ -156,10 +158,10 @@ body {
 @media (max-width: 860px) { .sec-head { grid-template-columns: 1fr; gap: 14px; } }
 .sec-head h2 {
   font-family: var(--font-brand);
-  font-weight: 700;
-  font-size: clamp(1.7rem, 2.8vw, 2.45rem);
-  line-height: 1.08;
-  letter-spacing: -0.025em;
+  font-weight: 400;
+  font-size: clamp(2.15rem, 3.6vw, 3.2rem);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
   text-wrap: balance;
 }
 .sec-head p {
@@ -309,12 +311,12 @@ body {
   flex-wrap: wrap;
 }
 .aww-meta-head a {
-  font-family: var(--font-brand);
-  font-weight: 700;
-  font-size: 18px;
+  font-family: var(--font-ui);
+  font-weight: 600;
+  font-size: 17px;
   color: var(--ink-primary);
   text-decoration: none;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.015em;
 }
 .aww-meta-head a:hover { color: var(--ab-blue); text-decoration: underline; text-underline-offset: 4px; }
 .aww-award {
@@ -439,22 +441,23 @@ body {
 }
 .specimen-hero {
   font-family: var(--font-brand);
-  font-weight: 800;
-  font-size: clamp(2.4rem, 4.1vw, 3.8rem);
-  line-height: 0.98;
-  letter-spacing: -0.03em;
+  font-weight: 400;
+  font-size: clamp(3.1rem, 5.0vw, 4.7rem);
+  line-height: 0.94;
+  letter-spacing: -0.02em;
 }
 .specimen-sub {
   font-family: var(--font-ui);
-  font-size: 17.5px;
-  line-height: 1.48;
+  font-size: 17px;
+  line-height: 1.5;
   color: var(--ink-secondary);
 }
 .type-sheet.dark .specimen-sub { color: #94A3B8; }
 .specimen-serif {
-  font-family: var(--font-serif);
-  font-size: 21px;
-  line-height: 1.38;
+  font-family: var(--font-brand);
+  font-size: 27px;
+  line-height: 1.24;
+  letter-spacing: -0.01em;
 }
 .specimen-data {
   display: flex;
@@ -512,9 +515,9 @@ body {
   border-top: 2px solid var(--ink-primary);
 }
 .mat-item h3 {
-  font-family: var(--font-brand);
-  font-size: 18px;
-  font-weight: 700;
+  font-family: var(--font-ui);
+  font-size: 17px;
+  font-weight: 600;
   margin-bottom: 8px;
 }
 .mat-item p { font-size: 14px; color: var(--ink-secondary); text-wrap: pretty; }
@@ -875,9 +878,9 @@ body {
   <!-- 3. TIPOGRAFIA AUTORAL -->
   <section id="tipografia" class="board-section">
     <div class="sec-head">
-      <h2>Tipografia alinhada ao AlphaBuilder Studio</h2>
+      <h2>Computer Modern estilizada para display + Space Grotesk</h2>
       <p>
-        Saímos da serifada genérica para um sistema próprio: <strong>Syne</strong> nos títulos arquitetônicos em escala grande, <strong>Space Grotesk</strong> (a fonte nativa do aplicativo) no corpo e controles, <strong>Newsreader</strong> apenas para equações e citações, e <strong>JetBrains Mono</strong> restrita a métricas reais.
+        Sistema enxuto de três famílias com papéis nítidos: <strong>Instrument Serif</strong> traz o contraste vertical e as serifas finas da Computer Modern (LaTeX) com porte esculpido de display; <strong>Space Grotesk</strong> (a fonte nativa do AlphaBuilder Studio) sustenta leitura e controles; e <strong>JetBrains Mono</strong> fica restrita a métricas reais e coordenadas.
       </p>
     </div>
 
@@ -890,10 +893,10 @@ body {
           </p>
         </div>
         <div class="specimen-serif">
-          <em>u = K(&rho;)<sup>&minus;1</sup>f</em>: quando um apoio muda, toda a peça responde no mesmo instante.
+          <em>u = K(&rho;)<sup>&minus;1</sup>f</em> — quando um apoio muda, toda a peça responde no mesmo instante.
         </div>
         <div class="specimen-data">
-          <span>Syne 800<strong>Display</strong></span>
+          <span>Instrument Serif<strong>Display</strong></span>
           <span>Space Grotesk<strong>Texto e UI</strong></span>
           <span>JetBrains Mono<strong>+0,6220</strong></span>
         </div>
@@ -907,7 +910,7 @@ body {
           </p>
         </div>
         <div class="specimen-serif" style="color:#CBD5E1">
-          No palco escuro, entrelinha mais aberta e contraste alto garantem leitura limpa mesmo em projetores de auditório.
+          No palco escuro, o contraste vertical firme e a entrelinha aberta mantêm a leitura nítida mesmo em projetores de auditório.
         </div>
         <div class="specimen-data">
           <span>Paridade MEF<strong style="color:var(--ab-cyan)">5,94&times;10<sup>&minus;11</sup></strong></span>
@@ -960,12 +963,12 @@ body {
 
     <div class="motion-lab" id="motion-lab">
       <div class="motion-lab-light">
-        <span style="font-family:var(--font-brand);font-weight:700;font-size:24px;color:var(--dec-navy)">Estágio claro: capa e contexto</span>
+        <span style="font-family:var(--font-brand);font-weight:400;font-size:34px;line-height:1.05;color:var(--dec-navy)">Estágio claro: capa e contexto</span>
         <span style="font-size:14px;color:var(--ink-secondary)">Clique abaixo para testar a transição por portal radial (GSAP) usada na virada do Ato I para o palco 3D.</span>
         <button class="lab-btn" id="toggle-iris">Testar transição por portal radial</button>
       </div>
       <div class="motion-lab-dark" id="lab-dark">
-        <span style="font-family:var(--font-brand);font-weight:700;font-size:24px;color:#EEF2F8">Palco escuro: laboratório 3D</span>
+        <span style="font-family:var(--font-brand);font-weight:400;font-size:34px;line-height:1.05;color:#EEF2F8">Palco escuro: laboratório 3D</span>
         <span style="font-size:14px;color:#94A3B8">Mesma mecânica de abertura do minuto 02m32s da referência, adaptada para o universo do AlphaBuilder Studio.</span>
         <button class="lab-btn" id="reset-iris" style="background:var(--ab-cyan);color:#050608">Voltar ao estágio claro</button>
       </div>
