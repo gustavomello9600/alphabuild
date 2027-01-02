@@ -94,6 +94,44 @@ Cada documento foi compilado como PDF autônomo, com a mesma tipografia acadêmi
 % GDRIVE\_SLOT:C5
 \textbf{Link público (Google Drive):} \url{https://drive.google.com/file/d/1UYTYg2MvHzdVi50uMVvmOP47eld9WLUt/view}.
 
+\section{Estudos técnicos suplementares da campanha final e análise fora de distribuição}
+\label{sec:ap_estudos_suplementares}
+
+Em observância ao teto editorial de 50 páginas para o corpo textual desta monografia (Capítulos~1 a~5), os estudos técnicos extensos de encerramento da campanha experimental — incluindo o confronto integral em quatro paradigmas fora de distribuição (\texttt{T1--T6}) e os estudos detalhados passo a passo das gerações finais — são preservados como documentos PDF autônomos vinculados à mesma pasta pública no Google Drive (\url{https://drive.google.com/drive/folders/1mZtpw0sjzm6m9inV114TYqdd742qdGiA}) e versionados integralmente no repositório \cite{mello2026alphabuild}. O Quadro~\ref{qua:ap_estudos_suplementares} indexa os documentos desta série.
+
+\begin{quadro}[htb]
+  \centering
+  \caption{Índice dos estudos técnicos suplementares da campanha final e análise fora de distribuição (PDFs autônomos fora do corpo textual)}
+  \label{qua:ap_estudos_suplementares}
+  \footnotesize
+  \begin{tabularx}{\textwidth}{|c|>{\raggedright\arraybackslash}p{5.5cm}|>{\raggedright\arraybackslash}p{2.4cm}|c|X|}
+    \hline
+    \textbf{Cód.} & \textbf{Título do estudo técnico suplementar} & \textbf{Seção vinculada} & \textbf{Págs.} & \textbf{Arquivo PDF (repositório)} \\
+    \hline
+    S1 & Limites de Generalização Fora de Distribuição (\texttt{T1--T6}), Confronto Justo em Quatro Paradigmas e Motivação Empírica para o \textit{AlphaBuild Zero} & Subseção~\ref{subsec:res_limites_ood_zero} e Seção~\ref{subsec:futuro_alphabuild_zero} & 9 & \path{docs/alphabuilder_estudo_limites_ood_motivacao_zero.pdf} \\
+    \hline
+    S2 & Estudo Técnico Completo de \texttt{v5.7b Gen 16 best} (\texttt{S1--S6} e \texttt{G1--G4}): Linhagem, Estatística Pareada e Atlas 4-Vistas & Seções~\ref{sec:res_selfplay} e~\ref{sec:res_finais_campeao} & 19 & \path{docs/alphabuilder_stage6_v57_gen16_best_estudo_tecnico.pdf} \\
+    \hline
+    S3 & Relatório Final da Campanha \texttt{v5.7b} e Pós-Morte da Suíte Cega Congelada \texttt{T1--T6} (Proveniência \texttt{SHA-256} e Autópsia de \texttt{T5}) & Subseção~\ref{subsec:res_limites_ood_zero} e Apêndice~\ref{ap:atlas_projetos} & 8 & \path{docs/alphabuilder_stage6_v57_campanha_final_t1_t6_relatorio.pdf} \\
+    \hline
+    S4 & Prontuário Final \texttt{v5.8c P2-only} (\texttt{soup\_C1\_50}) e Reavaliação Pós-Abertura de \texttt{T1--T6} (Fase~2 em execução no Kaggle) & Seção~\ref{sec:res_finais_campeao} e Subseção~\ref{subsec:res_limites_ood_zero} & --- & \path{data/analysis/v58c_p2only_final/SUMMARY.md} (PDF na Fase~2) \\
+    \hline
+  \end{tabularx}
+  \legend{Fonte: Elaborado pelo autor (2026). Todos os PDFs suplementares seguem padrão A4 com figuras a 300~DPI e hashes \texttt{SHA-256} verificáveis em \citeonline{mello2026alphabuild}.}
+\end{quadro}
+
+\subsection*{S1 --- Limites de Generalização Fora de Distribuição (\texttt{T1--T6}), Confronto em Quatro Paradigmas e \textit{AlphaBuild Zero}}
+\textbf{Origem:} Subseção~\ref{subsec:res_limites_ood_zero} e Seção~\ref{subsec:futuro_alphabuild_zero}. \textbf{Conteúdo:} Protocolo justo na mesma física MEF (\texttt{fast\_amg} com halo de carga \texttt{CG1} 26-conectado), tabelas completas nos 16 cenários (\texttt{AlphaBuild} $\times$ \textit{BESO 3D Pareto} $\times$ \textit{SIMP 3D} contínuo/$\rho>0{,}5$/\textit{SIMP+H} $\times$ \texttt{EA-HC-64}/\texttt{UGH-13\%}), três figuras a 300~DPI e fundamentação do \textit{AlphaBuild Zero}. \textbf{Arquivo:} \path{docs/alphabuilder_estudo_limites_ood_motivacao_zero.pdf} (9 páginas).
+
+\subsection*{S2 --- Estudo Técnico Completo de \texttt{v5.7b Gen 16 best} (\texttt{S1--S6} e \texttt{G1--G4})}
+\textbf{Origem:} Seções~\ref{sec:res_selfplay} e~\ref{sec:res_finais_campeao}. \textbf{Conteúdo:} Progressão \texttt{Gen 0}--\texttt{Gen 16}, seleção por \textit{proxy} interno \texttt{P1--P4}, distribuições \textit{bootstrap}, fronteira $C \times V$, dinâmicas de Fase~2, auditoria \texttt{cc6}/\texttt{cb3d} e pranchas 4-vistas dos 10 cenários. \textbf{Arquivo:} \path{docs/alphabuilder_stage6_v57_gen16_best_estudo_tecnico.pdf} (19 páginas).
+
+\subsection*{S3 --- Relatório Final da Campanha \texttt{v5.7b} e Pós-Morte da Suíte Cega Congelada \texttt{T1--T6}}
+\textbf{Origem:} Subseção~\ref{subsec:res_limites_ood_zero} e Apêndice~\ref{ap:atlas_projetos}. \textbf{Conteúdo:} Manifesto criptográfico \texttt{SHA-256}, veredito histórico imutável de disparo único em \texttt{T1--T6}, autópsia passo a passo de \texttt{T5} (ponte assimétrica) e pranchas 4-vistas de \texttt{T1--T6}. \textbf{Arquivo:} \path{docs/alphabuilder_stage6_v57_campanha_final_t1_t6_relatorio.pdf} (8 páginas).
+
+\subsection*{S4 --- Prontuário Final \texttt{v5.8c P2-only} (\texttt{soup\_C1\_50}) e Reavaliação Pós-Abertura \texttt{T1--T6}}
+\textbf{Origem:} Seção~\ref{sec:res_finais_campeao} e Subseção~\ref{subsec:res_limites_ood_zero}. \textbf{Conteúdo:} Auditoria completa dos 8 JSONs oficiais e 17 candidatos da rodada \texttt{v5.8c} (\path{data/analysis/v58c_p2only_final/SUMMARY.md}), a ser consolidada em PDF autônomo na Fase~2 com o resultado da reavaliação pós-abertura de \texttt{T1--T6} sobre \texttt{soup\_C1\_50}.
+
 
 
 \chapter{Hiperparâmetros consolidados e especificação geométrica dos cenários de avaliação}
@@ -154,12 +192,17 @@ A Tabela~\ref{tab:ap_hiper_redes} reúne as especificações comparativas das tr
       & Região de confiança ancorada & \texttt{drop\_tol = 0,08}; \texttt{comp\_mult = 1,80} (frente ao estado atual e ao pico do episódio) \\
       & Retropropagação de valor & $z_t = \max_{\tau \ge t}[R_{\text{total}}(\tau)\,\gamma^{\tau - t}]$ com fator de desconto $\gamma = 0{,}99$ \\
     \hline
-    \multirow{5}{*}{Treino \texttt{v5.4} (DDP $2\times\text{T4}$)}
-      & Otimizador e taxa de aprendizado & \texttt{AdamW} \cite{loshchilov2019decoupled}; \texttt{batch\_size = 24}; $\eta = 2{,}5\times 10^{-5}$ (\texttt{Gen 9}) e $2{,}0\times 10^{-5}$ (\texttt{Gen 10}) \\
-      & Mistura de \textit{replay} (autojogo) & Fração de autojogo $72\%$ (\texttt{Gen 9}) e $75\%$ (\texttt{Gen 10}); $6$ épocas por geração \\
+    \multirow{5}{*}{Treino \texttt{v5.4--v5.7b} (DDP)}
+      & Otimizador e taxa de aprendizado & \texttt{AdamW} \cite{loshchilov2019decoupled}; \texttt{batch\_size = 24}; $\eta = 2{,}5\times 10^{-5}$ (\texttt{G9}) até $7{,}0\times 10^{-6}$ (\texttt{G16}) \\
+      & Janela limpa e recência (\texttt{v5.7b}) & \texttt{Gen 14+15+16} ($108$ jogos, $21/21$ pontes conect.); pesos $0{,}7 / 1{,}1 / 1{,}6$; \texttt{multisup\_p1\_weight = 2,0} \\
       & Pesos da perda multi-cabeça & $\lambda_{\text{pol}}=1{,}0$; $\lambda_{\text{val}}=2{,}5$; $\lambda_{\text{bp}}=0{,}50$; $\lambda_{\log C}=0{,}50$; $\lambda_{\text{op}}=0{,}35$; $\lambda_{\text{pair}}=2{,}0$ \\
-      & Supervisão da \texttt{blueprint\_head} & \texttt{--wu-bp-strategies NONE}; $\lambda_{\text{bp,empty}}=0{,}75$; multiplicador de LR $5\times$ (\texttt{G9}) / $3\times$ (\texttt{G10}) \\
-      & \textit{Buffer} oco e cota de coleta & $20$ (\texttt{v5.3}) $+$ $36$ (\texttt{Gen 9}) $+$ $24$ (\texttt{Gen 10}) $= 80$ jogos; cota determinística de $12$ \textit{slots} \\
+      & Supervisão da \texttt{blueprint\_head} & \texttt{--wu-bp-strategies NONE}; $\lambda_{\text{bp,empty}}=0{,}75$; cota \texttt{v57b} ($3/12$ \texttt{BRIDGE\_MBB}) \\
+      & Reamostrador multirresolução & \texttt{res\_balance\_alpha = 0,25}; \texttt{res\_max\_repeat = 4} (protege \texttt{G4} $48\times 24\times 12$) \\
+    \hline
+    \multirow{3}{*}{Refino \texttt{v5.8c P2-only}}
+      & Congelamento \texttt{p2\_adapters\_exact} & $4\,912\,683$ congelados; apenas $4\,035$ treináveis (\texttt{sed\_enc/dec\_adapter} $+$ \texttt{op\_head}); P1 bit-exata \\
+      & Hiperparâmetros \texttt{Arm C1} ($3$ ép.) & $120$ jogos ($6\,129$ amostras Fase~2); $\eta = 3{,}0\times 10^{-4} \to 3{,}0\times 10^{-5}$; âncora desacoplada $\lambda_{\text{anc}} = 0{,}3$ \\
+      & Promoção \textit{WiSE-FT} (\texttt{soup\_C1\_50}) & Média $50/50$ (\texttt{v57\_gen16\_best} $+$ \texttt{armC1\_ep3p0}); deriva relativa $0{,}002357$; \texttt{SHA-256 e734e224\ldots} \\
     \hline
   \end{tabularx}
   \legend{Fonte: Elaborado pelo autor (2026), compilado dos módulos de busca e treinamento em \citeonline{mello2026alphabuild}.}
@@ -216,13 +259,20 @@ A Tabela~\ref{tab:ap_cenarios_geom} especifica exatamente as resoluções, condi
     \texttt{S5} & $64\times 32\times 8$ & \texttt{RAIL\_XY}    & $x=0$ ($u_x=u_y=0$, $u_z$ livre) & $(52, 11, [1,3))$ & $(0, -1, 0)$ (excêntrica 3D) \\
     \texttt{S6} & $64\times 32\times 8$ & \texttt{FULL\_CLAMP} & $x=0$ ($u_x=u_y=u_z=0$) & $(36, 16, [3,5))$ & $(0, -1, 0)$ (curta profunda) \\
     \midrule
-    \texttt{G1} & $64\times 32\times 8$ & \texttt{DUAL\_PAD}   & $x=0$, $y\in[0,8)\cup[24,32)$ & $(58, 16, [3,5))$ & $(\sin 30^\circ, -\cos 30^\circ, 0)$ \\
+    \texttt{G1} & $64\times 32\times 8$ & \texttt{DUAL\_PAD}   & $x=0$, $y\in[0,8)\cup[24,32)$ & $(58, 16, [3,5))$ & Carga a $30^\circ$ ($XY$) \\
     \texttt{G2} & $64\times 32\times 8$ & \texttt{BRIDGE\_MBB} & Pino $x=0$, rolete $u_y$ $x=63$ ($y\in[0,6)$) & $(32, 30, [3,5))$ & $(0, -1, 0)$ (ponte MBB) \\
     \texttt{G3} & $64\times 32\times 8$ & \texttt{KEEPOUT}     & $x=0$ ($u_x=u_y=u_z=0$) & $(60, 16, [3,5))$ & Janela $x\in[18,38), y\in[10,22)$ \\
     \texttt{G4} & $48\times 24\times 12$& \texttt{FULL\_CLAMP} & $x=0$ ($u_x=u_y=u_z=0$) & $(47, 14, [1,3))$ & $(0, -1, 0)$ ($13\,824$ voxels) \\
+    \midrule
+    \texttt{T1} & $64\times 32\times 8$ & \texttt{FULL\_CLAMP} & $x=0$ & $(59, 25, [3,5))$ & $(0,-1,0)$ (assim. sup., cega) \\
+    \texttt{T2} & $64\times 32\times 8$ & \texttt{FULL\_CLAMP} & $x=0$ & $(62,25,[1,3)) \cup (48,8,[5,7))$ & Dupla carga 3D ($F_z \neq 0$) \\
+    \texttt{T3} & $64\times 32\times 8$ & \texttt{KEEPOUT} & $x=0$ & $(61, 16, [3,5))$ & 2 janelas: $x\in[14,24)\cup[34,44)$ \\
+    \texttt{T4} & $56\times 28\times 8$ & \texttt{RAIL\_XY} & $x=0$ ($u_z$ livre) & $(53, 18, [3,5))$ & Resolução inédita ($12\,544$ vox.) \\
+    \texttt{T5} & $64\times 32\times 8$ & \texttt{BRIDGE\_MBB} & Pino $x=0$, rolete $x=63$ & $(20, 30, [3,5))$ & Ponte MBB assimétrica ($x=20$) \\
+    \texttt{T6} & $64\times 32\times 8$ & \texttt{CORNER\_L} & $x=0,y<10 \cup y=0,x<16$ & $(56, 22, [5,7))$ & Apoio em L + carga 3D ($F_z \neq 0$) \\
     \bottomrule
   \end{tabularx}
-  \legend{Fonte: Elaborado pelo autor (2026), extraído de \texttt{scripts/evaluate\_inference\_scenarios.py} e \texttt{scenarios\_stage6.py} \cite{mello2026alphabuild}. Nota: Em todos os cenários, a mancha de aplicação da carga é expandida com semilargura de $1$ voxel em $Y$ e $Z$ via \texttt{get\_load\_region\_bounds}.}
+  \legend{Fonte: Elaborado pelo autor (2026), extraído de \texttt{scripts/evaluate\_inference\_scenarios.py}, \texttt{scenarios\_stage6.py} e \texttt{evaluate\_blind\_suite\_t1\_t6.py} (\texttt{SHA-256} da suíte \texttt{T1--T6}: \texttt{2f5fad4f\ldots}) \cite{mello2026alphabuild}. Parâmetros dos referenciais OOD em \textbf{S1}: \textit{SIMP-OC} ($V_{\text{alvo}}=13{,}5\%$, $r_{\min}=2{,}0$, $p=3{,}0$, $40\text{--}50$ iterações + projeção \textit{SIMP+H} com halo \texttt{CG1}) e \texttt{EA-HC-64} (\texttt{(1+1)-ES} sobre \texttt{UGH-13\%}, $64$ chamadas MEF, semente $2026$).}
 \end{table}
 
 \chapter{Trechos simplificados e comentados do código-fonte}
@@ -390,5 +440,148 @@ def phys_uvit_forward(self, x: torch.Tensor, domain_mask=None, loads=None,
   \end{lstlisting}
   \legend{Fonte: Adaptado de \citeonline{mello2026alphabuild}, módulo \texttt{alphabuilder/src/neural/phys\_uvit.py}.}
 \end{codigo}
+
+\chapter{Atlas anatômico completo e catálogo de projetos estruturais selecionados}
+\label{ap:atlas_projetos}
+
+Este apêndice pós-textual (fora do teto editorial de 50 páginas do corpo) reúne o catálogo visual completo dos 16 cenários formais avaliados na monografia (\texttt{S1--S6}, \texttt{G1--G4} e \texttt{T1--T6}) e os projetos estruturais de maior interesse mecânico e diagnóstico, no padrão anatômico permanente do projeto: \textbf{vista 3D isométrica sombreada primeiro}, seguida das vistas ortográficas (\textbf{lateral \texttt{XY}}, \textbf{elevação \texttt{YZ ($-$X)}} e \textbf{corte transversal \texttt{A--A'}}), posicionando o \textit{AlphaBuild} na linha superior e o \textit{BESO 3D Pareto} na linha inferior sob a mesma escala de malha. As malhas 3D e capturas 4K abaixo correspondem às geometrias auditadas de \texttt{v57\_gen16\_best} (que compartilham a mesma Fase~1 bit-exata do modelo final \texttt{v5.8c soup\_C1\_50}); as atualizações visuais das malhas refinadas de Fase~2 de \texttt{soup\_C1\_50} (especialmente \texttt{G2} e a reavaliação \texttt{T1--T6}) serão integradas na Fase~2 após a conclusão do kernel \texttt{alphabuilder-v5-8c-final-t1-t6} no Kaggle. Os estudos estendidos correspondentes (\textbf{S1}, \textbf{S2}, \textbf{S3} e \textbf{S4}) constam do Apêndice~\ref{ap:complementos}.
+
+O Quadro~\ref{qua:ap_d_indice_catalogo} indexa as quatro seções deste catálogo.
+
+\begin{quadro}[htb]
+  \centering
+  \caption{Índice consolidado do Atlas Anatômico Completo e Catálogo de Projetos Estruturais Selecionados}
+  \label{qua:ap_d_indice_catalogo}
+  \scriptsize
+  \begin{tabularx}{\textwidth}{|c|>{\raggedright\arraybackslash}p{4.0cm}|c|c|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Seção} & \textbf{Conjunto / Categoria} & \textbf{Modo} & \textbf{Qtd.} & \textbf{Fonte de pranchas 300~DPI auditadas} \\
+    \hline
+    D.1 & Suíte Canônica (\texttt{S1--S6}) & A/B vs.\ BESO & 6 & \texttt{fig07} (galeria $5\times 2$), \texttt{fig08} (\texttt{S1--S3}) e \texttt{fig09} (\texttt{S4--S6}) em \texttt{docs/figures/gen16\_best/} \\
+    \hline
+    D.2 & Suíte OOD moderada (\texttt{G1--G4}) & A/B vs.\ BESO & 4 & \texttt{fig10} (\texttt{G1--G2}) e \texttt{fig11} (\texttt{G3--G4}, Fig.~\ref{fig:final_atlas_canonico_ood} no corpo) \\
+    \hline
+    D.3 & Suíte Cega (\texttt{T1--T6}) & A/B vs.\ BESO & 6 & \texttt{fig04} (\texttt{T1--T3}) e \texttt{fig05} (\texttt{T4--T6}) em \texttt{docs/figures/blind\_t1\_t6/} \\
+    \hline
+    D.4 & Projetos de destaque e autópsias & Studio 4K / A/B & 5 grupos & Dominância em rigidez (\texttt{S2}, \texttt{S6}, \texttt{G4}, \texttt{T4}), baixa \texttt{IoU} (\texttt{S4}, \texttt{G1}), 3D não canônico (\texttt{G3}, \texttt{T3}, \texttt{T6}) e autópsias (\texttt{G2}, \texttt{T5}) \\
+    \hline
+  \end{tabularx}
+  \legend{Fonte: Elaborado pelo autor (2026), consolidado a partir de \texttt{data/analysis/v58c\_p2only\_final/}, \texttt{v57\_gen16\_best/}, \texttt{v57\_blind\_t1\_t6/} e \texttt{qa/studio\_prints\_tcc/manifest.json}.}
+\end{quadro}
+
+\section{Galeria panorâmica e pranchas da Suíte Canônica (\texttt{S1--S6})}
+\label{sec:ap_d_canonica}
+
+A Figura~\ref{fig:ap_d_galeria_5x2} oferece a visão panorâmica em grade $5\times 2$ das dez geometrias do regime de desenvolvimento (\texttt{S1--S6} e \texttt{G1--G4}), e as Figuras~\ref{fig:ap_d_s1_s3} e~\ref{fig:ap_d_s4_s6} detalham a anatomia completa em quatro vistas (\texttt{Iso 3D} $\to$ \texttt{XY}, \texttt{YZ ($-$X)}, \texttt{A--A'}) dos seis cenários canônicos. No modelo final \texttt{v5.8c soup\_C1\_50}, todos os seis apresentam \texttt{cc6 = 1} e zero voxels soltos, com vitórias em \texttt{S1}, \texttt{S2} ($C=378{,}9$ vs.\ $381{,}1$), \texttt{S4}, \texttt{S5} e \texttt{S6} ($C=94{,}2$ vs.\ $124{,}3$).
+
+\begin{figure}[p]
+  \centering
+  \caption{Galeria panorâmica 3D isométrica dos dez cenários de desenvolvimento (\texttt{S1--S6} e \texttt{G1--G4}): \textit{AlphaBuild} base \texttt{v5.7b Gen 16 best} frente ao \textit{BESO 3D Pareto}}
+  \label{fig:ap_d_galeria_5x2}
+  \includegraphics[width=0.95\textwidth]{figuras/fig_ap_d_00_galeria_5x2.png}
+  \legend{Fonte: Elaborado pelo autor (2026), a partir de \texttt{docs/figures/gen16\_best/fig07\_3d\_gallery\_5x2\_overview.png}.}
+\end{figure}
+
+\begin{figure}[p]
+  \centering
+  \caption{Prancha anatômica 4-vistas --- Cenários \texttt{S1}, \texttt{S2} e \texttt{S3}: vista 3D isométrica primeiro seguida de \texttt{XY}, \texttt{YZ ($-$X)} e corte \texttt{A--A'} (\textit{AlphaBuild} base \texttt{Gen 16 best} acima vs.\ \textit{BESO 3D Pareto} abaixo)}
+  \label{fig:ap_d_s1_s3}
+  \includegraphics[width=0.95\textwidth]{figuras/fig_ap_d_01_S1_S3.png}
+  \legend{Fonte: Elaborado pelo autor (2026), de \texttt{docs/figures/gen16\_best/fig08\_3d\_canonical\_S1\_S3\_detail.png}. Placar final \texttt{v5.8c soup\_C1\_50} vs.\ \textit{BESO 3D}: \texttt{S1} $+0{,}6118$ vs.\ $+0{,}5676$; \texttt{S2} $+0{,}6058$ vs.\ $+0{,}5210$; \texttt{S3} $+0{,}6979$ vs.\ $+0{,}7046$.}
+\end{figure}
+
+\begin{figure}[p]
+  \centering
+  \caption{Prancha anatômica 4-vistas --- Cenários \texttt{S4}, \texttt{S5} e \texttt{S6}: vista 3D isométrica primeiro seguida de \texttt{XY}, \texttt{YZ ($-$X)} e corte \texttt{A--A'} (\textit{AlphaBuild} base \texttt{Gen 16 best} acima vs.\ \textit{BESO 3D Pareto} abaixo)}
+  \label{fig:ap_d_s4_s6}
+  \includegraphics[width=0.95\textwidth]{figuras/fig_ap_d_02_S4_S6.png}
+  \legend{Fonte: Elaborado pelo autor (2026), de \texttt{docs/figures/gen16\_best/fig09\_3d\_canonical\_S4\_S6\_detail.png}. Placar final \texttt{v5.8c soup\_C1\_50} vs.\ \textit{BESO 3D}: \texttt{S4} $+0{,}5512$ vs.\ $+0{,}5259$; \texttt{S5} $+0{,}6325$ vs.\ $+0{,}6056$; \texttt{S6} $+0{,}8296$ vs.\ $+0{,}8160$ ($C = 94{,}2$ vs.\ $124{,}3$).}
+\end{figure}
+
+\section{Pranchas da Suíte OOD moderada (\texttt{G1--G4})}
+\label{sec:ap_d_ood}
+
+A Figura~\ref{fig:ap_d_g1_g2} detalha \texttt{G1\_dual\_pad\_angled} (vitória por economia de massa: $V = 10{,}33\%$ vs.\ $16{,}99\%$, $+0{,}5914$ vs.\ $+0{,}5176$ em \texttt{soup\_C1\_50}) e a ponte biapoiada \texttt{G2\_bridge\_mbb}, na qual \texttt{Gen 16 best} ($+0{,}7861$, $C = 76{,}2$, exibida abaixo) foi posteriormente superada pelo refinamento P2-exato \texttt{v5.8c soup\_C1\_50} ($+0{,}8285 > 0{,}8192$ do \textit{BESO 3D}, $C = 55{,}2$, $V = 12{,}48\%$, com prancha 3D atualizada reservada à Fase~2). A prancha de \texttt{G3} e \texttt{G4} figura no corpo da monografia (Figura~\ref{fig:final_atlas_canonico_ood}).
+
+\begin{figure}[p]
+  \centering
+  \caption{Prancha anatômica 4-vistas --- Cenários \texttt{G1} (dupla aba inclinada) e \texttt{G2} (ponte MBB): vista 3D isométrica primeiro seguida de \texttt{XY}, \texttt{YZ ($-$X)} e corte \texttt{A--A'} (\textit{AlphaBuild} base \texttt{Gen 16 best} acima vs.\ \textit{BESO 3D Pareto} abaixo)}
+  \label{fig:ap_d_g1_g2}
+  \includegraphics[width=0.95\textwidth]{figuras/fig_ap_d_03_G1_G2.png}
+  \legend{Fonte: Elaborado pelo autor (2026), de \texttt{docs/figures/gen16\_best/fig10\_3d\_ood\_G1\_G2\_detail.png}. Em \texttt{v5.8c soup\_C1\_50}, \texttt{G2} atingiu $+0{,}8285$ ($C=55{,}2$, $V=12{,}48\%$), superando o \textit{BESO 3D Pareto} ($+0{,}8192$); malha 3D atualizada de \texttt{G2} entra na Fase~2.}
+\end{figure}
+
+\section{Pranchas da Suíte Cega Congelada (\texttt{T1--T6})}
+\label{sec:ap_d_cega}
+
+As Figuras~\ref{fig:ap_d_t1_t3} e~\ref{fig:ap_d_t4_t6} documentam os seis cenários inéditos da suíte cega (\texttt{T1} a \texttt{T6}) no disparo único histórico sobre \texttt{v57\_gen16\_best} (\texttt{SHA-256} da suíte \texttt{2f5fad4f\ldots}), evidenciando a vitória estrita na resolução inédita $56\times 28\times 8$ (\texttt{T4}: $R = +0{,}5362$ vs.\ $+0{,}4785$, $C = 544{,}7$ vs.\ $577{,}6$, $V = 10{,}24\%$ vs.\ $12{,}20\%$) e as lacunas curriculares em dupla janela (\texttt{T3}), carga 3D fora do plano (\texttt{T2}, \texttt{T6}) e ponte assimétrica (\texttt{T5}). Os resultados da reavaliação pós-abertura sobre \texttt{v5.8c soup\_C1\_50} serão acrescentados paralelamente na Fase~2 sem alterar estas pranchas históricas.
+
+\begin{figure}[p]
+  \centering
+  \caption{Prancha anatômica 4-vistas --- Cenários cegos \texttt{T1}, \texttt{T2} e \texttt{T3}: vista 3D isométrica primeiro seguida de \texttt{XY}, \texttt{YZ ($-$X)} e corte \texttt{A--A'} (\textit{AlphaBuild} \texttt{Gen 16 best} histórico acima vs.\ \textit{BESO 3D Pareto} abaixo)}
+  \label{fig:ap_d_t1_t3}
+  \includegraphics[width=0.95\textwidth]{figuras/fig_ap_d_04_T1_T3.png}
+  \legend{Fonte: Elaborado pelo autor (2026), de \texttt{docs/figures/blind\_t1\_t6/fig04\_blind\_T1\_T3\_anatomical\_plate.png}.}
+\end{figure}
+
+\begin{figure}[p]
+  \centering
+  \caption{Prancha anatômica 4-vistas --- Cenários cegos \texttt{T4}, \texttt{T5} e \texttt{T6}: vista 3D isométrica primeiro seguida de \texttt{XY}, \texttt{YZ ($-$X)} e corte \texttt{A--A'} (\textit{AlphaBuild} \texttt{Gen 16 best} histórico acima vs.\ \textit{BESO 3D Pareto} abaixo)}
+  \label{fig:ap_d_t4_t6}
+  \includegraphics[width=0.95\textwidth]{figuras/fig_ap_d_05_T4_T6.png}
+  \legend{Fonte: Elaborado pelo autor (2026), de \texttt{docs/figures/blind\_t1\_t6/fig05\_blind\_T4\_T6\_anatomical\_plate.png}. Destaque para a vitória estrita em \texttt{T4} ($56\times 28\times 8$) e para a falha de conexão em \texttt{T5} referenciada na Subseção~\ref{subsec:res_limites_ood_zero} e nos estudos \textbf{S1}/\textbf{S3} (Apêndice~\ref{ap:complementos}).}
+\end{figure}
+
+\section{Curadoria de projetos estruturais de destaque, autópsias e capturas 4K do \textit{AlphaBuilder Studio}}
+\label{sec:ap_d_destaques}
+
+O Quadro~\ref{qua:ap_d_curadoria_destaques} reúne os casos selecionados pelos cinco critérios objetivos de curadoria do projeto. A Figura~\ref{fig:ap_d_autopsia_t5} apresenta a autópsia passo a passo da desconexão em \texttt{T5}, e as Figuras~\ref{fig:ap_d_studio_g4} e~\ref{fig:ap_d_studio_showcase} exibem exportações nativas 4K reais do aplicativo \textit{AlphaBuilder Studio} (pós-auditoria QA \texttt{v4.3.0}) em \texttt{G4} e \texttt{G3}.
+
+\begin{quadro}[htb]
+  \centering
+  \caption{Curadoria objetiva dos projetos estruturais de destaque e autópsias morfológicas selecionados para o catálogo}
+  \label{qua:ap_d_curadoria_destaques}
+  \scriptsize
+  \begin{tabularx}{\textwidth}{|p{2.9cm}|c|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Critério de curadoria} & \textbf{Casos} & \textbf{Evidência geométrica e mecânica auditada} \\
+    \hline
+    Dominância estrita em rigidez & \texttt{S2}, \texttt{S6}, \texttt{G4}, \texttt{T4} & Menor conformidade $C$ que o \textit{BESO 3D Pareto} em \texttt{soup\_C1\_50}: \texttt{S2} ($378{,}9$ vs.\ $381{,}1$ com $-3{,}35\,\text{p.p.}$ em $V$), \texttt{S6} ($94{,}2$ vs.\ $124{,}3$, $-24{,}2\%$), \texttt{G4} ($216{,}3$ vs.\ $231{,}0$, $-6{,}4\%$) e \texttt{T4} ($544{,}7$ vs.\ $577{,}6$ em \texttt{Gen 16}). \\
+    \hline
+    Originalidade morfológica (baixa \texttt{IoU}) & \texttt{S4}, \texttt{S1}, \texttt{G1} & Vitórias em componente única (\texttt{cc6 = 1}, zero soltos) ocupando apenas $18{,}0\%$ a $20{,}2\%$ do volume sólido do \textit{BESO 3D} (na base \texttt{Gen 16}), com banzos contínuos e menor consumo de material. \\
+    \hline
+    Restrições 3D não canônicas & \texttt{G2}, \texttt{G3}, \texttt{T2}, \texttt{T3}, \texttt{T6} & Vitória direta na ponte MBB \texttt{G2} ($+0{,}8285$ em \texttt{soup\_C1\_50}) e contorno integral da janela proibida em \texttt{G3} ($+0{,}5380$, $\Delta = +0{,}0851$); fronteiras em \texttt{T2}/\texttt{T3}/\texttt{T6}. \\
+    \hline
+    Autópsias educativas (casos-limite) & \texttt{G2} (\texttt{G16}), \texttt{T5} & Evolução de \texttt{G2} ($+0{,}7861 \to +0{,}8285$ via adaptadores P2-exatos); em \texttt{T5}, disparo prematuro de $\hat{p}_{\text{conn}} \to 1{,}0$ no passo~28 induziu a cabeça de valor a apagar o braço esquerdo (Fig.~\ref{fig:ap_d_autopsia_t5}). \\
+    \hline
+    Visualização nativa 4K (\textit{AlphaBuilder Studio}) & \texttt{G4}, \texttt{G3}, \texttt{S6} & Pranchas 4K (\texttt{3840x2160}) geradas diretamente pelo motor Rust/Three.js pós-QA (\texttt{c02fedb}/\texttt{e212bb2}), arquivadas em \texttt{qa/studio\_prints\_tcc/}. \\
+    \hline
+  \end{tabularx}
+  \legend{Fonte: Elaborado pelo autor (2026).}
+\end{quadro}
+
+\begin{figure}[htbp]
+  \centering
+  \caption{Autópsia diagnóstica de fronteira OOD em \texttt{T5\_bridge\_mbb\_asymmetric}: estado pré-demolição (passo~26), disparo da cabeça de conectividade no passo~28 e inversão da cabeça de valor fora da distribuição de treino}
+  \label{fig:ap_d_autopsia_t5}
+  \includegraphics[width=0.94\textwidth]{figuras/fig_ap_d_06_autopsia_T5.png}
+  \legend{Fonte: Elaborado pelo autor (2026), a partir de \texttt{docs/figures/blind\_t1\_t6/fig03\_t5\_self\_demolition\_and\_ood\_calibration.png}.}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \caption{Inspeção comparativa nativa no aplicativo \textit{AlphaBuilder Studio} (modo Comparador A/B, exportação 4K real após auditoria QA \texttt{v4.3.0}): \textit{AlphaBuild} base \texttt{Gen 16 best} (esquerda) versus \textit{BESO 3D Pareto} (direita) em \texttt{G4\_thick\_3d\_48x24x12}}
+  \label{fig:ap_d_studio_g4}
+  \includegraphics[width=0.94\textwidth]{figuras/fig_f5_studio_nativo_G4_4k.png}
+  \legend{Fonte: Elaborado pelo autor (2026), exportação nativa \texttt{qa/studio\_prints\_tcc/export\_4k/G4\_alphabuild\_vs\_beso\_pareto\_4k.png}.}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \caption{Captura nativa 4K no \textit{AlphaBuilder Studio} (modo Comparador A/B) para \texttt{G3\_keepout\_window}: contorno limpo da janela proibida pelo \textit{AlphaBuild} base \texttt{Gen 16 best} (esquerda) frente ao \textit{BESO 3D Pareto} (direita)}
+  \label{fig:ap_d_studio_showcase}
+  \includegraphics[width=0.94\textwidth]{figuras/fig_ap_d_07_studio_G3_4k.png}
+  \legend{Fonte: Elaborado pelo autor (2026), exportação nativa \texttt{qa/studio\_prints\_tcc/export\_4k/G3\_alphabuild\_vs\_beso\_pareto\_4k.png}.}
+\end{figure}
 
 \end{apendicesenv}

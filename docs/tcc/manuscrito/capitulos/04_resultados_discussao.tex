@@ -1,11 +1,7 @@
 \chapter{Resultados e Discussão}
 \label{cap:resultados}
 
-Este capítulo apresenta os resultados do algoritmo \textit{AlphaBuild} em ordem causal: validação do solucionador de Elementos Finitos e dos referenciais clássicos (\textit{SIMP} e \textit{BESO 3D}), pré-treino supervisionado (\texttt{SimpleBackbone v3.3} versus \texttt{Phys-UViT 3D}), campanha de autojogo até \texttt{v5.4 Gen 10}, espaço reservado à geração campeã e confronto crítico sob os critérios de \citeonline{sigmund2022benchmarking} e \citeonline{woldseth2022use}. Todas as conformidades elásticas $C$ são reportadas na escala \textbf{adimensional} da Seção~\ref{subsec:fisica_mef_recompensa} ($h=1$, $E_0=100$, $|F|=36$). Figuras suplementares e análises caso a caso estendidas constam do Apêndice~\ref{ap:complementos}.
-
-\begin{pendenterevisao}[Estado de consolidação dos resultados experimentais]
-  Os resultados das Seções~\ref{sec:res_fem_baselines}, \ref{sec:res_warmup} e \ref{sec:res_selfplay} estão integralmente auditados a partir dos bancos SQLite do repositório \cite{mello2026alphabuild} (paridade MEF, \textit{SIMP}, \textit{BESO 3D}, \textit{Super-BESO}, pré-treino e autojogo livre de BESO até \texttt{v5.4 Gen 10} sob inferência congelada \texttt{v4.5}). Reservam-se na Seção~\ref{sec:res_finais_pendente} o fechamento da campanha \texttt{v5.5} (\texttt{Gen 11--12}) e gerações finais, as capturas do \textit{AlphaBuilder Studio}, a suíte cega \texttt{T1--T6} e as verificações em malha $2^3$.
-\end{pendenterevisao}
+Este capítulo apresenta os resultados do algoritmo \textit{AlphaBuild} em ordem causal: validação do solucionador de Elementos Finitos e dos referenciais clássicos (\textit{SIMP}, \textit{BESO 3D} e \textit{Super-BESO}), pré-treino supervisionado (\texttt{SimpleBackbone v3.3} versus \texttt{Phys-UViT 3D}), evolução completa do autojogo livre de BESO (\texttt{v4.1} a \texttt{v5.8c}), desempenho final do modelo promovido \texttt{v5.8c soup\_C1\_50} no regime de desenvolvimento (\texttt{S1--S6} e \texttt{G1--G4}) com atlas anatômico multi-vista, confronto crítico frente à literatura \cite{sigmund2022benchmarking, woldseth2022use} e registro sintético dos limites fora de distribuição (\texttt{T1--T6}). Todas as conformidades elásticas $C$ seguem a escala \textbf{adimensional} da Seção~\ref{subsec:fisica_mef_recompensa} ($h=1$, $E_0=100$, $|F|=36$), onde \textbf{menor $C$ indica maior rigidez estrutural} e variações percentuais usam o referencial no denominador ($\Delta C\% = (C_{\text{AB}} - C_{\text{BESO}})/C_{\text{BESO}} \times 100\%$). Estudos técnicos estendidos e pranchas integrais constam dos Apêndices~\ref{ap:complementos} e~\ref{ap:atlas_projetos}.
 
 \section{Validação numérica do solucionador MEF e caracterização dos baselines clássicos}
 \label{sec:res_fem_baselines}
@@ -128,45 +124,48 @@ Com apenas $10{,}2\%$ mais parâmetros ativos, a \texttt{Phys-UViT 3D} superou a
   \legend{Fonte: Elaborado pelo autor (2026).}
 \end{figure}
 
-\section{Evolução do autojogo e análise mecânico-estrutural (\texttt{v4.1} a \texttt{v5.4 Gen 10})}
+\section{Evolução do autojogo e superação dos gargalos mecânicos (\texttt{v4.1} a \texttt{v5.8c})}
 \label{sec:res_selfplay}
 
-A Tabela~\ref{tab:trajetoria_selfplay} e a Figura~\ref{fig:r2_evolution} sintetizam todos os ciclos de autojogo do \textit{AlphaBuild}, de \texttt{Gen~0} até \texttt{v5.4 Gen 10}, confrontando escore composto, conformidade média, vacuidade interna e erro do crítico frente ao \textit{BESO 3D Pareto}.
+A Tabela~\ref{tab:trajetoria_selfplay} e a Figura~\ref{fig:r2_evolution} sintetizam a trajetória completa do autojogo livre de BESO, de \texttt{Gen~0} até o refinamento final \texttt{v5.8c soup\_C1\_50}, confrontando escore composto, conformidade média, fração volumétrica e vacuidade interna frente ao \textit{BESO 3D Pareto} e à cota superior \textit{Super-BESO}.
 
 \begin{table}[htb]
   \centering
-  \caption{Marcos-chave da trajetória de autojogo (\texttt{Gen~0} a \texttt{v5.4 Gen 10}) frente aos referenciais clássicos e à auditoria \textit{Super-BESO}, com conformidade adimensional $\bar{C}_{\text{Can}}$ (tabela integral de 20 linhas no Apêndice~\ref{ap:complementos})}
+  \caption{Marcos-chave da trajetória de autojogo (\texttt{Gen~0} a \texttt{v5.8c soup\_C1\_50}) frente aos referenciais clássicos e à auditoria \textit{Super-BESO}, com conformidade adimensional $\bar{C}_{\text{Can}}$ (tabela histórica estendida no Apêndice~\ref{ap:complementos})}
   \label{tab:trajetoria_selfplay}
-  \fontsize{7}{8.4}\selectfont
-  \setlength{\tabcolsep}{2.4pt}
+  \fontsize{6.8}{8.1}\selectfont
+  \setlength{\tabcolsep}{2.3pt}
   \begin{tabularx}{\textwidth}{@{}lcccccc>{\raggedright\arraybackslash}X@{}}
     \toprule
     Marco / Geração & \texttt{S1--S6} ($R$) & \texttt{G1--G4} ($R$) & Combo & $\bar{C}_{\text{Can}}$ & $\bar{V}_{\text{Can}}$ (\%) & $\mathrm{hol}_{xy}$ (\%) & Observação central \\
     \midrule
-    Pré-treino (\texttt{Gen~0}) & $+0{,}0762$ & --- & --- & $23\,645{,}8$ & $7{,}67$ & --- & \textit{Covariate shift}; $0\%$ \textit{overshoot} \\
-    \texttt{v4.1 Gen 5} ($25{,}37\,\text{GPU-h}$) & $+0{,}0107$ & $+0{,}0914$ & $+0{,}0511$ & $59\,033{,}1$ & $3{,}84$ & $1{,}5$ & $\log C$ MAE $8\times$ menor; barras finas \\
-    \texttt{v4.3 SED Gen 8} ($39{,}91\,\text{h}$) & $+0{,}4568$ & $+0{,}3729$ & $+0{,}4149$ & $964{,}1$ & $11{,}67$ & $1{,}5$ & $\log C$ MAE $=0{,}091$; platô maciço \\
-    \texttt{v4.4 Gen 2} (promovida) & $+0{,}5277$ & $+0{,}3808$ & $+0{,}4543$ & $351{,}8$ & $14{,}42$ & $11{,}3$ & Supera \textit{SIMP} contínuo (0--1) \\
-    \texttt{v5.0} (pares contraf.) & $+0{,}5093$ & $+0{,}4442$ & $+0{,}4768$ & $306{,}1$ & $16{,}27$ & $2{,}6$ & \texttt{Value MAE} $=0{,}0303$; alma maciça \\
-    \texttt{v5.1-BP}$^\dagger$ (controle BESO) & $+0{,}5826$ & $+0{,}5256$ & $+0{,}5541$ & $278{,}4$ & $12{,}99$ & $35{,}0$ & Controle diagnóstico (não BESO-free) \\
-    \textbf{\texttt{v5.3} (Euler--Bernoulli)} & $\mathbf{+0{,}5271}$ & $\mathbf{+0{,}5338}$ & $\mathbf{+0{,}5305}$ & $\mathbf{427{,}9}$ & $\mathbf{12{,}71}$ & $\mathbf{16{,}3}$ & \textbf{Recorde \texttt{G1--G4}/Combo; sem BESO} \\
-    \textbf{\texttt{v5.4 Gen 9}} & $\mathbf{+0{,}5288}$ & $\mathbf{+0{,}4672}$ & $\mathbf{+0{,}4980}$ & $\mathbf{424{,}4}$ & $\mathbf{13{,}23}$ & $\mathbf{18{,}9}$ & \textbf{\texttt{S1} $+0{,}595$; \texttt{S4} 44\% oco; BP 3/10} \\
-    \textbf{\texttt{v5.4 Gen 10}} ($21{,}7\,\text{h}$) & $\mathbf{+0{,}4906}$ & $\mathbf{+0{,}4813}$ & $\mathbf{+0{,}4859}$ & $\mathbf{443{,}3}$ & $\mathbf{14{,}36}$ & $\mathbf{9{,}2}$ & \textbf{\texttt{S6} $+0{,}829$ ($C{=}109{,}5$); banzo pend.} \\
+    Pré-treino (\texttt{Gen~0}) & $+0{,}0762$ & --- & --- & $23\,645{,}8$ & $7{,}67$ & $3{,}4$ & \textit{Covariate shift}; $0\%$ \textit{overshoot} \\
+    \texttt{v4.1 Gen 5} & $+0{,}0107$ & $+0{,}0914$ & $+0{,}0511$ & $59\,033{,}1$ & $3{,}84$ & $1{,}5$ & $\log C$ MAE $8\times$ menor; barras finas \\
+    \texttt{v4.3 SED Gen 8} & $+0{,}4568$ & $+0{,}3729$ & $+0{,}4149$ & $964{,}1$ & $11{,}67$ & $1{,}5$ & $\log C$ MAE $=0{,}091$; platô maciço \\
+    \texttt{v4.4 Gen 2} & $+0{,}5277$ & $+0{,}3808$ & $+0{,}4543$ & $351{,}8$ & $14{,}42$ & $11{,}3$ & Supera \textit{SIMP} contínuo ($0\text{--}1$) \\
+    \texttt{v5.0} (contrafact.) & $+0{,}5093$ & $+0{,}4442$ & $+0{,}4768$ & $306{,}1$ & $16{,}27$ & $2{,}6$ & \texttt{Value MAE} $=0{,}0303$; alma maciça \\
+    \texttt{v5.1-BP}$^\dagger$ (controle) & $+0{,}5826$ & $+0{,}5256$ & $+0{,}5541$ & $278{,}4$ & $12{,}99$ & $35{,}0$ & Controle diagnóstico (não BESO-free) \\
+    \texttt{v5.3} (Euler--Bern.) & $+0{,}5271$ & $+0{,}5338$ & $+0{,}5305$ & $427{,}9$ & $12{,}71$ & $16{,}3$ & Ignição analítica sem BESO/MEF \\
+    \texttt{v5.4 Gen 9 / 10} & $+0{,}5288$ & $+0{,}4672$ & $+0{,}4980$ & $424{,}4$ & $13{,}23$ & $18{,}9$ & \texttt{S6 G10} $+0{,}829$; banzo pendurado \\
+    \texttt{v5.5 Gen 12 best} & $+0{,}5469$ & $+0{,}5336$ & $+0{,}5403$ & --- & $12{,}04$ & $26{,}0$ & Transf. neural $54{,}2\%$; dual-banzo \\
+    \texttt{v5.6 Gen 14 last} & $+0{,}6320$ & $+0{,}6121$ & $+0{,}6220$ & $333{,}2$ & $10{,}28$ & $46{,}4$ & $10/10$ conect.; $7/10$ V (empate estat.) \\
+    \texttt{v5.7b Gen 16 best} & $+0{,}6519$ & $+0{,}6500$ & $+0{,}6510$ & $381{,}4$ & $8{,}85$ & $52{,}3$ & $8/10$ V; IC 95\% $>0$ (\texttt{ALL 10}) \\
+    \textbf{\texttt{v5.8c soup\_C1\_50}} & $\mathbf{+0{,}6548}$ & $\mathbf{+0{,}6605}$ & $\mathbf{+0{,}6576}$ & $\mathbf{361{,}9}$ & $\mathbf{9{,}12}$ & $\mathbf{50{,}5}$ & \textbf{$9/10$ V; $4/4$ OOD; \texttt{G2} $+0{,}8285$} \\
     \midrule
     \textit{SIMP} contínuo (\texttt{S1--S6}) & $+0{,}5092$ & --- & --- & $459{,}7$ & $13{,}51$ & --- & Colapsa ($-0{,}8253$) ao binarizar \\
-    \textit{BESO 3D Pareto} & $+0{,}6235$ & $+0{,}6128$ & $+0{,}6182$ & $299{,}0$ & $11{,}03$ & $60{,}8$ & Referencial discreto ($97{,}8$ MEFs) \\
+    \textit{BESO 3D Pareto} & $+0{,}6235$ & $+0{,}6128$ & $+0{,}6181$ & $299{,}0$ & $11{,}03$ & $60{,}8$ & Referencial discreto ($97{,}8$ MEFs) \\
     \textit{Super-BESO DOLFINx} & $+0{,}6486$ & $+0{,}6524$ & $+0{,}6505$ & $245{,}1$ & $11{,}01$ & $60{,}1$ & Cota superior sem filtro ($10/10$) \\
     \bottomrule
   \end{tabularx}
-  \legend{Fonte: Elaborado pelo autor (2026). $^\dagger$\texttt{v5.1-BP} é experimento-controle diagnóstico com professor BESO apenas na Fase~1 de treino (inferência congelada \texttt{v4.5}) para isolar o efeito da bacia topológica; não integra a linhagem livre de BESO (\texttt{v5.2}--\texttt{v5.4}). As gerações intermediárias (\texttt{v4.2}, \texttt{v4.4 Gen 5}, \texttt{v4.5}, \texttt{v5.2}) constam na Figura~\ref{fig:r2_evolution} e na tabela completa do Apêndice~\ref{ap:complementos}.}
+  \legend{Fonte: Elaborado pelo autor (2026). $^\dagger$\texttt{v5.1-BP} é experimento-controle diagnóstico com professor BESO apenas na Fase~1 de treino (inferência congelada \texttt{v4.5}); não integra a linhagem livre de BESO (\texttt{v5.2}--\texttt{v5.8c}). Todos os modelos avaliados sob inferência pura \texttt{v4.5} ($160$ simulações).}
 \end{table}
 
 \begin{figure}[htbp]
   \centering
-  \caption{Evolução quantitativa ao longo dos quatro marcos de autojogo (\texttt{Gen~0} $\to$ \texttt{v5.4 Gen 10}) frente ao \textit{BESO 3D Pareto}: escores compostos e por suíte (A), queda de conformidade adimensional (B), vacuidade interna e volume médio (C) e calibração do crítico (\texttt{Value MAE}) (D)}
+  \caption{Evidências consolidadas de linhagem e treinamento: evolução BESO-free de \texttt{Gen~0} a \texttt{v5.8c soup\_C1\_50} (A), curvas das 3 épocas \texttt{v5.8c} contrastando \texttt{Arm C1} e \texttt{Arm C2} (B), triagem dos 17 candidatos em \texttt{G2\_bridge\_mbb} frente à deriva relativa de pesos (C) e ranking completo da triagem (D)}
   \label{fig:r2_evolution}
-  \includegraphics[width=0.86\textwidth]{figuras/fig_r2_generation_evolution_curves.png}
-  \legend{Fonte: Elaborado pelo autor (2026).}
+  \includegraphics[width=0.87\textwidth]{figuras/fig_f1_lineage_evolution_v58c.png}
+  \legend{Fonte: Elaborado pelo autor (2026), gerado por \texttt{scripts/generate\_v58c\_final\_tcc\_figures.py} a partir dos registros oficiais em \texttt{data/analysis/v58c\_p2only\_final/} \cite{mello2026alphabuild}.}
 \end{figure}
 
 \subsection{Da estabilização maciça à barreira sinal-ruído 1:10 (\texttt{v4.1} a \texttt{v5.0})}
@@ -176,90 +175,100 @@ No Marco~I (\texttt{v4.1--v4.3}), o erro de $\log_{10} C$ caiu $8{,}0\times$ ($1
 
 No Marco~II (\texttt{v4.4--v5.0}), liberar a remoção interna protegida por BFS e aposentar a ação \textit{swap} elevou o escore sem retreinamento ($+0{,}4961$) e conquistou a primeira vitória $100\%$ binária sobre o \textit{SIMP} contínuo na \texttt{v4.4 Gen 2} ($+0{,}5277$). Reduzir o teto de parada precoce para $0{,}12$ na \texttt{v4.5} consolidou o protocolo determinístico de produção, igualando a rigidez média do \textit{BESO} ($C=317{,}7$) e vencendo \texttt{G1} ($+0{,}5611$), mas retendo $3{,}6\text{--}5{,}8\,\text{p.p.}$ de massa excedente na alma. A análise quantificou a \textbf{barreira sinal-ruído $1:10$}: remover $16\text{--}32$ voxels ociosos rende $\Delta R_{\text{FEM}} \approx +0{,}002\text{ a }+0{,}005$, sinal $8\times\text{ a }16\times$ menor que o erro residual da cabeça de valor ($\mathrm{MAE} = 0{,}0396$). Mesmo baixando o erro para $0{,}0303$ via pares contrafactuais (\texttt{v5.0}), a vacuidade permaneceu em $2{,}6\%$, confirmando que a bacia topológica é decidida na Fase~1 \cite{du2023automatic, garayalde2025mastering}.
 
-\subsection{Rompimento sem BESO, vitória dupla na \texttt{Gen 10} e diagnóstico de ilhas e banzo pendurado}
+\subsection{Rompimento sem BESO, transferência neural e fechamento dos déficits (\texttt{v5.1} a \texttt{v5.7b})}
 \label{subsec:res_v5x}
 
-O controle diagnóstico \texttt{v5.1-BP} ($+0{,}5826$ em \texttt{S1--S6}, $C = 278{,}4 < 299{,}0$ do \textit{BESO}, $\mathrm{hol}_{xy} = 35{,}0\%$) isolou o papel da Fase~1 sob a mesma inferência congelada. Descartado o professor evolucionário, a ignição analítica de Euler--Bernoulli (\texttt{v5.3}, $\approx 100\,\text{ms}$ em CPU, zero MEF, zero BESO) rompeu a bacia maciça, estabelecendo recorde em \texttt{G1--G4} ($+0{,}5338$) e \textit{Combo} ($+0{,}5305$) e vencendo o \textit{BESO 3D Pareto} em \texttt{S1}, \texttt{G1} e \texttt{G3}. A campanha \texttt{v5.4} (\texttt{Gen 9--10}, cota de $12$ famílias sem esboços SIMP) ativou a transferência autônoma da cabeça \textit{blueprint} em $3/10$ cenários (\texttt{S1}, \texttt{S6}, \texttt{G1}; $3/24$ episódios coletados em modo puramente neural na \texttt{Gen 10}). A Tabela~\ref{tab:comparativo_v53_v54_beso} detalha os dez cenários em \texttt{v5.3}, \texttt{v5.4 Gen 9} e \texttt{v5.4 Gen 10} frente ao \textit{BESO 3D Pareto}.
+O controle diagnóstico \texttt{v5.1-BP} ($+0{,}5826$ em \texttt{S1--S6}, $C = 278{,}4$, $\mathrm{hol}_{xy} = 35{,}0\%$) isolou o papel da Fase~1 sob a mesma inferência congelada. Descartado o professor evolucionário, a ignição analítica de Euler--Bernoulli (\texttt{v5.3}, $\approx 100\,\text{ms}$ em CPU, zero MEF e zero BESO) rompeu a bacia maciça (\textit{Combo} $+0{,}5305$, vitórias em \texttt{S1}, \texttt{G1} e \texttt{G3}). Na \texttt{v5.4 Gen 10}, \texttt{S6} registrou a primeira vitória dupla ($+0{,}8290$, $C = 109{,}5$ vs.\ $124{,}3$), mas a análise passo a passo diagnosticou a síndrome do banzo pendurado em \texttt{S1}: ao conectar apenas um banzo à carga, o segundo banzo entrou na Fase~2 com $\mathrm{SED} \approx 0$ ($C_0 = 204\,000$) e foi amputado em $40$ passos, derrubando $\mathrm{hol}_{xy}$ de $59\%$ para $1\%$ (trajetórias detalhadas e tabela completa \texttt{v5.3/v5.4} preservadas no Complemento \textbf{C4}, Apêndice~\ref{ap:complementos}).
+
+Quatro correções causais encadeadas fecharam essa lacuna sem alterar a inferência \texttt{v4.5}: (i)~sincronização dual-banzo (\texttt{v5.5}, \texttt{Gen 12}), que elevou a transferência autônoma da cabeça \textit{blueprint} para $54{,}2\%$ dos episódios de coleta ($7/10$ cenários vazados no passo zero); (ii)~proibição de remoção na Fase~1 restrita à coleta (\texttt{v5.6}, \texttt{Gen 14}), que conectou $6/6$ pontes \texttt{BRIDGE\_MBB} no autojogo e levou o \textit{Combo} a $+0{,}6220$ ($7/10$ vitórias, empate técnico em IC~95\%); e (iii)~pacote \texttt{v5.7b} (\texttt{Gen 16}), que descartou a janela contaminada da \texttt{Gen 13}, dobrou o peso da Fase~1 multi-apoio e moderou o reamostrador multirresolução. O \textit{checkpoint} \texttt{v57\_gen16\_best} (Época~1, \texttt{SHA-256 6c94db72\ldots}, líder unânime no \textit{proxy} interno \texttt{P1--P4} com $4/4$ conexões e $+0{,}5879$) elevou o placar para $8/10$ vitórias (\textit{Combo} $+0{,}6510$, \texttt{ALL 10} IC~95\% $[+0{,}0095;\; +0{,}0545]$), vencendo \texttt{S2} ($+0{,}5903$) e \texttt{G4} ($+0{,}6792$) e deixando apenas \texttt{S3} ($-0{,}0109$) e a ponte \texttt{G2} ($+0{,}7861$ vs.\ $+0{,}8192$) atrás do \textit{BESO 3D Pareto} (estudo completo de 19 páginas em \textbf{S2}, Apêndice~\ref{ap:complementos}).
+
+\section{Resultados finais do modelo promovido (\texttt{v5.8c soup\_C1\_50}) e atlas anatômico}
+\label{sec:res_finais_campeao}
+
+\subsection{Refinamento cirúrgico P2-exato, ablação \texttt{Arm C1}/\texttt{C2} e promoção \textit{WiSE-FT}}
+\label{subsec:res_v58c_mecanismo}
+
+Tentativas prévias de ajuste fino compartilhado sobre \texttt{v57\_gen16\_best} para superar o \textit{BESO 3D Pareto} também na ponte \texttt{G2\_bridge\_mbb} revelaram extrema sensibilidade da Fase~1: qualquer perturbação nos pesos compartilhados degradava a conexão multi-apoio em \texttt{G2} para \texttt{PHASE1\_STAGNATION}. A arquitetura \texttt{Phys-UViT 3D} oferece, porém, uma propriedade estrutural exata sob inferência \texttt{v4.5}: durante a Fase~1 (sem mapa \texttt{SED} e sem decisão de parada), os módulos \texttt{sed\_enc\_adapter} ($1\,440$ parâmetros), \texttt{sed\_dec\_adapter} ($1\,440$) e \texttt{op\_head} ($1\,155$) permanecem inativos. Congelar os demais $4\,912\,683$ parâmetros e ajustar apenas esses \textbf{$4\,035$ parâmetros exclusivos da Fase~2 ($0{,}082\%$ da rede, 12 tensores)} garante \textbf{invariância bit-exata da Fase~1} em todos os cenários.
+
+A rodada \texttt{v5.8c} executou ablação controlada em $3$ épocas DDP ($2\times$ T4, $120$ jogos BESO-free) comparando \textbf{\texttt{Arm C1}} ($4\,035$ parâmetros P2-exatos, $\lambda_{\text{anc}}=0{,}3$) e \textbf{\texttt{Arm C2}} ($12\,613$ parâmetros $= 0{,}257\%$, descongelando a cauda escalar de valor, $\lambda_{\text{anc}}=0{,}5$), seguida de triagem oficial em \texttt{G2} de $17$ candidatos ($7$ \texttt{Arm C1}, $7$ \texttt{Arm C2} e $3$ \textit{soups} \textit{WiSE-FT} 50/50; Figura~\ref{fig:r2_evolution}B--D): (i)~em \texttt{Arm C1}, $7/7$ \textit{checkpoints} conectaram \texttt{G2} no passo exato \texttt{P1 = 27}, alcançando \texttt{armC1\_ep3p0} $= +0{,}8219 > 0{,}8192$ do \textit{BESO 3D}; (ii)~em \texttt{Arm C2}, apesar da queda em \texttt{CombVal} ($0{,}6662$), os cinco \textit{checkpoints} com deriva $> 0{,}003$ colapsaram em $-1{,}00$ (\texttt{PHASE1\_STAGNATION}); e (iii)~a média \textit{WiSE-FT} $50/50$ \textbf{\texttt{soup\_C1\_50}} (\texttt{v57\_gen16\_best} $+$ \texttt{armC1\_ep3p0}, \texttt{SHA-256 e734e224\ldots}) preservou invariância bit-exata na Fase~1, reduziu à metade a deriva ($0{,}002357$ vs.\ $0{,}004713$) e venceu tanto em \texttt{G2} ($+0{,}8285$, $\Delta = +0{,}0094$ vs.\ \textit{BESO 3D}; $+0{,}0424$ vs.\ \texttt{Gen 16}) quanto no \textit{Combo} ($+0{,}6576$ vs.\ $+0{,}6566$).
+
+\subsection{Desempenho quantitativo consolidado no regime de desenvolvimento (\texttt{S1--S6} e \texttt{G1--G4})}
+\label{subsec:res_quantitativo_final}
+
+As Tabelas~\ref{tab:resumo_estatistico_final} e~\ref{tab:dev10_detalhado_final} e a Figura~\ref{fig:final_bootstrap_pareto} consolidam o desempenho oficial do modelo final \texttt{v5.8c soup\_C1\_50} sob inferência determinística congelada \texttt{v4.5} ($160$ simulações, \texttt{forbid\_p1\_remove = False}), confrontado por \textit{bootstrap} pareado ($10\,000$ reamostragens, banda de empate $\pm 0{,}005$) com o \textit{BESO 3D Pareto} e com \texttt{v57\_gen16\_best}.
 
 \begin{table}[htb]
   \centering
-  \caption{Comparação por cenário dos modelos livres de BESO (\texttt{v5.3}, \texttt{v5.4 Gen 9} e \texttt{v5.4 Gen 10}) frente ao \textit{BESO 3D Pareto}, sob protocolo determinístico de inferência (\texttt{v4.5}) e conformidade adimensional $C$}
-  \label{tab:comparativo_v53_v54_beso}
-  \fontsize{6.8}{8.2}\selectfont
-  \setlength{\tabcolsep}{2.4pt}
-  \begin{tabular}{l|rr|rrrr|rrrr|rrr}
+  \caption{Síntese estatística do modelo final \texttt{v5.8c soup\_C1\_50} (com \texttt{v5.7b Gen 16 best} e \texttt{armC1\_ep3p0}) frente ao \textit{BESO 3D Pareto} no regime de desenvolvimento (inferência pura \texttt{v4.5}, \textit{bootstrap} pareado com $10\,000$ reamostragens)}
+  \label{tab:resumo_estatistico_final}
+  \scriptsize
+  \setlength{\tabcolsep}{2.8pt}
+  \begin{tabular}{lccccccc}
     \toprule
-    & \multicolumn{2}{c|}{\texttt{v5.3}} & \multicolumn{4}{c|}{\texttt{v5.4 Gen 9}} & \multicolumn{4}{c|}{\texttt{v5.4 Gen 10}} & \multicolumn{3}{c}{\textit{BESO 3D Pareto}} \\
-    \cmidrule(lr){2-3} \cmidrule(lr){4-7} \cmidrule(lr){8-11} \cmidrule(lr){12-14}
-    Cen. & $R$ & $\mathrm{hol}$ & $R$ & $C$ & $V$(\%) & $\mathrm{hol}$ & $R$ & $C$ & $V$(\%) & $\mathrm{hol}$ & $R$ & $C$ & $\mathrm{hol}$ \\
+    Modelo / Suíte ($n$) & $\bar{R}_{\text{AB}}$ & $\bar{R}_{\text{BESO}}$ & $\bar{\Delta}$ & IC 95\% \textit{bootstrap} & V / E / D & Conect. & \texttt{cc6} / Soltos \\
     \midrule
-    \texttt{S1} & $\mathbf{+0{,}574}$ & $58{,}7$ & $\mathbf{+0{,}595}$ & $440{,}7$ & $9{,}2$  & $59{,}0$ & $+0{,}362^*$ & $694{,}2$ & $14{,}9$ & $1{,}0$  & $+0{,}568$ & $289{,}6$ & $65{,}2$ \\
-    \texttt{S2} & $+0{,}398$ & $1{,}8$  & $+0{,}356^*$ & $749{,}5$ & $14{,}7$ & $1{,}2$  & $+0{,}381^*$ & $679{,}2$ & $14{,}3$ & $0{,}8$  & $+0{,}521$ & $381{,}1$ & $61{,}3$ \\
-    \texttt{S3} & $+0{,}551$ & $2{,}4$  & $+0{,}554^*$ & $192{,}4$ & $15{,}0$ & $2{,}3$  & $+0{,}576$ & $\mathbf{162{,}2}$ & $16{,}0$ & $0{,}1$  & $+0{,}705$ & $162{,}9$ & $54{,}3$ \\
-    \texttt{S4} & $+0{,}449$ & $20{,}2$ & $+0{,}483$ & $538{,}1$ & $12{,}4$ & $44{,}1$ & $+0{,}333^*$ & $713{,}0$ & $15{,}9$ & $1{,}7$  & $+0{,}526$ & $471{,}5$ & $62{,}3$ \\
-    \texttt{S5} & $+0{,}433$ & $4{,}1$  & $+0{,}465$ & $551{,}8$ & $13{,}0$ & $5{,}2$  & $+0{,}462$ & $\mathbf{301{,}9}$ & $16{,}8$ & $0{,}6$  & $+0{,}606$ & $364{,}8$ & $63{,}5$ \\
-    \texttt{S6} & $+0{,}757$ & $10{,}5$ & $+0{,}719$ & $\mathbf{74{,}2}$  & $15{,}1$ & $1{,}4$  & $\mathbf{+0{,}829}$ & $\mathbf{109{,}5}$ & $8{,}3$  & $50{,}8$ & $+0{,}816$ & $124{,}3$ & $58{,}1$ \\
+    \texttt{Gen 16 best} — \texttt{ALL 10} ($10$) & $+0{,}6512$ & $+0{,}6192$ & $+0{,}0320$ & $[+0{,}0095;\; +0{,}0545]$ & $8 / 0 / 2$ & $10/10$ & $10/10$ / $0$ \\
+    \texttt{armC1\_ep3p0} — \texttt{ALL 10} ($10$) & $+0{,}6557$ & $+0{,}6192$ & $+0{,}0365$ & $[+0{,}0165;\; +0{,}0574]$ & $8 / 1 / 1$ & $10/10$ & $10/10$ / $0$ \\
     \midrule
-    \textbf{\texttt{S1--S6}} & $+0{,}5271$ & $16{,}3$ & $\mathbf{+0{,}5288}$ & $424{,}4$ & $13{,}2$ & $\mathbf{18{,}9}$ & $+0{,}4906$ & $443{,}3$ & $14{,}4$ & $9{,}2$ & $+0{,}6235$ & $299{,}0$ & $60{,}8$ \\
-    \midrule
-    \texttt{G1} & $\mathbf{+0{,}539}$ & $52{,}5$ & $\mathbf{+0{,}520}$ & $334{,}9$ & $13{,}8$ & $38{,}9$ & $+0{,}356^*$ & $1\,300{,}0$ & $11{,}3$ & $2{,}3$ & $+0{,}518$ & $203{,}0$ & $53{,}8$ \\
-    \texttt{G2} & $+0{,}500$ & $0{,}0$  & $+0{,}273^*$ & $3\,320{,}0$ & $7{,}4$  & $1{,}1$  & $+0{,}509^*$ & $447{,}7$ & $9{,}3$  & $0{,}6$ & $+0{,}819$ & $50{,}2$  & $54{,}4$ \\
-    \texttt{G3} & $\mathbf{+0{,}511}$ & $56{,}3$ & $\mathbf{+0{,}485}$ & $612{,}6$ & $11{,}6$ & $50{,}1$ & $\mathbf{+0{,}493}$ & $693{,}6$ & $10{,}5$ & $50{,}3$ & $+0{,}453$ & $601{,}8$ & $60{,}5$ \\
-    \texttt{G4} & $+0{,}586$ & $48{,}8$ & $+0{,}591$ & $231{,}2$ & $13{,}3$ & $43{,}9$ & $+0{,}568$ & $354{,}9$ & $11{,}6$ & $45{,}0$ & $+0{,}662$ & $231{,}0$ & $49{,}0$ \\
-    \midrule
-    \textbf{\texttt{G1--G4}} & $\mathbf{+0{,}5338}$ & $\mathbf{39{,}4}$ & $+0{,}4672$ & $1\,124{,}7$ & $11{,}5$ & $33{,}5$ & $+0{,}4813$ & $699{,}1$ & $10{,}7$ & $24{,}5$ & $+0{,}6128$ & $271{,}5$ & $54{,}4$ \\
-    \textbf{Combo} & $\mathbf{+0{,}5305}$ & --- & $+0{,}4980$ & --- & --- & --- & $+0{,}4859$ & --- & --- & --- & $+0{,}6182$ & --- & --- \\
+    \texttt{soup\_C1\_50} — Canônica \texttt{S1--S6} ($6$) & $+0{,}6548$ & $+0{,}6235$ & $+0{,}0314$ & $\mathbf{[+0{,}0108;\; +0{,}0556]}$ & $5 / 0 / 1$ & $6/6$ & $6/6$ / $0$ \\
+    \texttt{soup\_C1\_50} — OOD \texttt{G1--G4} ($4$) & $+0{,}6605$ & $+0{,}6128$ & $+0{,}0476$ & $\mathbf{[+0{,}0158;\; +0{,}0794]}$ & $\mathbf{4 / 0 / 0}$ & $4/4$ & $4/4$ / $0$ \\
+    \textbf{\texttt{soup\_C1\_50} — \texttt{ALL 10} ($10$)} & $\mathbf{+0{,}6571}$ & $\mathbf{+0{,}6192}$ & $\mathbf{+0{,}0379}$ & $\mathbf{[+0{,}0195;\; +0{,}0575]}$ & $\mathbf{9 / 0 / 1}$ & $\mathbf{10/10}$ & $\mathbf{10/10}$ / $\mathbf{0}$ \\
+    \textbf{\texttt{soup\_C1\_50} — Combo 50/50} & $\mathbf{+0{,}6576}$ & $\mathbf{+0{,}6181}$ & $\mathbf{+0{,}0395}$ & --- & $\mathbf{9 / 0 / 1}$ & $\mathbf{10/10}$ & $\mathbf{10/10}$ / $\mathbf{0}$ \\
     \bottomrule
   \end{tabular}
-  \legend{Fonte: Elaborado pelo autor (2026). Negrito indica superação do \textit{BESO 3D Pareto} em $R$ ou $C$; $\mathrm{hol}$ em \%. Todos os 10 cenários mantiveram caminho conectado apoio--carga. $^*$Instâncias com ilhas residuais desconexas descontadas via $P_{\text{ilha}}$: na \texttt{Gen 9}, 7/10 cenários tiveram componente única (ilhas em \texttt{S2}: $2$ ilhas / $18$ soltos; \texttt{S3}: $2$ / $17$; \texttt{G2}: $4$ / $5$); na \texttt{Gen 10}, 5/10 tiveram componente única (\texttt{S3}, \texttt{S5}, \texttt{S6}, \texttt{G3}, \texttt{G4}).}
+  \legend{Fonte: Elaborado pelo autor (2026), auditado em \texttt{data/analysis/v58c\_p2only\_final/compare\_beso\_v58c\_soup\_C1\_50.json} \cite{mello2026alphabuild}. Todas as 10 geometrias do modelo final formam componente 6-conectada única (\texttt{cc6 = 1}), zero voxels soltos e $0{,}0\%$ de \textit{overshoot} além da carga.}
 \end{table}
 
-Quatro achados centrais emergem da Tabela~\ref{tab:comparativo_v53_v54_beso} e dos gráficos quantitativos das Figuras~\ref{fig:r1_beso_curves}, \ref{fig:r3_trajectories}, \ref{fig:r4_s1_s6} e \ref{fig:r4_ood}:
-\begin{enumerate}[leftmargin=1.5em, itemsep=2pt]
-  \item \textbf{Primeira vitória dupla (\texttt{S6 Gen 10}) e confrontos em curvas $C(V)$:} na \texttt{Gen 10}, o balanço curto \texttt{S6} atingiu $R = +0{,}8290$, $C = 109{,}5$, $V = 8{,}29\%$ e $\mathrm{hol}_{xy} = 50{,}8\%$ em componente única ($0$ voxels soltos, apenas $0{,}07\%$ de padrão tabuleiro 3D frente a $0{,}13\%$ do \textit{BESO}), superando o \textit{BESO 3D Pareto} simultaneamente em recompensa ($+0{,}8160$) e conformidade ($124{,}3$). A Figura~\ref{fig:r1_beso_curves} confronta os pontos do \textit{AlphaBuild} diretamente sobre as curvas completas $C(V)$ e os pontos \textit{Iso-V} do \textit{BESO 3D} nos dez cenários, confirmando vitórias livres de BESO em $4/10$ cenários (\texttt{S1}, \texttt{S6}, \texttt{G1}, \texttt{G3}), menor $C$ em \texttt{S3} e \texttt{S5} e paridade em \texttt{G4} ($231{,}2$ vs. $231{,}0$).
-  \item \textbf{Diagnóstico causal da síndrome do banzo pendurado (Figura~\ref{fig:r3_trajectories}):} enquanto \texttt{S6 Gen 10} e \texttt{S1 Gen 9} encerraram a Fase~1 com ambos os banzos conectados à carga ($C_0 \approx 2{,}0\text{--}2{,}4\times 10^3$), \texttt{S1 Gen 10} conectou apenas um banzo deixando o segundo desconectado ($C_0 = 204\,000$, $\mathrm{SED} \approx 0$ no banzo livre); a Fase~2 amputou esse banzo em $40$ passos, colapsando $\mathrm{hol}_{xy}$ de $59\%$ para $1\%$. Essa causa motivou diretamente a sincronização dual-banzo da campanha \texttt{v5.5}.
-  \item \textbf{Auditoria transparente de ilhas e defeito multi-apoio em \texttt{G2}:} diferentemente de avaliações meramente binárias de conectividade, a auditoria dos bancos SQLite expôs ilhas residuais descontadas por $P_{\text{ilha}}$ em $3/10$ cenários na \texttt{Gen 9} (\texttt{S2}, \texttt{S3}, \texttt{G2}) e $5/10$ na \texttt{Gen 10}. Em particular, na ponte \texttt{G2} (Figura~\ref{fig:r4_ood}), os $5\text{--}7$ voxels junto ao rolete direito permaneceram como ilhas soltas, fazendo a peça atuar em balanço sobre o pino esquerdo — defeito mapeado para correção do verificador multi-apoio.
-  \item \textbf{Comparação visual direta \textit{AlphaBuild} (acima) versus \textit{BESO 3D Pareto} (abaixo):} as Figuras~\ref{fig:r4_s1_s6} e \ref{fig:r4_ood} alinham a melhor geometria livre de BESO de cada cenário imediatamente acima do respectivo ótimo \textit{BESO 3D Pareto} no padrão em três vistas (\texttt{XY}, \texttt{YZ (-X)} e corte \texttt{A--A'}), tornando imediata a leitura de banzos, alma vazada (\texttt{S1}, \texttt{S4}, \texttt{S6}, \texttt{G1}, \texttt{G3}, \texttt{G4}) e lacunas remanescentes (\texttt{S2}, \texttt{S3}, \texttt{S5}, \texttt{G2}).
-\end{enumerate}
+O modelo final \texttt{v5.8c soup\_C1\_50} venceu o \textit{BESO 3D Pareto} em \textbf{$9/10$ cenários} — incluindo varredura integral ($4/4$) em \texttt{G1--G4} — com IC~95\% \textit{bootstrap} estritamente positivo nas três partições (\texttt{S1--S6}, \texttt{G1--G4} e \texttt{ALL 10}), superando inclusive a média \textit{Combo} sem filtro do \textit{Super-BESO} ($+0{,}6576$ vs.\ $+0{,}6505$) e reduzindo as chamadas MEF na Fase~2 de $84{,}8$ (pico Pareto; $97{,}8$ totais) para $57{,}8$ passos médios ($-31{,}8\%$ frente ao pico e $-40{,}9\%$ frente ao total). A Tabela~\ref{tab:dev10_detalhado_final} evidencia três regimes físicos: (i)~\textbf{dominância estrita em rigidez ($C_{\text{AB}} < C_{\text{BESO}}$)} em \texttt{S2} ($378{,}9$ vs.\ $381{,}1$ com $-3{,}35\,\text{p.p.}$ em volume, $\Delta R = +0{,}0848$), \texttt{S6} ($94{,}2$ vs.\ $124{,}3$, $-24{,}2\%$) e \texttt{G4} ($216{,}3$ vs.\ $231{,}0$, $-6{,}4\%$ em menor volume); (ii)~\textbf{vitória direta na ponte \texttt{G2} e fronteira enxuta em massa}, aproximando \texttt{G2} do piso $c_{\text{sat}} = 51{,}79$ ($C = 55{,}2$, $V = 12{,}48\%$ vs.\ $13{,}23\%$, $R = +0{,}8285$, $\Delta = +0{,}0094$) enquanto \texttt{S1}, \texttt{S4}, \texttt{S5}, \texttt{G1} e \texttt{G3} operam com $1{,}4$ a $6{,}7\,\text{p.p.}$ menos material (média $9{,}57\%$ vs.\ $11{,}98\%$); e (iii)~\textbf{derrota residual única e estreita em \texttt{S3}} ($+0{,}6979$ vs.\ $+0{,}7046$, $\Delta = -0{,}0067$, $0{,}0017$ fora da banda de empate, com menor volume $10{,}42\%$ vs.\ $10{,}85\%$).
+
+\begin{table}[htb]
+  \centering
+  \caption{Desempenho detalhado por cenário no regime de desenvolvimento (\texttt{S1--S6} e \texttt{G1--G4}): modelo final \texttt{v5.8c soup\_C1\_50} frente a \texttt{v5.7b Gen 16 best} e \textit{BESO 3D Pareto}}
+  \label{tab:dev10_detalhado_final}
+  \fontsize{6.8}{8.1}\selectfont
+  \setlength{\tabcolsep}{2.3pt}
+  \begin{tabular}{lrrrrrrrrrrc}
+    \toprule
+    Cen. & $R_{\text{soup}}$ & $R_{\text{G16}}$ & $R_{\text{BESO}}$ & $\Delta R_{\text{BESO}}$ & $C_{\text{soup}}$ & $C_{\text{BESO}}$ & $V_{\text{soup}}$(\%) & $V_{\text{BESO}}$(\%) & $\mathrm{hol}_{\text{soup}}$(\%) & MEF (P2/B) & \texttt{cc6}/Solt. \\
+    \midrule
+    \texttt{S1} & $\mathbf{+0{,}6118}$ & $+0{,}6157$ & $+0{,}5676$ & $+0{,}0441$ & $401{,}2$ & $289{,}6$ & $9{,}08$ & $12{,}83$ & $52{,}9$ & $41/79$ & $1/0$ \\
+    \texttt{S2} & $\mathbf{+0{,}6058}$ & $+0{,}5903$ & $+0{,}5210$ & $+0{,}0848$ & $\mathbf{378{,}9}$ & $381{,}1$ & $9{,}67$ & $13{,}02$ & $46{,}0$ & $72/80$ & $1/0$ \\
+    \texttt{S3} & $+0{,}6979$ & $+0{,}6937$ & $+0{,}7046$ & $-0{,}0067$ & $182{,}5$ & $162{,}9$ & $10{,}42$ & $10{,}85$ & $44{,}7$ & $44/93$ & $1/0$ \\
+    \texttt{S4} & $\mathbf{+0{,}5512}$ & $+0{,}5475$ & $+0{,}5259$ & $+0{,}0253$ & $727{,}6$ & $471{,}5$ & $7{,}89$ & $11{,}54$ & $58{,}2$ & $81/83$ & $1/0$ \\
+    \texttt{S5} & $\mathbf{+0{,}6325}$ & $+0{,}6339$ & $+0{,}6056$ & $+0{,}0269$ & $386{,}9$ & $364{,}8$ & $8{,}47$ & $9{,}91$ & $53{,}4$ & $65/90$ & $1/0$ \\
+    \texttt{S6} & $\mathbf{+0{,}8296}$ & $+0{,}8305$ & $+0{,}8160$ & $+0{,}0136$ & $\mathbf{94{,}2}$ & $124{,}3$ & $9{,}18$ & $8{,}04$ & $47{,}7$ & $40/108$ & $1/0$ \\
+    \midrule
+    \texttt{G1} & $\mathbf{+0{,}5914}$ & $+0{,}5968$ & $+0{,}5176$ & $+0{,}0738$ & $373{,}9$ & $203{,}0$ & $10{,}33$ & $16{,}99$ & $45{,}6$ & $41/63$ & $1/0$ \\
+    \texttt{G2} & $\mathbf{+0{,}8285}$ & $+0{,}7861$ & $+0{,}8192$ & $+0{,}0094$ & $55{,}2$ & $50{,}2$ & $12{,}48$ & $13{,}23$ & $6{,}0$ & $96/84$ & $1/0$ \\
+    \texttt{G3} & $\mathbf{+0{,}5380}$ & $+0{,}5380$ & $+0{,}4529$ & $+0{,}0851$ & $756{,}2$ & $601{,}8$ & $8{,}18$ & $12{,}97$ & $58{,}1$ & $56/80$ & $1/0$ \\
+    \texttt{G4} & $\mathbf{+0{,}6839}$ & $+0{,}6792$ & $+0{,}6616$ & $+0{,}0223$ & $\mathbf{216{,}3}$ & $231{,}0$ & $9{,}95$ & $10{,}45$ & $36{,}4$ & $42/88$ & $1/0$ \\
+    \midrule
+    \textbf{Média} & $\mathbf{+0{,}6571}$ & $+0{,}6512$ & $+0{,}6192$ & $\mathbf{+0{,}0379}$ & $357{,}3$ & $288{,}0$ & $\mathbf{9{,}57}$ & $11{,}98$ & $44{,}9$ & $\mathbf{57{,}8}/84{,}8$ & $10/10$ \\
+    \bottomrule
+  \end{tabular}
+  \legend{Fonte: Elaborado pelo autor (2026), extraído de \texttt{data/analysis/v58c\_p2only\_final/} \cite{mello2026alphabuild}. Negrito em $R_{\text{soup}}$ e $C_{\text{soup}}$ indica superação do \textit{BESO 3D Pareto}. MEF (P2/B) compara passos MEF na Fase~2 do \textit{AlphaBuild} à iteração do pico Pareto do \textit{BESO 3D} (Fase~1 idêntica bit a bit a \texttt{Gen 16}: média $25{,}3$ passos sem MEF).}
+\end{table}
 
 \begin{figure}[htbp]
   \centering
-  \caption{Curvas completas $C(V)$ do \textit{BESO 3D} (e pontos \textit{Pareto} e \textit{Iso-V}) confrontadas com as soluções binárias do \textit{AlphaBuild} (\texttt{v4.3 Gen 8}, \texttt{v5.4 Gen 9} e \texttt{v5.4 Gen 10}) nos dez cenários}
-  \label{fig:r1_beso_curves}
-  \includegraphics[width=0.86\textwidth]{figuras/fig_r1_beso_pareto_curves_vs_alphabuild.png}
-  \legend{Fonte: Elaborado pelo autor (2026).}
+  \caption{Confronto quantitativo consolidado do modelo final \texttt{v5.8c soup\_C1\_50} frente a \texttt{v5.7b Gen 16 best} e ao \textit{BESO 3D Pareto}: escores por cenário (A), deslocamento no plano físico $C \times V$ sobre isolinhas de $R_{\text{v3.3}}$ (B), intervalos de confiança \textit{bootstrap} pareados (C) e chamadas MEF por peça (D)}
+  \label{fig:final_bootstrap_pareto}
+  \includegraphics[width=0.87\textwidth]{figuras/fig_f2_v58c_vs_gen16_beso_pareto.png}
+  \legend{Fonte: Elaborado pelo autor (2026), gerado por \texttt{scripts/generate\_v58c\_final\_tcc\_figures.py} sobre \texttt{data/analysis/v58c\_p2only\_final/}.}
 \end{figure}
+
+\subsection{Atlas anatômico multi-vista no padrão isométrico e ortográfico}
+\label{subsec:res_atlas_anatomico_corpo}
+
+A Figura~\ref{fig:final_atlas_canonico_ood} exemplifica a morfologia tridimensional obtida no padrão anatômico permanente do projeto: \textbf{vista 3D isométrica sombreada primeiro}, seguida das vistas ortográficas (\textbf{lateral \texttt{XY}}, \textbf{elevação \texttt{YZ ($-$X)}} e \textbf{corte transversal \texttt{A--A'}}), posicionando o \textit{AlphaBuild} acima e o \textit{BESO 3D Pareto} abaixo sob mesma escala. As pranchas exibidas na Figura~\ref{fig:final_atlas_canonico_ood} e no Apêndice~\ref{ap:atlas_projetos} renderizam as malhas 3D auditadas de \texttt{v57\_gen16\_best} (que compartilham a mesma trajetória bit-exata de Fase~1 do modelo final \texttt{soup\_C1\_50}), permanecendo a regeneração das malhas refinadas de Fase~2 do \texttt{soup\_C1\_50} e as pranchas atualizadas reservadas à integração dos bancos \texttt{.db} finais do Kaggle. As demais pranchas dos 16 cenários e as exportações nativas 4K do \textit{AlphaBuilder Studio} constam do Apêndice~\ref{ap:atlas_projetos}.
 
 \begin{figure}[htbp]
   \centering
-  \caption{Trajetórias passo a passo na Fase~2: convergência em treliça vazada (\texttt{S6 Gen 10} e \texttt{S1 Gen 9}) contrastada com a amputação do segundo banzo desconectado (\texttt{S1 Gen 10}) em conformidade (A), vacuidade (B) e recompensa (C)}
-  \label{fig:r3_trajectories}
-  \includegraphics[width=0.84\textwidth]{figuras/fig_r3_p2_trajectories_hollow_vs_solid.png}
-  \legend{Fonte: Elaborado pelo autor (2026).}
+  \caption{Atlas anatômico multi-vista de \texttt{G3} (janela proibida) e \texttt{G4} ($48\times 24\times 12$): vista 3D isométrica sombreada primeiro seguida de \texttt{XY}, \texttt{YZ ($-$X)} e corte \texttt{A--A'} (linha superior: \textit{AlphaBuild} base \texttt{Gen 16 best}; linha inferior: \textit{BESO 3D Pareto})}
+  \label{fig:final_atlas_canonico_ood}
+  \includegraphics[width=0.83\textwidth]{figuras/fig_f3_atlas_ood_G3_G4_iso_ort.png}
+  \legend{Fonte: Elaborado pelo autor (2026), de \texttt{docs/figures/gen16\_best/fig11\_3d\_ood\_G3\_G4\_detail.png}. Em \texttt{G3}, o agente contorna integralmente a janela proibida ($\Delta = +0{,}0851$ em \texttt{soup\_C1\_50}); em \texttt{G4}, obtém maior rigidez com menor volume ($C = 216{,}3$ vs.\ $231{,}0$ em \texttt{soup\_C1\_50}; $191{,}3$ em \texttt{Gen 16}).}
 \end{figure}
-
-\begin{figure}[p]
-  \centering
-  \caption{Comparação direta em três vistas (\texttt{XY}, \texttt{YZ (-X)} e corte \texttt{A--A'}) na suíte canônica \texttt{S1--S6}: em cima, melhor geometria livre de BESO do \textit{AlphaBuild} (\texttt{Gen 9/10}); embaixo, solução de referência \textit{BESO 3D Pareto}}
-  \label{fig:r4_s1_s6}
-  \includegraphics[width=0.96\textwidth]{figuras/fig_r4_geometry_3view_s1_s6_grid2x3.png}
-  \legend{Fonte: Elaborado pelo autor (2026). Linha superior de cada bloco: \textit{AlphaBuild} (azul); linha inferior: \textit{BESO 3D Pareto} (cinza).}
-\end{figure}
-
-\begin{figure}[p]
-  \centering
-  \caption{Comparação direta em três vistas na suíte de generalização geométrica e multirresolução \texttt{G1--G4}: em cima, melhor geometria livre de BESO do \textit{AlphaBuild} (\texttt{Gen 9/10}); embaixo, solução de referência \textit{BESO 3D Pareto}}
-  \label{fig:r4_ood}
-  \includegraphics[width=0.94\textwidth]{figuras/fig_r4_geometry_3view_ood_grid2x2.png}
-  \legend{Fonte: Elaborado pelo autor (2026). Linha superior de cada bloco: \textit{AlphaBuild} (azul); linha inferior: \textit{BESO 3D Pareto} (cinza).}
-\end{figure}
-
-\section{Resultados finais da campanha de treinamento e veredito frente ao \textit{BESO 3D}}
-\label{sec:res_finais_pendente}
-
-\begin{pendenterevisao}[Seção reservada para incorporação da geração campeã pós-\texttt{v5.5} e auditorias finais]
-  Após a conclusão da campanha \texttt{v5.5} (\texttt{Gen 11--12}) e de eventuais gerações finais que superem consistentemente o \textit{BESO 3D Pareto} sob inferência congelada \texttt{v4.5}, esta seção incorporará: (1)~\textbf{tabela comparativa final} nos 10 cenários e na suíte cega inédita \texttt{T1--T6} (com cenário multicarga 3D genuíno) frente ao \textit{BESO 3D Pareto}, \textit{BESO Iso-V} e \textit{SIMP} binarizado iso-volume, incluindo contagem de ilhas e chamadas MEF; (2)~\textbf{auditoria pós-campeão} em malha subdividida $2^3$ ($128\times 64\times 16$) contra \textit{shear locking} e ablação sem candidatos guiados por $\mathrm{SED}_e$; (3)~\textbf{figuras finais pareadas} (acima \textit{AlphaBuild} / abaixo \textit{BESO 3D}) com capturas do \textit{AlphaBuilder Studio}; e (4)~\textbf{veredito quantitativo definitivo} e curva final de transferência neural.
-\end{pendenterevisao}
 
 \section{Discussão crítica frente à literatura}
 \label{sec:res_discussao_literatura}
@@ -272,10 +281,13 @@ Com base no Quadro~\ref{qua:estado_arte} (Capítulo~\ref{cap:revisao}) e no conf
 \subsection{Contabilidade computacional e balanço empírico das hipóteses}
 \label{subsec:res_breakeven_hipoteses}
 
-Seguindo \citeonline{woldseth2022use}, contabilizam-se os custos por hardware: $\sim 53\,\text{h}$ de CPU na colheita SIMP, $21{,}04$ e $31{,}50\,\text{GPU-h}$ ($2\times$ Tesla T4) nos pré-treinos, $152{,}89\,\text{GPU-h}$ em \texttt{v4.1--v4.5}, $\approx 39{,}8\,\text{GPU-h}$ em \texttt{v5.0--v5.3} e $21{,}7\,\text{GPU-h}$ em \texttt{v5.4 Gen 9--10} (Apêndice~\ref{ap:complementos}). Em inferência isolada, o \textit{BESO 3D} (CPU) consome $97{,}8$ MEFs ($\approx 168\,\text{s/peça}$), contra $36\text{--}96$ MEFs em $225\text{--}753\,\text{s/peça}$ do \textit{AlphaBuild} (GPU T4, dominado pelas $160$ simulações neurais). Assim, em peças lineares isoladas os métodos clássicos seguem mais rápidos; o paradigma neural--deliberativo justifica-se pela transferência entre famílias, pela inicialização em milissegundos via \textit{blueprint} e pela extensão a objetivos discretos não diferenciáveis.
+Seguindo \citeonline{woldseth2022use}, contabilizam-se os custos acumulados: $\sim 53\,\text{h}$ CPU (SIMP), $21{,}04$ e $31{,}50\,\text{GPU-h}$ (pré-treinos), $152{,}89\,\text{GPU-h}$ (\texttt{v4.1--v4.5}), $39{,}8\,\text{GPU-h}$ (\texttt{v5.0--v5.3}), $21{,}7\,\text{GPU-h}$ (\texttt{v5.4}), $\approx 19{,}6\,\text{GPU-h}$ (\texttt{v5.5}), $\approx 25\,\text{GPU-h}$ (\texttt{v5.6--v5.7b}) e $6{,}7\,\text{GPU-h}$ (\texttt{v5.8c}, $200{,}7\,\text{min}$ em $2\times$ T4; Apêndice~\ref{ap:complementos}). Em inferência, o \textit{BESO 3D} (CPU) consome $97{,}8$ MEFs ($\approx 168\,\text{s/peça}$), contra $57{,}8$ MEFs ($40\text{--}96$ passos, $485{,}6\,\text{s/peça}$ em T4) de \texttt{soup\_C1\_50}. Assim, em peças lineares isoladas os métodos clássicos seguem mais rápidos; o paradigma neural--deliberativo justifica-se pela memória entre famílias, menor número de chamadas MEF e extensão a objetivos não diferenciáveis.
 
-Reiterando tratar-se de evidência empírica sem prova formal, a \textbf{Hipótese~1} recebeu \textbf{corroboração consistente} (\texttt{Phys-UViT 3D} convergiu $14$ épocas antes da CNN, zerou o \textit{overshoot} em $6/6$ cenários, atingiu separação quase perfeita de conectividade e transferiu-se para \texttt{G4}). A \textbf{Hipótese~2} recebeu \textbf{evidência encorajadora, ainda parcial}: sob inferência determinística congelada e sem BESO, a otimização de pesos neurais com MCTS venceu o \textit{SIMP} contínuo em regime $0\text{--}1$ e o \textit{BESO 3D Pareto} em $4/10$ cenários (incluindo vitória dupla em \texttt{S6 Gen 10}), cabendo à \texttt{v5.5} consolidar essa vantagem sobre os casos ainda afetados por ilhas e banzo pendurado.
+Sem prova formal, a \textbf{Hipótese~1} recebeu \textbf{corroboração consistente} (\texttt{Phys-UViT 3D} convergiu $14$ épocas antes da CNN, zerou o \textit{overshoot} em $6/6$ cenários e generalizou para \texttt{G3}/\texttt{G4}). A \textbf{Hipótese~2} recebeu \textbf{corroboração empírica no regime de desenvolvimento}: livre de BESO e sob inferência congelada \texttt{v4.5}, \texttt{v5.8c soup\_C1\_50} venceu o \textit{BESO 3D Pareto} em $9/10$ cenários (\texttt{ALL 10} $\Delta = +0{,}0379$, IC~95\% $[+0{,}0195;\; +0{,}0575]$), venceu $4/4$ em \texttt{G1--G4} (incluindo \texttt{G2}) e superou o \textit{Super-BESO} no \textit{Combo} ($+0{,}6576$ vs.\ $+0{,}6505$).
 
-\begin{pendenterevisao}[Atualização pós-\texttt{v5.5}]
-  Após a geração campeã, esta subseção consolidará as horas totais de GPU, a suíte cega \texttt{T1--T6} e o balanço definitivo da Hipótese~2 frente ao \textit{BESO 3D Pareto} e ao \textit{BESO Iso-V}.
-\end{pendenterevisao}
+\subsection{Breve registro dos limites fora de distribuição (\texttt{T1--T6}) e motivação para o \textit{AlphaBuild Zero}}
+\label{subsec:res_limites_ood_zero}
+
+Embora o objetivo experimental concentre-se no regime de treino (\texttt{S1--S6} e \texttt{G1--G4}), delimitou-se a fronteira fora de distribuição (\textit{out-of-distribution}, OOD) pela suíte congelada \texttt{T1--T6} (\texttt{SHA-256 2f5fad4f\ldots}): dupla carga 3D ($F_z \neq 0$ em \texttt{T2}/\texttt{T6}), dupla janela proibida (\texttt{T3}), resolução inédita $56\times 28\times 8$ (\texttt{T4}) e ponte assimétrica (\texttt{T5}). No disparo único histórico sobre \texttt{v57\_gen16\_best} (\texttt{SHA-256 6c94db72\ldots}, preservado sem reclassificação), o agente conectou $5/6$ peças, venceu todos os métodos em \texttt{T4} ($+0{,}5362$, $C=544{,}7$, $V=10{,}24\%$ em $38$ MEFs, contra $+0{,}5050$ do \textit{SIMP+H} e $+0{,}4785$ do \textit{BESO 3D}), igualou $C$ do \textit{BESO 3D} em \texttt{T1} ($279{,}6$ vs.\ $280{,}0$) e superou nos cinco casos conectados a estratégia evolutiva \texttt{EA-HC-64} ($+0{,}4045$ vs.\ $+0{,}0453$, $5/5$ vitórias, IC~95\% $[+0{,}256;\,+0{,}463]$). Nos regimes ausentes do currículo ($F_z \neq 0$, dupla janela e \texttt{T5} desconectada em $-1{,}00$), recuou frente aos gradientes instantâneos (média $+0{,}1704$ vs.\ $+0{,}5777$ do \textit{BESO 3D}).
+
+Esse recuo reflete as restrições do currículo inicial \cite{behzadi2023taming, zhao2026variable, sigmund2022benchmarking}, motivando diretamente o \textbf{\textit{AlphaBuild Zero}} (Seção~\ref{subsec:futuro_alphabuild_zero}) \cite{silver2017mastering, silver2018general}. As tabelas integrais em quatro paradigmas (\textit{AlphaBuild} $\times$ \textit{BESO 3D} $\times$ \textit{SIMP+H} $\times$ \texttt{EA-HC-64}/\texttt{UGH-13\%}), figuras 300~DPI e prontuário \texttt{SHA-256} constam do \textbf{Apêndice~\ref{ap:complementos}} (\textbf{S1}/\textbf{S3}), e as pranchas 4-vistas de \texttt{T1--T6} e autópsia de \texttt{T5}, do \textbf{Apêndice~\ref{ap:atlas_projetos}}. \textbf{[Fase~2 pendente:]} reavaliação pós-abertura de \texttt{T1--T6} em \texttt{soup\_C1\_50} em fila no Kaggle (\texttt{alphabuilder-v5-8c-final-t1-t6}), preservando intacto o registro histórico de \texttt{v57\_gen16\_best}.

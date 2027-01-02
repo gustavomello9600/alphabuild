@@ -134,13 +134,14 @@ and C (`Trechos de Código`) intact without renumbering, and maintain both post-
   historical single-shot blind evaluation of `v57_gen16_best` (`SHA-256 6c94db726271...`,
   `blind_t1_t6_verdict.json` + `blind_t1_t6_freeze_manifest.json`).
 - **Mandatory re-evaluation of `T1–T6` if a DIFFERENT final manuscript model is selected:**
-  - If the final model promoted for the TCC manuscript is **not** `v57_gen16_best` (for example, a
-    `v5.8b-MBB` candidate that defeats BESO 3D in `G2_bridge_mbb` without regressing the other 9
-    scenarios), we **MUST re-run the exact same frozen `T1–T6` suite** (`SHA-256 2f5fad4fc64c...`)
-    on that final model using `scripts/run_t1_t6_final_model_eval.py` (wrapping official
-    `scripts/evaluate_blind_suite_t1_t6.py --mode run-blind`, unchanged `v4.5`, `160` sims,
-    `forbid_p1_remove=False`) into a **separate output directory** (e.g., `blind_t1_t6_finalmodel/`),
-    recording the final model's `SHA-256` and all artifact hashes.
+  - If the final model promoted for the TCC manuscript is **not** `v57_gen16_best` (as occurred
+    with the promoted final manuscript champion **`v5.8c soup_C1_50`**, `SHA-256 e734e224...`,
+    WiSE-FT 50/50 on `4,035` bit-exact Phase-1-invariant P2 adapters, `9/10` dev wins, `G2 = +0.8285
+    > 0.8192`, `Combo = +0.6576`), we **MUST re-run the exact same frozen `T1–T6` suite**
+    (`SHA-256 2f5fad4fc64c...`) on that final model using `scripts/run_t1_t6_final_model_eval.py`
+    (wrapping official `scripts/evaluate_blind_suite_t1_t6.py --mode run-blind`, unchanged `v4.5`,
+    `160` sims, `forbid_p1_remove=False`) into a **separate output directory** (e.g.,
+    `blind_t1_t6_finalmodel/`), recording the final model's `SHA-256` and all artifact hashes.
   - **Honest scientific disclosure (non-negotiable):** report explicitly — both in the brief
     closing mention (`Subseção 4.5.3`) and in the linked supplementary PDF (`Apêndice A`) — that
     this run is a **post-opening re-evaluation of the same `T1–T6` suite on the final manuscript

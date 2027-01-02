@@ -1,7 +1,7 @@
 # Fluxo de Integração Final no Manuscrito TCC (Pós-T1–T6)
 
 Execute este roteiro **somente após** a existência dos artefatos oficiais imutáveis:
-- `v57_final_promotion.json` (campeão único selecionado dentre `best`/`swa`/`last`, ex.: `v57_gen16_best`, e opcionalmente refinamento pós-cego de desenvolvimento `v5.8-MBB` claramente separado do veredito cego congelado)
+- `v57_final_promotion.json` e `data/analysis/v58c_p2only_final/v58c_p2only_final_verdict.json` (campeão final do manuscrito: **`v5.8c soup_C1_50`**, `SHA-256 e734e224...`, preservando integralmente o histórico `v57_gen16_best`)
 - `blind_t1_t6_freeze_manifest.json` (hashes `SHA-256` congelados antes do teste cego — registro imutável)
 - `blind_t1_t6_verdict.json` (veredito único `VITORIA`, `EMPATE_TECNICO` ou `DERROTA` em `T1–T6`)
 - `data/analysis/ood_baselines_benchmark.json` (benchmark 4 vias na mesma física: `AlphaBuild` vs. `BESO 3D Pareto` vs. `SIMP 3D` contínuo/`>0,5`/`bin_topv` com halo CG1 vs. baseline fraca justa `EA-HC-64` [`(1+1)-ES` legal, 64 MEFs] + `UGH-13%`)
@@ -10,7 +10,7 @@ Execute este roteiro **somente após** a existência dos artefatos oficiais imut
 ## Checklist Sequencial
 
 0. **Decisão de reavaliação condicional da suíte `T1–T6` no modelo final:**
-   - Se o modelo final escolhido para o manuscrito for **diferente** de `v57_gen16_best` (`SHA-256 6c94db726271...`, ex.: candidato vencedor da `v5.8b-MBB`): executar `scripts/run_t1_t6_final_model_eval.py` (ou o caderno Kaggle `notebooks/alphabuilder-t1-t6-final-model-eval.ipynb`) com `--out-dir blind_t1_t6_finalmodel`, rodando `evaluate_blind_suite_t1_t6.py --mode run-blind` no mesmo protocolo congelado (`v4.5`, `160` sims, `forbid_p1_remove=False`, suíte `2f5fad4fc64c...`), **sem alterar nem reclassificar** o veredito histórico do disparo único sobre `v57_gen16_best`, e divulgando explicitamente tratar-se de reavaliação pós-abertura da mesma suíte no modelo final.
+   - Como o modelo final escolhido para o manuscrito é **`v5.8c soup_C1_50`** (`SHA-256 e734e224...`, diferente de `v57_gen16_best` `SHA-256 6c94db726271...`): executar `scripts/run_t1_t6_final_model_eval.py` (ou o caderno Kaggle `notebooks/alphabuilder-t1-t6-final-model-eval.ipynb`, kernel `gustavomello9600/alphabuilder-v5-8c-final-t1-t6`) com `--out-dir blind_t1_t6_finalmodel`, rodando `evaluate_blind_suite_t1_t6.py --mode run-blind` no mesmo protocolo congelado (`v4.5`, `160` sims, `forbid_p1_remove=False`, suíte `2f5fad4fc64c...`), **sem alterar nem reclassificar** o veredito histórico do disparo único sobre `v57_gen16_best`, e divulgando explicitamente tratar-se de reavaliação pós-abertura da mesma suíte no modelo final.
    - Se o modelo final permanecer `v57_gen16_best`: **não reexecutar `T1–T6`** (usar diretamente o registro congelado existente).
 
 1. **Auditoria de proveniência (zero números inventados):**

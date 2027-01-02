@@ -13,11 +13,12 @@
 %%          scripts/run_t1_t6_final_model_eval.py em blind_t1_t6_finalmodel/ e
 %%          mencionar brevemente ao final do Cap. 4 (Subseção 4.5.3), com
 %%          aprofundamento no Apêndice A (S1/S3/S4) e Apêndice D.
-%% Estado: TODOS os números de v57_gen16_best (S1--S6 e G1--G4) estão
-%%         auditados e preenchidos a partir de compare_beso_v57_gen16_best.json
-%%         e gen16_best_trajectories.json. Os únicos marcadores pendentes são
-%%         [[PENDENTE_V58_MBB:...]], reservados ao fechamento do full eval
-%%         oficial da rodada v5.8c P2-only / WiSE-FT soup no Kaggle.
+%% Estado: INTEGRADO NA FASE 1 em docs/tcc/manuscrito/capitulos/04_resultados_discussao.tex
+%%         com os números oficiais auditados de v5.8c soup_C1_50
+%%         (data/analysis/v58c_p2only_final/, 9/10 vitórias, 4/4 OOD,
+%%         G2 = +0,8285 > 0,8192, Combo = +0,6576, ALL 10 IC 95% [+0,0195; +0,0575]).
+%%         Única pendência (Fase 2): reavaliação T1--T6 sobre soup_C1_50
+%%         (kernel alphabuilder-v5-8c-final-t1-t6) + malhas .db de Fase 2.
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \section{Resultados finais da campanha no regime de desenvolvimento (\texttt{S1--S6} e \texttt{G1--G4}) e atlas anatômico}
@@ -62,7 +63,8 @@ A Tabela~\ref{tab:resumo_estatistico_final} apresenta o confronto estatístico p
     \textbf{Conjunto \texttt{ALL 10} ($10$)} & $\mathbf{+0{,}6512}$ & $\mathbf{+0{,}6192}$ & $\mathbf{+0{,}0320}$ & $\mathbf{[+0{,}0095;\; +0{,}0545]}$ & $\mathbf{8 / 0 / 2}$ & $\mathbf{10/10}$ & $\mathbf{1{,}00}$ / $\mathbf{0{,}000\%}$ \\
     \textbf{Combo 50/50 (\texttt{Gen 16})} & $\mathbf{+0{,}6510}$ & $\mathbf{+0{,}6181}$ & $\mathbf{+0{,}0328}$ & --- & $\mathbf{8 / 0 / 2}$ & $\mathbf{10/10}$ & $\mathbf{1{,}00}$ / $\mathbf{0{,}000\%}$ \\
     \midrule
-    Refinamento \texttt{v5.8c P2-only} / \textit{soup} (\texttt{ALL 10}) & \texttt{[[R\_V58]]} & $+0{,}6192$ & \texttt{[[D\_V58]]} & \texttt{[[CI\_V58]]} & \texttt{[[WTL\_V58]]} & \texttt{[[CONN\_V58]]} & \texttt{[[SAN\_V58]]} \\
+    Refinamento \texttt{v5.8c soup\_C1\_50} (\texttt{ALL 10}) & $\mathbf{+0{,}6571}$ & $+0{,}6192$ & $\mathbf{+0{,}0379}$ & $\mathbf{[+0{,}0195;\; +0{,}0575]}$ & $\mathbf{9 / 0 / 1}$ & $\mathbf{10/10}$ & $\mathbf{1{,}00}$ / $0$ solt. \\
+    \textbf{Combo 50/50 (\texttt{v5.8c soup\_C1\_50})} & $\mathbf{+0{,}6576}$ & $+0{,}6181$ & $\mathbf{+0{,}0395}$ & --- & $\mathbf{9 / 0 / 1}$ & $\mathbf{10/10}$ & $\mathbf{1{,}00}$ / $0$ solt. \\
     \bottomrule
   \end{tabular}
   \legend{Fonte: Elaborado pelo autor (2026), auditado a partir de \texttt{compare\_beso\_v57\_gen16\_best.json} \cite{mello2026alphabuild}. Todas as 10 geometrias da \texttt{Gen 16 best} apresentaram componente 6-conectada única (\texttt{cc6 = 1}, zero ilhas) e ausência completa de padrão xadrez 3D (\texttt{cb3d = 0,000\%}). A linha \texttt{v5.8c P2-only} / \textit{soup} (adaptadores exclusivos da Fase~2 com invariância bit-exata na Fase~1) aguarda o veredito completo no Kaggle.}
