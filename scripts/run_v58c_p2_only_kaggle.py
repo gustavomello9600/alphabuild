@@ -162,8 +162,14 @@ def main() -> None:
         found_dbs.append(("selfplay_v58c_open_tie_mbb.db", open_tie_db))
 
     sp_dbs_arg = ",".join(str(p) for _, p in found_dbs)
-    rec_list = [0.6, 0.9, 1.2, 2.0] + ([2.4] if len(found_dbs) > 4 else [])
-    rec_weights = ",".join(f"{w:.1f}" for w in rec_list[: len(found_dbs)])
+    rec_by_name = {
+        "selfplay_v56_gen14.db": 0.6,
+        "selfplay_v57_gen15.db": 0.9,
+        "selfplay_v57_gen16.db": 1.2,
+        "selfplay_v58_mbb.db": 2.0,
+        "selfplay_v58c_open_tie_mbb.db": 2.4,
+    }
+    rec_weights = ",".join(f"{rec_by_name.get(nm, 1.0):.1f}" for nm, _ in found_dbs)
 
     launcher = (
         ["torchrun", "--standalone", f"--nproc_per_node={min(n_gpus, 2)}", str(REPO_ROOT / "scripts" / "train_selfplay_step.py")]
@@ -286,7 +292,11 @@ def main() -> None:
         if not _is_valid_eval_json(ood_j, expected_n=4):
             jobs.append((f"{tag}_ood", build_eval_cmd(ckpt, tag, "ood", ood_db, ood_j), 1 if n_gpus >= 2 else 0))
         if jobs:
-            _run_parallel_subprocesses(jobs)
+            if n_gpus >= 2 and len(jobs) == 2:
+                _run_parallel_subprocesses(jobs)
+            else:
+                for lbl, cmd, gid in jobs:
+                    _run_parallel_subprocesses([(lbl, cmd, gid)])
         subprocess.run(
             [
                 sys.executable,
@@ -300,6 +310,25 @@ def main() -> None:
         )
         full_reports[nm] = json.loads(cmp_j.read_text(encoding="utf-8"))
 
+    best_full_name = None
+    best_full_rep = None
+    for nm, rep in full_reports.items():
+        g2_row = next((r for r in rep["per_scenario"] if r["scenario_id"] == "G2_bridge_mbb"), None)
+        g2_ok = bool(g2_row and g2_row["ab_connected"] and g2_row["ab_score"] > BESO_G2_PARETO)
+        k_cur = (g2_ok, rep["gates"]["all_connected_10_10"], rep["ab_combo"])
+        if best_full_rep is None:
+            best_full_name, best_full_rep = nm, rep
+        else:
+            prev_g2 = next((r for r in best_full_rep["per_scenario"] if r["scenario_id"] == "G2_bridge_mbb"), None)
+            prev_ok = bool(prev_g2 and prev_g2["ab_connected"] and prev_g2["ab_score"] > BESO_G2_PARETO)
+            if k_cur > (prev_ok, best_full_rep["gates"]["all_connected_10_10"], best_full_rep["ab_combo"]):
+                best_full_name, best_full_rep = nm, rep
+
+    best_g2_row = (
+        next((r for r in best_full_rep["per_scenario"] if r["scenario_id"] == "G2_bridge_mbb"), None)
+        if best_full_rep
+        else None
+    )
     verdict = {
         "completed_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "total_wall_min": round((time.time() - t_global) / 60.0, 2),
@@ -308,6 +337,21 @@ def main() -> None:
         "gen16_best_g2": GEN16_BEST_G2,
         "gen16_best_combo": GEN16_BEST_COMBO,
         "g2_screening": all_rows,
+        "promoted_candidate": best_full_name,
+        "g2_direct_victory": bool(best_g2_row and best_g2_row["ab_connected"] and best_g2_row["ab_score"] > BESO_G2_PARETO),
+        "g2_official_row": best_g2_row,
+        "full_dev_summary": (
+            {
+                "ab_combo": best_full_rep["ab_combo"],
+                "combo_delta": best_full_rep["combo_delta"],
+                "conn_ext": best_full_rep["conn_ext"],
+                "conn_ood": best_full_rep["conn_ood"],
+                "all10_bootstrap": best_full_rep["all10_bootstrap"],
+                "gates": best_full_rep["gates"],
+            }
+            if best_full_rep
+            else None
+        ),
         "full_reports": {
             k: {
                 "ab_combo": v["ab_combo"],
