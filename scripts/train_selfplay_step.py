@@ -449,9 +449,9 @@ def _run_epoch(
                     bp0_w = torch.clamp(pol_w, max=2.5) if pol_w is not None else None
                     bp0_t = blueprint_loss(pred_bp0, t_bp, blueprint_mask=bp_mask, sample_weights=bp0_w)
                     bp0_scaled = float(lambda_bp_empty) * bp0_t
-                    l2_anc_bp = _compute_anchor_l2()
-                    if l2_anc_bp is not None:
-                        bp0_scaled = bp0_scaled + 0.5 * l2_anc_bp
+                    # L2-SP anchor is intentionally applied only in the main loss backward.
+                    # Adding a direct parameter graph here (auxiliary backward) makes DDP mark the same
+                    # parameters ready twice and raises "Expected to mark a variable ready only once".
                 if scaler is not None and use_amp:
                     scaler.scale(bp0_scaled).backward()
                     if grad_clip_norm > 0.0:
