@@ -134,6 +134,18 @@ body.mobile-mold .mobile-top-chrome {
   border-bottom: 1px solid rgba(238, 242, 248, 0.35);
   padding-bottom: 1px;
 }
+.mob-impact-pill {
+  border-bottom: none !important;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 9px !important;
+  border-radius: 999px;
+  background: rgba(0, 240, 255, 0.16);
+  border: 1px solid rgba(0, 240, 255, 0.45);
+  color: var(--cyan) !important;
+  white-space: nowrap;
+}
 .mob-ratio-badge {
   font-family: var(--font-mono);
   font-size: 10.5px;
@@ -212,6 +224,7 @@ body.mobile-mold .bar-right {
   grid-template-columns: 1fr auto 1fr;
   gap: 8px;
 }
+body.mobile-mold #btn-impact-mode { display: none; }
 body.mobile-mold .bar-btn {
   justify-content: center;
   min-height: 40px;
@@ -478,6 +491,17 @@ body.mobile-mold .mobile-scene-controls:empty { display: none; }
 }
 .bar-btn:hover { background: rgba(128, 148, 178, 0.18); border-color: rgba(128, 148, 178, 0.5); }
 .bar-btn svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 1.7; }
+.bar-btn.impact-toggle {
+  border-color: rgba(0, 240, 255, 0.45);
+  background: rgba(0, 240, 255, 0.12);
+  color: var(--cyan);
+}
+.stage-bar.is-light .bar-btn.impact-toggle {
+  border-color: rgba(18, 45, 88, 0.42);
+  background: var(--dec-navy);
+  color: #ffffff;
+}
+.stage-bar.is-light .bar-btn.impact-toggle:hover { background: #1a3e78; }
 .mob-btn-lbl { display: none; }
 body.mobile-mold .mob-btn-lbl { display: inline; }
 body.mobile-mold .studio-timeline { bottom: 24px; }
@@ -1353,6 +1377,7 @@ body.mobile-mold .floating-caption { bottom: 28px; }
       <span>Um jogo de construir</span>
     </div>
     <div class="mob-links">
+      <a class="mob-impact-pill" id="mob-impact-link" href="storyboard-impact.html">Alto impacto</a>
       <span class="mob-ratio-badge">16:9</span>
       <a href="moodboard.html">Moodboard</a>
     </div>
@@ -1749,6 +1774,10 @@ body.mobile-mold .floating-caption { bottom: 28px; }
     </div>
     <div class="bar-progress" id="bar-progress"></div>
     <div class="bar-right">
+      <button class="bar-btn impact-toggle" id="btn-impact-mode" title="Alternar para o Storyboard Alto Impacto (Shaders + Bloom + 3D avançado)">
+        <svg viewBox="0 0 24 24"><polygon points="12 2 15 9 22 12 15 15 12 22 9 15 2 12 9 9 12 2"/></svg>
+        <span>Alto impacto</span>
+      </button>
       <button class="bar-btn" id="btn-grid">
         <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
         Mapa
@@ -2238,6 +2267,9 @@ document.getElementById('btn-prev').addEventListener('click', stepBackward);
 document.getElementById('btn-next').addEventListener('click', stepForward);
 document.getElementById('btn-grid').addEventListener('click', () => gridOverlay.classList.toggle('open'));
 document.getElementById('btn-close-grid').addEventListener('click', () => gridOverlay.classList.remove('open'));
+const goImpactMode = () => { window.location.href = `storyboard-impact.html?scene=${currentScene}&beat=${currentBeat}`; };
+document.getElementById('btn-impact-mode')?.addEventListener('click', goImpactMode);
+document.getElementById('mob-impact-link')?.addEventListener('click', (e) => { e.preventDefault(); goImpactMode(); });
 window.addEventListener('keydown', (e) => {
   if (e.key === 'g' || e.key === 'G') { gridOverlay.classList.toggle('open'); return; }
   if (e.key === 'Escape') { gridOverlay.classList.remove('open'); return; }
