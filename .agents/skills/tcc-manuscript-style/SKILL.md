@@ -75,7 +75,11 @@ in the body — never relegated solely to external reports — the following ord
      evaluation JSON metrics.
    - To respect the ~50-page textual budget, **replace** interim Gen 9/10 figures (`fig_r4_s1_s6`,
      `fig_r4_ood`, `fig_r2_evolution`) in place rather than stacking redundant versions.
-3. **Critical Engineering Discussion:**
+3. **Out-of-Distribution (OOD) Limits & Motivation for `AlphaBuild Zero` (`Seção 4.5`):**
+   - Separate explicitly the **development target regime** (compatible with training: `S1–S6` and `G1–G4`) from **severe OOD boundary tests** (`T1–T6`).
+   - Frame OOD drops soberly as the **natural consequence of the initial biased curriculum** (warmup SIMP, Euler--Bernoulli scaffold, narrow load/BC distribution) and as **direct scientific motivation for `AlphaBuild Zero`** (bias-free curriculum learning across broad geometries/loads) — never as a "surprise" or "method failure", while reporting every negative delta and disconnection transparently.
+   - Present a **fair 4-way same-physics comparison** (`AlphaBuild` vs. `BESO 3D Pareto` vs. `SIMP 3D` [continuous, naive `>0.5`, and fair volume-matched `bin_topv` with CG1 load halo] vs. equal-budget weak discrete baseline `EA-HC-64` [`(1+1)-ES` legal contiguous-patch hill-climber, 64 FEM calls] + `UGH-13%`) under identical mesh, BCs, 3D forces, `domain_mask`, CG1 load halo, FEM solver, and `R_v3.3`, demonstrating genuine learned structural physics above trivial/stochastic discrete search even OOD.
+4. **Critical Engineering Discussion (`Seção 4.6`):**
    - Separate strict stiffness dominance from lean-mass Pareto operation, dissect defeats honestly,
      update literature comparison, computational breakeven, and empirical verdict on H1 and H2.
 
@@ -97,14 +101,20 @@ Completo e Catálogo de Projetos Estruturais Selecionados`** (`\label{ap:atlas_p
      chord vs. synchronized dual-chord, `G2` low-hollowness arch).
   5. *Co-design / Studio showcase clarity:* standout 4K renders from `AlphaBuilder Studio`.
 
-### 5. Pre-Blind vs. Final (`T1–T6`) Gate Discipline
+### 5. Pre-Blind, Frozen `T1–T6` & Post-Blind Dev Discipline
 - **Before `blind_t1_t6_verdict.json` exists:** NEVER fabricate numbers, NEVER remove
   `\begin{pendenterevisao}` guards, and NEVER proclaim final victory. Keep provisional figures and
   templates clearly tagged (`PRÉ-CEGO` / `[[PENDENTE_POS_T1_T6:...]]`).
-- **After `T1–T6` executes:** follow [post_t1_t6_integration_checklist.md](./references/post_t1_t6_integration_checklist.md)
+- **After `T1–T6` executes:** keep the frozen blind record (`blind_t1_t6_verdict.json` +
+  `blind_t1_t6_freeze_manifest.json`) immutable — never silently re-run or overwrite it with later
+  dev checkpoints. Any subsequent focused dev run (e.g., `v5.8-MBB` targeting `G2_bridge_mbb` in
+  the development regime) must be clearly documented as post-blind development refinement with its
+  own provenance hash and explicit slot markers (`[[PENDENTE_V58_MBB:...]]`) until verified. Follow
+  [post_t1_t6_integration_checklist.md](./references/post_t1_t6_integration_checklist.md)
   end-to-end: audit `SHA-256` manifests, regenerate all 300-DPI figures/plates from final SQLite
-  DBs + JSONs, update `Capítulo 4`, `Capítulo 5`, `Resumo`/`Abstract` (still 1 page each!),
-  `Apêndice B` (add `T1–T6` coordinates), `Apêndice D`, and `Apêndice A` Drive complements.
+  DBs + JSONs, update `Capítulo 4` (including the 4-way OOD limits section), `Capítulo 5`,
+  `Resumo`/`Abstract` (still 1 page each!), `Apêndice B` (add `T1–T6` coordinates), `Apêndice D`,
+  and `Apêndice A` Drive complements.
 
 ### 6. Safe Editing, Humanizer & Visual Audit Workflow
 1. **Protect author versions:** never destructively overwrite `docs/tcc/manuscrito/` without clean

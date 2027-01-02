@@ -91,7 +91,13 @@ All structural geometry plates MUST adhere to this exact visual grammar:
   isometric grid) plus full detail plates for all evaluated scenarios and selected notable designs
   (standalone or A/B) in the atlas/appendix.
 
-### C. Terminology & Traceability
+### C. Out-of-Distribution (OOD) Boundary & Fair Multi-Baseline Framing
+Whenever a study evaluates out-of-distribution generalization or blind stress suites (`T1–T6`):
+- **Regime separation (never conflate):** distinguish explicitly between the **development/in-curriculum target regime** (`S1–S6`, `G1–G4`) and **severe OOD boundary tests** (`T1–T6`: unseen multi-load 3D, double keepout, asymmetric multi-support, unseen resolutions).
+- **Sober causal framing (zero melodrama):** frame OOD degradation honestly as the **natural consequence of initial curriculum and distribution boundaries** (pretrained warmup bias, analytical scaffolds, narrow load/BC coverage) and as **direct empirical motivation for bias-free curriculum learning (`AlphaBuild Zero`)** — never as a "surprise" or "fundamental failure of the method", while never hiding any negative score, disconnection, or defeat.
+- **Same-physics 4-way baseline context:** benchmark under identical 3D mesh, BCs, forces, `domain_mask`, FEM solver (`fast_amg`), and `R_v3.3` against: (1) `AlphaBuild`, (2) `BESO 3D Pareto`, (3) `SIMP 3D` (reporting continuous, naive `>0.5`, AND fair volume-matched `bin_topv`), and (4) a **scientifically fair equal-budget weak discrete baseline** (`EA-HC-64`: `(1+1)-ES` Legal Contiguous-Patch Hill-Climber with 64 exact FEM calls matching/exceeding AlphaBuild's 16-scenario mean of 62.0 calls, iso-volume SWAP + ADD + REM mutations, exact CG1 load-halo protection, legal masks, and disconnect-safe filter, alongside `UGH-13%` equal-mass geodesic hull) to separate genuine learned structural physics from curriculum coverage limits.
+
+### D. Terminology & Traceability
 - Always distinguish **`AlphaBuild`** (the constructive optimization algorithm) from
   **`AlphaBuilder Studio`** (the Tauri v2 + Rust + Three.js desktop visualization/co-design app).
 - Close every study with an unnumbered `\subsection*{Rastreabilidade e reprodutibilidade dos artefatos}`

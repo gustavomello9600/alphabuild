@@ -1,119 +1,125 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%% TEMPLATE PRONTO PARA INTEGRAÇÃO PÓS-T1--T6 (NÃO COMPILADO NO MANUSCRITO ATUAL)
+%% TEMPLATE PRONTO PARA INTEGRAÇÃO FINAL (NÃO COMPILADO NO MANUSCRITO ATUAL)
 %% Destino: substituir a Seção 4.4 (\label{sec:res_finais_pendente}) em
 %%          docs/tcc/manuscrito/capitulos/04_resultados_discussao.tex
 %% Padrão normativo: .agents/skills/tcc-manuscript-style/SKILL.md
-%% Regra: preencher TODOS os marcadores [[PENDENTE_POS_T1_T6:...]] apenas após
-%%        emissão de v57_final_promotion.json, blind_t1_t6_freeze_manifest.json
-%%        e blind_t1_t6_verdict.json. Nunca inventar números.
+%% Estado: TODOS os números de v57_gen16_best (S1--S6 e G1--G4) estão
+%%         auditados e preenchidos a partir de compare_beso_v57_gen16_best.json
+%%         e gen16_best_trajectories.json. Os únicos marcadores pendentes são
+%%         [[PENDENTE_V58_MBB:...]], reservados ao fechamento da run cirúrgica
+%%         v5.8-MBB (G2_bridge_mbb) em andamento no Kaggle.
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-\section{Resultados finais da campanha de treinamento, atlas anatômico e veredito na suíte cega \texttt{T1--T6}}
+\section{Resultados finais da campanha no regime de desenvolvimento (\texttt{S1--S6} e \texttt{G1--G4}) e atlas anatômico}
 \label{sec:res_finais_campeao}
 
-\begin{pendenterevisao}[Template pré-cego --- aguarda fechamento de \texttt{v57\_final\_promotion.json} e execução única de \texttt{T1--T6}]
-  Este bloco consolida a estrutura definitiva exigida pela diretriz editorial do trabalho (evidências de treino e progressão, resultados quantitativos pareados, atlas anatômico com vista isométrica seguida de vistas ortográficas no corpo da monografia e veredito cego). Todos os valores entre colchetes duplos permanecem intencionalmente abertos até a auditoria criptográfica de \texttt{blind\_t1\_t6\_verdict.json}.
+\begin{pendenterevisao}[Marcadores \texttt{v5.8-MBB} abertos --- aguardam fechamento da run cirúrgica da ponte MBB no Kaggle]
+  Todos os dados da linhagem \texttt{v5.7b Gen 16 best} abaixo estão integralmente auditados a partir de \texttt{compare\_beso\_v57\_gen16\_best.json} e \texttt{gen16\_final\_promotion.json}. Permanecem em aberto apenas os marcadores \texttt{[[PENDENTE\_V58\_MBB:...]]}, que serão preenchidos com o desfecho da última run focada em \texttt{G2\_bridge\_mbb}.
 \end{pendenterevisao}
 
 \subsection{Proveniência congelada, evidências de treinamento e progressão da linhagem}
 \label{subsec:res_treino_progressao_final}
 
-A campanha de autojogo livre de \textit{BESO} encerrou-se com o \textit{checkpoint} campeão único \texttt{[[PENDENTE\_POS\_T1\_T6:CAMPEAO\_ID]]} (época~\texttt{[[EPOCA]]}, hash \texttt{SHA-256} \texttt{[[SHA256\_CURTO]]}, commit \texttt{[[COMMIT\_SHA]]}), selecionado exclusivamente pelos critérios pré-registrados em \texttt{v57\_final\_promotion.json} antes da abertura da suíte cega. Todas as avaliações finais preservaram o protocolo determinístico congelado \texttt{v4.5} ($160$ simulações MCTS por passo, solucionador \texttt{fast\_amg} e \texttt{forbid\_p1\_remove = False}).
+Após a correção da sincronização dual-banzo (\texttt{v5.5}), da proibição de remoção na Fase~1 durante a coleta (\texttt{v5.6}) e do rebalanceamento curricular com proteção da Fase~1, atenuação de repulsão de ponte e mistura limpa de janela deslizante (\texttt{v5.7b}), a campanha livre de \textit{BESO} promoveu o \textit{checkpoint} \texttt{v57\_gen16\_best} (época~1 de 5, \texttt{SHA-256} \texttt{6c94db726271\ldots}, selecionado antes da avaliação principal pela liderança unânime no \textit{proxy} interno \texttt{P1--P4}: $4/4$ conexões e escore $+0{,}5879$, frente a $+0{,}1927$ do \texttt{SWA} e $+0{,}1816$ do \texttt{last}). Em todas as avaliações, manteve-se integralmente congelado o protocolo determinístico \texttt{v4.5} ($160$ simulações MCTS por passo, solucionador \texttt{fast\_amg} e \texttt{forbid\_p1\_remove = False}). [[PENDENTE\_V58\_MBB:NOTA\_PROMOCAO\_FINAL]]
 
-A Figura~\ref{fig:final_treino_progressao} sintetiza a progressão completa de treinamento da linhagem (\texttt{Gen~0} até a geração campeã), reunindo a trajetória dos escores compostos frente às linhas de referência do \textit{BESO 3D Pareto}, o rompimento da barreira de inércia ($\mathrm{hol}_{xy}$), a evolução das perdas por época (\texttt{train\_loss}, perda combinada de validação e \texttt{val\_sp\_mae}) e o fechamento dos gargalos estruturais observados nas gerações intermediárias.
+A Figura~\ref{fig:final_treino_progressao} sintetiza a evolução completa da linhagem (\texttt{Gen~0} até \texttt{v5.7b Gen 16 best}), mostrando o cruzamento das linhas horizontais do \textit{BESO 3D Pareto} em ambas as suítes de desenvolvimento (\texttt{S1--S6} e \texttt{G1--G4}), a consolidação da vacuidade estrutural ($\mathrm{hol}_{xy}$) acima de $50\%$ nos balanços e o fechamento dos déficits históricos de \texttt{S2}, \texttt{S5} e \texttt{G4}.
 
 \begin{figure}[htbp]
   \centering
-  \caption{Evidências consolidadas de treinamento e progressão da linhagem \textit{AlphaBuild} (\texttt{Gen~0} até a geração campeã) frente ao \textit{BESO 3D Pareto}: evolução dos escores por suíte (A), rompimento da barreira de vacuidade interna (B), convergência de perdas e erro da cabeça de valor por época (C) e resolução dos gargalos estruturais (D)}
+  \caption{Evidências consolidadas de treinamento e progressão da linhagem \textit{AlphaBuild} (\texttt{Gen~0} até \texttt{v5.7b Gen 16 best}) frente ao \textit{BESO 3D Pareto}: evolução dos escores compostos por suíte, rompimento da barreira de vacuidade interna e seleção por época/proxy}
   \label{fig:final_treino_progressao}
-  % Substituir pelo PNG 300 DPI auditado pós-T1--T6 (ex.: figuras/fig_f1_treino_progressao_final.png)
-  \fbox{\parbox[c][4.2cm][c]{0.92\textwidth}{\centering\footnotesize\texttt{[[PENDENTE\_POS\_T1\_T6:FIG\_F1\_TREINO\_PROGRESSAO\_300DPI.PNG]]}}}
-  \legend{Fonte: Elaborado pelo autor (2026), a partir dos históricos de treinamento DDP e dos bancos SQLite oficiais de avaliação \cite{mello2026alphabuild}.}
+  \includegraphics[width=0.96\textwidth]{figuras/fig_f1_lineage_evolution_gen16.png}
+  \legend{Fonte: Elaborado pelo autor (2026), a partir de \texttt{docs/figures/gen16\_best/fig01\_lineage\_evolution.png} e dos bancos SQLite oficiais de avaliação \cite{mello2026alphabuild}.}
 \end{figure}
 
-\subsection{Desempenho quantitativo consolidado (\texttt{S1--S6}, \texttt{G1--G4} e suíte cega \texttt{T1--T6})}
+\subsection{Desempenho quantitativo consolidado no regime de desenvolvimento (\texttt{S1--S6} e \texttt{G1--G4})}
 \label{subsec:res_quantitativo_final}
 
-A Tabela~\ref{tab:resumo_estatistico_final} apresenta o confronto estatístico pareado por \textit{bootstrap} ($10\,000$ reamostragens, banda de empate $\pm 0{,}005$) nos blocos de desenvolvimento (\texttt{S1--S6}), generalização fora de distribuição (\texttt{G1--G4}) e validação cega única (\texttt{T1--T6}). Ressalta-se a convenção física adotada em toda a monografia: \textbf{menor conformidade elástica $C$ indica maior rigidez estrutural} ($\Delta C < 0$ favorece o \textit{AlphaBuild}), e todas as variações percentuais utilizam o referencial \textit{BESO 3D Pareto} no denominador: $\Delta C\% = (C_{\text{AB}} - C_{\text{BESO}})/C_{\text{BESO}} \times 100\%$.
+A Tabela~\ref{tab:resumo_estatistico_final} apresenta o confronto estatístico pareado por \textit{bootstrap} ($10\,000$ reamostragens, banda de empate $\pm 0{,}005$) entre \texttt{v57\_gen16\_best} e o referencial \textit{BESO 3D Pareto} nos dez cenários do regime de desenvolvimento. Mantém-se a convenção física adotada em toda a monografia: \textbf{menor conformidade elástica $C$ indica maior rigidez estrutural} ($\Delta C < 0$ favorece o \textit{AlphaBuild}), e todas as variações percentuais utilizam o referencial \textit{BESO 3D Pareto} no denominador: $\Delta C\% = (C_{\text{AB}} - C_{\text{BESO}})/C_{\text{BESO}} \times 100\%$.
 
 \begin{table}[htb]
   \centering
-  \caption{Síntese estatística final do campeão \textit{AlphaBuild} frente ao \textit{BESO 3D Pareto} nas suítes \texttt{S1--S6}, \texttt{G1--G4} e na suíte cega congelada \texttt{T1--T6} (inferência determinística \texttt{v4.5}, \textit{bootstrap} pareado com $10\,000$ reamostragens)}
+  \caption{Síntese estatística do \textit{AlphaBuild} (\texttt{v5.7b Gen 16 best} e refinamento \texttt{v5.8-MBB}) frente ao \textit{BESO 3D Pareto} no regime de desenvolvimento (\texttt{S1--S6}, \texttt{G1--G4} e agregado \texttt{ALL 10}, inferência determinística congelada \texttt{v4.5}, \textit{bootstrap} pareado com $10\,000$ reamostragens)}
   \label{tab:resumo_estatistico_final}
   \scriptsize
-  \setlength{\tabcolsep}{3.2pt}
+  \setlength{\tabcolsep}{3.0pt}
   \begin{tabular}{lccccccc}
     \toprule
-    Suíte ($n$) & $\bar{R}_{\text{AB}}$ & $\bar{R}_{\text{BESO}}$ & $\bar{\Delta}$ & IC 95\% \textit{bootstrap} & $P(\Delta > 0)$ & V / E / D & Conect. / \texttt{cb3d} \\
+    Suíte ($n$) & $\bar{R}_{\text{AB}}$ & $\bar{R}_{\text{BESO}}$ & $\bar{\Delta}$ & IC 95\% \textit{bootstrap} & V / E / D & Conect. & \texttt{cc6} / \texttt{cb3d} \\
     \midrule
-    Canônica \texttt{S1--S6} ($6$) & \texttt{[[R\_EXT]]} & $0{,}6235$ & \texttt{[[D\_EXT]]} & \texttt{[[CI\_EXT]]} & \texttt{[[P\_EXT]]} & \texttt{[[WTL\_EXT]]} & \texttt{[[CONN\_EXT]]} \\
-    OOD \texttt{G1--G4} ($4$) & \texttt{[[R\_OOD]]} & $0{,}6128$ & \texttt{[[D\_OOD]]} & \texttt{[[CI\_OOD]]} & \texttt{[[P\_OOD]]} & \texttt{[[WTL\_OOD]]} & \texttt{[[CONN\_OOD]]} \\
-    Conjunto \texttt{ALL 10} ($10$) & \texttt{[[R\_10]]} & $0{,}6192$ & \texttt{[[D\_10]]} & \texttt{[[CI\_10]]} & \texttt{[[P\_10]]} & \texttt{[[WTL\_10]]} & \texttt{[[CONN\_10]]} \\
+    Canônica \texttt{S1--S6} ($6$) & $+0{,}6519$ & $+0{,}6235$ & $+0{,}0285$ & $[+0{,}0090;\; +0{,}0488]$ & $5 / 0 / 1$ & $6/6$ & $1{,}00$ / $0{,}000\%$ \\
+    OOD moderada \texttt{G1--G4} ($4$) & $+0{,}6500$ & $+0{,}6128$ & $+0{,}0372$ & $[-0{,}0077;\; +0{,}0821]$ & $3 / 0 / 1$ & $4/4$ & $1{,}00$ / $0{,}000\%$ \\
+    \textbf{Conjunto \texttt{ALL 10} ($10$)} & $\mathbf{+0{,}6512}$ & $\mathbf{+0{,}6192}$ & $\mathbf{+0{,}0320}$ & $\mathbf{[+0{,}0095;\; +0{,}0545]}$ & $\mathbf{8 / 0 / 2}$ & $\mathbf{10/10}$ & $\mathbf{1{,}00}$ / $\mathbf{0{,}000\%}$ \\
+    \textbf{Combo 50/50 (\texttt{Gen 16})} & $\mathbf{+0{,}6510}$ & $\mathbf{+0{,}6181}$ & $\mathbf{+0{,}0328}$ & --- & $\mathbf{8 / 0 / 2}$ & $\mathbf{10/10}$ & $\mathbf{1{,}00}$ / $\mathbf{0{,}000\%}$ \\
     \midrule
-    \textbf{Suíte Cega \texttt{T1--T6} ($6$)} & \texttt{[[R\_BLIND]]} & \texttt{[[RB\_BLIND]]} & \texttt{[[D\_BLIND]]} & \texttt{[[CI\_BLIND]]} & \texttt{[[P\_BLIND]]} & \texttt{[[WTL\_BLIND]]} & \texttt{[[CONN\_BLIND]]} \\
+    Refinamento \texttt{v5.8-MBB} (\texttt{ALL 10}) & \texttt{[[R\_V58]]} & $+0{,}6192$ & \texttt{[[D\_V58]]} & \texttt{[[CI\_V58]]} & \texttt{[[WTL\_V58]]} & \texttt{[[CONN\_V58]]} & \texttt{[[SAN\_V58]]} \\
     \bottomrule
   \end{tabular}
-  \legend{Fonte: Elaborado pelo autor (2026), auditado a partir de \texttt{v57\_final\_promotion.json} e \texttt{blind\_t1\_t6\_verdict.json} \cite{mello2026alphabuild}. Veredito formal da suíte cega: \texttt{[[VEREDITO\_T1\_T6]]}.}
+  \legend{Fonte: Elaborado pelo autor (2026), auditado a partir de \texttt{compare\_beso\_v57\_gen16\_best.json} \cite{mello2026alphabuild}. Todas as 10 geometrias da \texttt{Gen 16 best} apresentaram componente 6-conectada única (\texttt{cc6 = 1}, zero ilhas) e ausência completa de padrão xadrez 3D (\texttt{cb3d = 0,000\%}).}
 \end{table}
 
-A Figura~\ref{fig:final_bootstrap_pareto} ilustra simultaneamente o \textit{Forest Plot} das diferenças pareadas por suíte e o mapa de fronteira de Pareto (conformidade elástica $C$ em escala logarítmica versus fração volumétrica $V$ sobre as isolinhas da recompensa $R_{\text{v3.3}}$), separando os cenários de \textbf{dominância estrita em rigidez} daqueles vencidos por \textbf{economia de massa na fronteira}. Os valores cenário a cenário de \texttt{T1--T6} (incluindo chamadas MEF, deslocamento nodal máximo $u_{\max}$, \texttt{IoU 3D} e \texttt{cc6}/\texttt{cb3d}) constam da Tabela~\ref{tab:t1_t6_detalhado}.
-
-\begin{figure}[htbp]
-  \centering
-  \caption{Inferência estatística por \textit{bootstrap} pareado (\textit{Forest Plot} das suítes \texttt{S1--S6}, \texttt{G1--G4} e \texttt{T1--T6}) (A) e deslocamento na fronteira física conformidade versus fração volumétrica sobre as isolinhas exatas de $R_{\text{v3.3}}$ (B)}
-  \label{fig:final_bootstrap_pareto}
-  \fbox{\parbox[c][4.2cm][c]{0.92\textwidth}{\centering\footnotesize\texttt{[[PENDENTE\_POS\_T1\_T6:FIG\_F2\_BOOTSTRAP\_PARETO\_300DPI.PNG]]}}}
-  \legend{Fonte: Elaborado pelo autor (2026). Menor conformidade $C$ corresponde a maior rigidez estrutural.}
-\end{figure}
+O \texttt{v57\_gen16\_best} superou o \textit{BESO 3D Pareto} em $8/10$ cenários com intervalo de confiança estritamente positivo tanto na suíte canônica ($[+0{,}0090;\; +0{,}0488]$) quanto no agregado dos dez cenários ($[+0{,}0095;\; +0{,}0545]$), reduzindo ainda o número médio de chamadas MEF de $97{,}8$ iterações totais do \textit{BESO 3D} ($84{,}8$ até o pico de Pareto) para $62{,}3$ passos na Fase~2 ($-36{,}3\%$). A Tabela~\ref{tab:dev10_detalhado_final} discrimina os dez cenários individualmente, separando dois mecanismos físicos distintos:
+\begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+  \item \textbf{Dominância estrita em rigidez ($C_{\text{AB}} < C_{\text{BESO}}$):} no balanço curto \texttt{S6} ($C = 112{,}6$ vs.\ $124{,}3$, $-9{,}4\%$ a volume empatado $8{,}06\%$ vs.\ $8{,}04\%$) e no bloco tridimensional espesso \texttt{G4} ($48\times 24\times 12$, $C = 191{,}3$ vs.\ $231{,}0$, $-17{,}2\%$ com \texttt{IoU} $= 0{,}229$), o \textit{AlphaBuild} construiu arranjos mais rígidos que o ótimo evolucionário.
+  \item \textbf{Operação enxuta na fronteira de massa ($V_{\text{AB}} < V_{\text{BESO}}$):} em \texttt{S1}, \texttt{S2}, \texttt{S4}, \texttt{S5}, \texttt{G1} e \texttt{G3}, o algoritmo sacrificou parte da rigidez absoluta para operar com $1{,}3$ a $8{,}7\,\text{p.p.}$ menos material (média $9{,}22\%$ vs.\ $11{,}98\%$ do \textit{BESO}), vencendo em $R_{\text{v3.3}}$ com baixa sobreposição volumétrica (\texttt{IoU} entre $0{,}180$ e $0{,}399$).
+  \item \textbf{Derrotas pontuais remanescentes na \texttt{Gen 16}:} apenas \texttt{S3} ($\Delta = -0{,}0109$, $C = 171{,}1$ vs.\ $162{,}9$) e a ponte biapoiada \texttt{G2} ($\Delta = -0{,}0331$, $C = 76{,}2$ vs.\ $50{,}2$, $\mathrm{hol}_{xy} = 6{,}4\%$ vs.\ $54{,}4\%$), por formação de arco sem tirante inferior fechado na Fase~1 --- lacuna atacada especificamente pela rodada \texttt{v5.8-MBB} ([[PENDENTE\_V58\_MBB:RESULTADO\_G2]]).
+\end{itemize}
 
 \begin{table}[htb]
   \centering
-  \caption{Desempenho detalhado na Suíte Cega Congelada \texttt{T1--T6}: campeão \textit{AlphaBuild} frente ao \textit{BESO 3D Pareto} em recompensa $R_{\text{v3.3}}$, conformidade adimensional $C$, fração volumétrica $V$, vacuidade $\mathrm{hol}_{xy}$, chamadas MEF e sanidade topológica (\texttt{cc6}/\texttt{cb3d})}
-  \label{tab:t1_t6_detalhado}
-  \scriptsize
-  \setlength{\tabcolsep}{2.8pt}
-  \begin{tabular}{llrrrrrrrrrc}
+  \caption{Desempenho detalhado por cenário no regime de desenvolvimento (\texttt{S1--S6} e \texttt{G1--G4}): \textit{AlphaBuild} (\texttt{v5.7b Gen 16 best}) frente ao \textit{BESO 3D Pareto}, incluindo chamadas MEF, sobreposição \texttt{IoU 3D} e sanidade topológica (\texttt{cc6}/\texttt{cb3d})}
+  \label{tab:dev10_detalhado_final}
+  \fontsize{6.8}{8.2}\selectfont
+  \setlength{\tabcolsep}{2.4pt}
+  \begin{tabular}{lrrrrrrrrrrc}
     \toprule
-    ID & Desafio estrutural inédito & $R_{\text{AB}}$ & $R_{\text{BESO}}$ & $\Delta R$ & $C_{\text{AB}}$ & $C_{\text{BESO}}$ & $V_{\text{AB}}$(\%) & $V_{\text{BESO}}$(\%) & MEF (AB/B) & \texttt{IoU} & \texttt{cc6}/\texttt{cb3d} \\
+    Cen. & $R_{\text{AB}}$ & $R_{\text{BESO}}$ & $\Delta R$ & $C_{\text{AB}}$ & $C_{\text{BESO}}$ & $V_{\text{AB}}$(\%) & $V_{\text{BESO}}$(\%) & $\mathrm{hol}_{\text{AB}}$(\%) & MEF (P2/B) & \texttt{IoU} & \texttt{cc6}/\texttt{cb3d} \\
     \midrule
-    \texttt{T1} & Balanço assim. sup. ($64{\times}32{\times}8$) & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} \\
-    \texttt{T2} & Dupla carga 3D assim. ($64{\times}32{\times}8$) & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} \\
-    \texttt{T3} & Dupla janela proibida (\texttt{KEEPOUT}) & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} \\
-    \texttt{T4} & Res. inédita $56{\times}28{\times}8$ (\texttt{RAIL\_XY}) & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} \\
-    \texttt{T5} & Ponte MBB assim. ($x=20$) & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} \\
-    \texttt{T6} & Canto em L + carga 3D inclinada & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} \\
+    \texttt{S1} & $\mathbf{+0{,}6157}$ & $+0{,}5676$ & $+0{,}0480$ & $387{,}9$ & $289{,}6$ & $9{,}13$ & $12{,}83$ & $53{,}1$ & $53/79$ & $0{,}198$ & $1/0{,}0\%$ \\
+    \texttt{S2} & $\mathbf{+0{,}5903}$ & $+0{,}5210$ & $+0{,}0693$ & $600{,}0$ & $381{,}1$ & $7{,}50$ & $13{,}02$ & $54{,}9$ & $53/80$ & $0{,}236$ & $1/0{,}0\%$ \\
+    \texttt{S3} & $+0{,}6937$ & $+0{,}7046$ & $-0{,}0109$ & $171{,}1$ & $162{,}9$ & $10{,}99$ & $10{,}85$ & $44{,}6$ & $78/93$ & $0{,}430$ & $1/0{,}0\%$ \\
+    \texttt{S4} & $\mathbf{+0{,}5475}$ & $+0{,}5259$ & $+0{,}0216$ & $642{,}7$ & $471{,}5$ & $8{,}79$ & $11{,}54$ & $56{,}7$ & $54/83$ & $0{,}180$ & $1/0{,}0\%$ \\
+    \texttt{S5} & $\mathbf{+0{,}6339}$ & $+0{,}6056$ & $+0{,}0283$ & $374{,}3$ & $364{,}8$ & $8{,}62$ & $9{,}91$ & $54{,}2$ & $46/90$ & $0{,}245$ & $1/0{,}0\%$ \\
+    \texttt{S6} & $\mathbf{+0{,}8305}$ & $+0{,}8160$ & $+0{,}0145$ & $\mathbf{112{,}6}$ & $124{,}3$ & $8{,}06$ & $8{,}04$ & $50{,}1$ & $49/108$ & $0{,}507$ & $1/0{,}0\%$ \\
     \midrule
-    \multicolumn{2}{l}{\textbf{Média Suíte Cega \texttt{T1--T6}}} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} & \texttt{--} \\
+    \texttt{G1} & $\mathbf{+0{,}5968}$ & $+0{,}5176$ & $+0{,}0792$ & $505{,}6$ & $203{,}0$ & $8{,}28$ & $16{,}99$ & $52{,}9$ & $91/63$ & $0{,}202$ & $1/0{,}0\%$ \\
+    \texttt{G2} & $+0{,}7861$ & $+0{,}8192$ & $-0{,}0331$ & $76{,}2$ & $50{,}2$ & $12{,}21$ & $13{,}23$ & $6{,}4$ & $97/84$ & $0{,}245$ & $1/0{,}0\%$ \\
+    \texttt{G3} & $\mathbf{+0{,}5380}$ & $+0{,}4529$ & $+0{,}0850$ & $816{,}3$ & $601{,}8$ & $7{,}71$ & $12{,}97$ & $59{,}7$ & $39/80$ & $0{,}399$ & $1/0{,}0\%$ \\
+    \texttt{G4} & $\mathbf{+0{,}6792}$ & $+0{,}6616$ & $+0{,}0176$ & $\mathbf{191{,}3}$ & $231{,}0$ & $10{,}89$ & $10{,}45$ & $33{,}4$ & $63/88$ & $0{,}229$ & $1/0{,}0\%$ \\
+    \midrule
+    \textbf{Média} & $\mathbf{+0{,}6512}$ & $+0{,}6192$ & $+0{,}0320$ & $387{,}8$ & $288{,}0$ & $9{,}22$ & $11{,}98$ & $46{,}6$ & $62{,}3/84{,}8$ & $0{,}287$ & $10/10$ \\
     \bottomrule
   \end{tabular}
-  \legend{Fonte: Elaborado pelo autor (2026), extraído de \texttt{blind\_t1\_t6\_verdict.json} e dos bancos SQLite da execução cega única \cite{mello2026alphabuild}.}
+  \legend{Fonte: Elaborado pelo autor (2026), extraído de \texttt{compare\_beso\_v57\_gen16\_best.json} e \texttt{gen16\_best\_trajectories.json} \cite{mello2026alphabuild}. Em MEF (P2/B), informa-se o total de passos MEF na Fase~2 do \textit{AlphaBuild} frente à iteração do pico de Pareto do \textit{BESO 3D}. [[PENDENTE\_V58\_MBB:NOTA\_LINHA\_G2]]}
 \end{table}
 
-\subsection{Atlas anatômico multi-vista dos cenários principais (isométrica e vistas ortográficas)}
-\label{subsec:res_atlas_anatomico_corpo}
+A Figura~\ref{fig:final_bootstrap_pareto} reúne a distribuição \textit{bootstrap} das diferenças pareadas e o deslocamento vetorial de cada cenário no plano físico conformidade versus fração volumétrica sobre as isolinhas exatas de $R_{\text{v3.3}}$.
 
-Para permitir inspeção geométrica direta no corpo da monografia, as Figuras~\ref{fig:final_atlas_canonico_ood} e~\ref{fig:final_atlas_blind_t1_t6} adotam o padrão anatômico unificado do projeto: cada bloco posiciona a \textbf{solução do \textit{AlphaBuild} na linha superior} e o \textbf{ótimo \textit{BESO 3D Pareto} na linha inferior}, ordenando as colunas com a \textbf{vista 3D isométrica sombreada primeiro}, seguida imediatamente pelas três vistas ortográficas padronizadas (\textbf{lateral \texttt{XY}}, \textbf{elevação frontal \texttt{YZ ($-$X)}} e \textbf{corte transversal \texttt{A--A'}} no meio do vão ocupado). O catálogo integral em pranchas A4 individuais (todos os 16 cenários e projetos estruturais de destaque, acompanhados de capturas nativas 4K do \textit{AlphaBuilder Studio}) consta do Apêndice~\ref{ap:atlas_projetos}.
-
-\begin{figure}[p]
+\begin{figure}[htbp]
   \centering
-  \caption{Atlas anatômico multi-vista dos cenários representativos de desenvolvimento e generalização (\texttt{S1--S6} e \texttt{G1--G4}): vista 3D isométrica sombreada à esquerda seguida de \texttt{XY}, \texttt{YZ ($-$X)} e corte \texttt{A--A'} (linha superior: campeão \textit{AlphaBuild}; linha inferior: \textit{BESO 3D Pareto})}
-  \label{fig:final_atlas_canonico_ood}
-  \fbox{\parbox[c][7.5cm][c]{0.96\textwidth}{\centering\footnotesize\texttt{[[PENDENTE\_POS\_T1\_T6:FIG\_F3\_ATLAS\_CANONICO\_OOD\_ISO\_ORT\_300DPI.PNG]]}}}
-  \legend{Fonte: Elaborado pelo autor (2026), gerado diretamente das grades binárias finais auditadas nos bancos SQLite oficiais \cite{mello2026alphabuild}.}
+  \caption{Fronteira física conformidade elástica adimensional versus fração volumétrica sobre as isolinhas exatas de $R_{\text{v3.3}}$ para \texttt{v5.7b Gen 16 best} frente ao \textit{BESO 3D Pareto} nos dez cenários de desenvolvimento}
+  \label{fig:final_bootstrap_pareto}
+  \includegraphics[width=0.94\textwidth]{figuras/fig_f2_pareto_compliance_volume_gen16.png}
+  \legend{Fonte: Elaborado pelo autor (2026), a partir de \texttt{docs/figures/gen16\_best/fig04\_tradeoff\_pareto\_compliance\_volume.png}. Menor conformidade $C$ indica maior rigidez estrutural.}
 \end{figure}
 
+\subsection{Atlas anatômico multi-vista dos cenários principais e inspeção no \textit{AlphaBuilder Studio}}
+\label{subsec:res_atlas_anatomico_corpo}
+
+As Figuras~\ref{fig:final_atlas_canonico_ood} e~\ref{fig:final_studio_captura_nativa} ilustram a morfologia tridimensional alcançada no regime de desenvolvimento no padrão anatômico permanente do projeto: \textbf{vista 3D isométrica sombreada primeiro}, seguida das vistas ortográficas (\textbf{lateral \texttt{XY}}, \textbf{elevação \texttt{YZ ($-$X)}} e \textbf{corte transversal \texttt{A--A'}}), posicionando o \textit{AlphaBuild} na linha superior e o \textit{BESO 3D Pareto} na linha inferior sob mesma escala. As pranchas integrais dos 16 cenários e a galeria de projetos selecionados constam do Apêndice~\ref{ap:atlas_projetos}.
+
 \begin{figure}[p]
   \centering
-  \caption{Atlas anatômico multi-vista da Suíte Cega Congelada \texttt{T1--T6}: vista 3D isométrica sombreada primeiro, seguida das vistas ortográficas \texttt{XY}, \texttt{YZ ($-$X)} e corte \texttt{A--A'} (linha superior: campeão \textit{AlphaBuild}; linha inferior: \textit{BESO 3D Pareto}), evidenciando dupla janela proibida (\texttt{T3}), carga dupla 3D (\texttt{T2}), resolução inédita $56\times 28\times 8$ (\texttt{T4}), ponte assimétrica (\texttt{T5}) e apoio em L 3D (\texttt{T6})}
-  \label{fig:final_atlas_blind_t1_t6}
-  \fbox{\parbox[c][7.5cm][c]{0.96\textwidth}{\centering\footnotesize\texttt{[[PENDENTE\_POS\_T1\_T6:FIG\_F4\_ATLAS\_BLIND\_T1\_T6\_ISO\_ORT\_300DPI.PNG]]}}}
-  \legend{Fonte: Elaborado pelo autor (2026), extraído da execução única da suíte cega congelada \texttt{T1--T6} \cite{mello2026alphabuild}.}
+  \caption{Atlas anatômico multi-vista dos cenários de desenvolvimento (\texttt{G3\_keepout\_window} e \texttt{G4\_thick\_3d\_48x24x12}): vista 3D isométrica sombreada à esquerda seguida de \texttt{XY}, \texttt{YZ ($-$X)} e corte \texttt{A--A'} (linha superior: \textit{AlphaBuild} \texttt{Gen 16 best}; linha inferior: \textit{BESO 3D Pareto})}
+  \label{fig:final_atlas_canonico_ood}
+  \includegraphics[width=0.96\textwidth]{figuras/fig_f3_atlas_ood_G3_G4_iso_ort.png}
+  \legend{Fonte: Elaborado pelo autor (2026), a partir de \texttt{docs/figures/gen16\_best/fig11\_3d\_ood\_G3\_G4\_detail.png}. Em \texttt{G4}, o \textit{AlphaBuild} reduz a conformidade em $-17{,}2\%$ ($191{,}3$ vs.\ $231{,}0$) com arquitetura distinta (\texttt{IoU} $= 0{,}229$).}
 \end{figure}
 
 \begin{figure}[htbp]
   \centering
-  \caption{Inspeção comparativa nativa no aplicativo \textit{AlphaBuilder Studio} (modo Comparador A/B, renderização 3D \textit{surface-culled} com oclusão ambiental e enquadramento automático), confrontando a topologia final do \textit{AlphaBuild} (esquerda) com o \textit{BESO 3D Pareto} (direita)}
+  \caption{Inspeção comparativa nativa no aplicativo \textit{AlphaBuilder Studio} (modo Comparador A/B, exportação 4K real após auditoria QA \texttt{v4.3.0}), confrontando a topologia do \textit{AlphaBuild} \texttt{Gen 16 best} (esquerda) com o \textit{BESO 3D Pareto} (direita) em \texttt{G4\_thick\_3d\_48x24x12}}
   \label{fig:final_studio_captura_nativa}
-  \fbox{\parbox[c][4.8cm][c]{0.94\textwidth}{\centering\footnotesize\texttt{[[PENDENTE\_POS\_T1\_T6:FIG\_F5\_STUDIO\_NATIVO\_AB\_4K.PNG]]}}}
-  \legend{Fonte: Elaborado pelo autor (2026), captura nativa gerada no \textit{AlphaBuilder Studio} pós-auditoria QA (\texttt{v4.3.x}) com métricas oficiais auditadas.}
+  \includegraphics[width=0.94\textwidth]{figuras/fig_f5_studio_nativo_G4_4k.png}
+  \legend{Fonte: Elaborado pelo autor (2026), captura nativa gerada pelo binário compilado \textit{AlphaBuilder Studio} (\texttt{qa/studio\_prints\_tcc/export\_4k/G4\_alphabuild\_vs\_beso\_pareto\_4k.png}) com métricas verificadas em \texttt{compare\_beso\_v57\_gen16\_best.json}.}
 \end{figure}

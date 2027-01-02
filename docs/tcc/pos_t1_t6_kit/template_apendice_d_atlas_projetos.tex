@@ -1,94 +1,145 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%% TEMPLATE PRONTO PARA INTEGRAÇÃO PÓS-T1--T6 (NÃO COMPILADO NO MANUSCRITO ATUAL)
+%% TEMPLATE PRONTO PARA INTEGRAÇÃO FINAL (NÃO COMPILADO NO MANUSCRITO ATUAL)
 %% Destino: anexar ao final de docs/tcc/manuscrito/pos_textual/apendices.tex
 %%          (imediatamente após o Apêndice C -- Código-Fonte, antes de
 %%           \end{apendicesenv}, preservando intacta a numeração A, B e C).
 %% Padrão normativo: .agents/skills/tcc-manuscript-style/SKILL.md
+%% Estado: TODOS os 16 cenários (S1--S6, G1--G4, T1--T6) e projetos de destaque
+%%         estão preenchidos com caminhos e métricas oficiais auditadas.
+%%         Apenas [[PENDENTE_V58_MBB:...]] aguarda a run cirúrgica G2 no Kaggle.
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \chapter{Atlas anatômico completo e catálogo de projetos estruturais selecionados}
 \label{ap:atlas_projetos}
 
-\begin{pendenterevisao}[Apêndice reservado para pranchas definitivas pós-\texttt{T1--T6}]
-  Este apêndice consolida, após a execução da suíte cega congelada \texttt{T1--T6}, o catálogo visual integral de todos os 16 cenários formais de avaliação (\texttt{S1--S6}, \texttt{G1--G4} e \texttt{T1--T6}) e dos projetos estruturais de destaque (individuais ou comparados A/B frente ao \textit{BESO 3D Pareto}). Cada prancha segue o padrão anatômico permanente do projeto: \textbf{vista 3D isométrica sombreada primeiro}, seguida das vistas ortográficas (\textbf{lateral \texttt{XY}}, \textbf{elevação \texttt{YZ ($-$X)}} e \textbf{corte \texttt{A--A'}}), ou lâmina A4 300~DPI nativa do \textit{AlphaBuilder Studio}, sempre acompanhada de tabela de métricas oficiais (\texttt{R}, \texttt{C}, \texttt{V}, $\mathrm{hol}_{xy}$, \texttt{cc6}, \texttt{cb3d}, \texttt{IoU}) e leitura crítica mecânica.
-\end{pendenterevisao}
+Este apêndice reúne o catálogo visual completo dos 16 cenários formais avaliados na monografia (\texttt{S1--S6}, \texttt{G1--G4} e \texttt{T1--T6}) e os projetos estruturais de maior interesse mecânico e diagnóstico, no padrão anatômico permanente do projeto: \textbf{vista 3D isométrica sombreada primeiro}, seguida das vistas ortográficas (\textbf{lateral \texttt{XY}}, \textbf{elevação \texttt{YZ ($-$X)}} e \textbf{corte transversal \texttt{A--A'}}), sempre posicionando o \textit{AlphaBuild} na linha superior e o \textit{BESO 3D Pareto} na linha inferior sob a mesma escala de malha. Quando acompanhadas por capturas nativas 4K do aplicativo \textit{AlphaBuilder Studio}, todas as métricas exibidas provêm dos arquivos JSON oficiais auditados \cite{mello2026alphabuild}.
 
-O Quadro~\ref{qua:ap_d_indice_catalogo} indexa as pranchas incluídas neste apêndice, distinguindo os três blocos oficiais de avaliação pareada (Seções~\ref{sec:ap_d_canonica}, \ref{sec:ap_d_ood} e~\ref{sec:ap_d_cega}) e a curadoria de projetos estruturais de destaque e autópsias morfológicas (Seção~\ref{sec:ap_d_destaques}).
+O Quadro~\ref{qua:ap_d_indice_catalogo} indexa as quatro seções deste catálogo.
 
 \begin{quadro}[htb]
   \centering
   \caption{Índice consolidado do Atlas Anatômico Completo e Catálogo de Projetos Estruturais Selecionados}
   \label{qua:ap_d_indice_catalogo}
   \scriptsize
-  \begin{tabularx}{\textwidth}{|c|>{\raggedright\arraybackslash}p{4.1cm}|c|c|>{\raggedright\arraybackslash}X|}
+  \begin{tabularx}{\textwidth}{|c|>{\raggedright\arraybackslash}p{4.0cm}|c|c|>{\raggedright\arraybackslash}X|}
     \hline
-    \textbf{Seção} & \textbf{Conjunto / Categoria} & \textbf{Modo} & \textbf{Qtd.} & \textbf{Critério de inclusão e padrão gráfico} \\
+    \textbf{Seção} & \textbf{Conjunto / Categoria} & \textbf{Modo} & \textbf{Qtd.} & \textbf{Fonte de pranchas 300~DPI auditadas} \\
     \hline
-    D.1 & Suíte Canônica (\texttt{S1--S6}) & A/B vs.\ BESO & 6 & Prancha 4-vistas (\texttt{Iso} $\to$ \texttt{XY}, \texttt{YZ}, \texttt{A--A'}) + lâmina Studio 4K \\
+    D.1 & Suíte Canônica (\texttt{S1--S6}) & A/B vs.\ BESO & 6 & \texttt{fig07} (galeria $5\times 2$), \texttt{fig08} (\texttt{S1--S3}) e \texttt{fig09} (\texttt{S4--S6}) em \texttt{docs/figures/gen16\_best/} \\
     \hline
-    D.2 & Suíte OOD (\texttt{G1--G4}) & A/B vs.\ BESO & 4 & Inclui janela proibida (\texttt{G3}), ponte MBB (\texttt{G2}) e $48{\times}24{\times}12$ (\texttt{G4}) \\
+    D.2 & Suíte OOD moderada (\texttt{G1--G4}) & A/B vs.\ BESO & 4 & \texttt{fig10} (\texttt{G1--G2}) e \texttt{fig11} (\texttt{G3--G4}) + atualização \texttt{G2} \texttt{[[PENDENTE\_V58\_MBB:FIG\_G2]]} \\
     \hline
-    D.3 & Suíte Cega (\texttt{T1--T6}) & A/B vs.\ BESO & 6 & Cenários inéditos congelados (multicarga 3D, dupla janela, $56{\times}28{\times}8$, L-3D) \\
+    D.3 & Suíte Cega (\texttt{T1--T6}) & A/B vs.\ BESO & 6 & \texttt{fig04} (\texttt{T1--T3}) e \texttt{fig05} (\texttt{T4--T6}) em \texttt{docs/figures/blind\_t1\_t6/} \\
     \hline
-    D.4 & Projetos de destaque e autópsias & Individual / A/B & \texttt{[[N\_DEST]]} & Dominância estrita em rigidez, baixa \texttt{IoU} vencedora, destaques de autojogo/Estúdio e autópsias educativas \\
+    D.4 & Projetos de destaque e autópsias & Studio 4K / A/B & 5 grupos & Dominância estrita (\texttt{S6}, \texttt{G4}, \texttt{T4}), baixa \texttt{IoU} (\texttt{S4}, \texttt{G1}), 3D não canônico (\texttt{G3}, \texttt{T3}, \texttt{T6}) e autópsias (\texttt{G2}, \texttt{T5}) \\
     \hline
   \end{tabularx}
-  \legend{Fonte: Elaborado pelo autor (2026). Todas as métricas provêm dos arquivos JSON oficiais auditados; nenhuma prancha propaga métricas não verificadas.}
+  \legend{Fonte: Elaborado pelo autor (2026), consolidado a partir de \texttt{compare\_beso\_v57\_gen16\_best.json}, \texttt{blind\_t1\_t6\_verdict.json} e \texttt{qa/studio\_prints\_tcc/manifest.json}.}
 \end{quadro}
 
-\section{Pranchas individuais da Suíte Canônica (\texttt{S1--S6})}
+\section{Galeria panorâmica e pranchas da Suíte Canônica (\texttt{S1--S6})}
 \label{sec:ap_d_canonica}
 
-As pranchas desta seção apresentam, em escala integral de página A4 (300~DPI), cada um dos seis cenários canônicos retidos (\texttt{S1} a \texttt{S6}), confrontando a solução do campeão \textit{AlphaBuild} (acima) com o referencial \textit{BESO 3D Pareto} (abaixo) sob vista 3D isométrica e tríade ortográfica (\texttt{XY}, \texttt{YZ ($-$X)}, corte \texttt{A--A'}).
+A Figura~\ref{fig:ap_d_galeria_5x2} oferece a visão panorâmica em grade $5\times 2$ das dez geometrias do regime de desenvolvimento (\texttt{S1--S6} e \texttt{G1--G4}), e as Figuras~\ref{fig:ap_d_s1_s3} e~\ref{fig:ap_d_s4_s6} detalham a anatomia completa em quatro vistas (\texttt{Iso 3D} $\to$ \texttt{XY}, \texttt{YZ ($-$X)}, \texttt{A--A'}) dos seis cenários canônicos. Todos os seis apresentam \texttt{cc6 = 1} e \texttt{cb3d = 0,000\%}, destacando-se a vitória em rigidez e escore em \texttt{S6} ($C = 112{,}6$ vs.\ $124{,}3$; $R = +0{,}8305$ vs.\ $+0{,}8160$) e as soluções vazadas mais leves em \texttt{S1}, \texttt{S2}, \texttt{S4} e \texttt{S5} ($\mathrm{hol}_{xy} \in [53{,}1\%;\; 56{,}7\%]$).
 
 \begin{figure}[p]
   \centering
-  \caption{Prancha anatômica completa --- Cenário \texttt{S1} (\texttt{S1\_cantilever\_long\_center}): vista 3D isométrica primeiro seguida de \texttt{XY}, \texttt{YZ ($-$X)} e corte \texttt{A--A'} (\textit{AlphaBuild} acima vs.\ \textit{BESO 3D Pareto} abaixo)}
-  \label{fig:ap_d_s1}
-  \fbox{\parbox[c][6.2cm][c]{0.95\textwidth}{\centering\footnotesize\texttt{[[PENDENTE\_POS\_T1\_T6:PRANCHA\_A4\_S1\_300DPI.PNG]]}}}
-  \legend{Fonte: Elaborado pelo autor (2026). Métricas oficiais: \texttt{[[S1\_METRICAS]]}. Leitura mecânica: \texttt{[[S1\_LEITURA]]}.}
+  \caption{Galeria panorâmica 3D isométrica dos dez cenários de desenvolvimento (\texttt{S1--S6} e \texttt{G1--G4}): \textit{AlphaBuild} \texttt{v5.7b Gen 16 best} frente ao \textit{BESO 3D Pareto}}
+  \label{fig:ap_d_galeria_5x2}
+  \includegraphics[width=0.95\textwidth]{figuras/fig_ap_d_00_galeria_5x2.png}
+  \legend{Fonte: Elaborado pelo autor (2026), a partir de \texttt{docs/figures/gen16\_best/fig07\_3d\_gallery\_5x2\_overview.png}.}
 \end{figure}
 
-% Replicar o bloco acima para S2, S3, S4, S5 e S6 com labels fig:ap_d_s2 .. fig:ap_d_s6
-% (ou agrupar em 2 pranchas panorâmicas 300 DPI + 6 lâminas A4 Studio conforme extensão final).
+\begin{figure}[p]
+  \centering
+  \caption{Prancha anatômica 4-vistas --- Cenários \texttt{S1}, \texttt{S2} e \texttt{S3}: vista 3D isométrica primeiro seguida de \texttt{XY}, \texttt{YZ ($-$X)} e corte \texttt{A--A'} (\textit{AlphaBuild} acima vs.\ \textit{BESO 3D Pareto} abaixo)}
+  \label{fig:ap_d_s1_s3}
+  \includegraphics[width=0.95\textwidth]{figuras/fig_ap_d_01_S1_S3.png}
+  \legend{Fonte: Elaborado pelo autor (2026), de \texttt{docs/figures/gen16\_best/fig08\_3d\_canonical\_S1\_S3\_detail.png}. Métricas: \texttt{S1} $+0{,}6157$ vs.\ $+0{,}5676$; \texttt{S2} $+0{,}5903$ vs.\ $+0{,}5210$; \texttt{S3} $+0{,}6937$ vs.\ $+0{,}7046$.}
+\end{figure}
 
-\section{Pranchas individuais da Suíte OOD (\texttt{G1--G4})}
+\begin{figure}[p]
+  \centering
+  \caption{Prancha anatômica 4-vistas --- Cenários \texttt{S4}, \texttt{S5} e \texttt{S6}: vista 3D isométrica primeiro seguida de \texttt{XY}, \texttt{YZ ($-$X)} e corte \texttt{A--A'} (\textit{AlphaBuild} acima vs.\ \textit{BESO 3D Pareto} abaixo)}
+  \label{fig:ap_d_s4_s6}
+  \includegraphics[width=0.95\textwidth]{figuras/fig_ap_d_02_S4_S6.png}
+  \legend{Fonte: Elaborado pelo autor (2026), de \texttt{docs/figures/gen16\_best/fig09\_3d\_canonical\_S4\_S6\_detail.png}. Métricas: \texttt{S4} $+0{,}5475$ vs.\ $+0{,}5259$; \texttt{S5} $+0{,}6339$ vs.\ $+0{,}6056$; \texttt{S6} $+0{,}8305$ vs.\ $+0{,}8160$ ($C = 112{,}6$ vs.\ $124{,}3$).}
+\end{figure}
+
+\section{Pranchas da Suíte OOD moderada (\texttt{G1--G4})}
 \label{sec:ap_d_ood}
 
-As pranchas desta seção detalham os quatro cenários fora de distribuição do pré-treino (\texttt{G1\_dual\_pad\_angled}, \texttt{G2\_bridge\_mbb}, \texttt{G3\_keepout\_window} e \texttt{G4\_thick\_3d\_48x24x12}), destacando o respeito às zonas proibidas, o comportamento sob carregamento inclinado e a generalização tridimensional em espessura $n_z = 12$.
+A Figura~\ref{fig:ap_d_g1_g2} detalha \texttt{G1\_dual\_pad\_angled} (vitória por economia de massa: $V = 8{,}28\%$ vs.\ $16{,}99\%$, $+0{,}5968$ vs.\ $+0{,}5176$) e a ponte biapoiada \texttt{G2\_bridge\_mbb} ($+0{,}7861$ vs.\ $+0{,}8192$ na \texttt{Gen 16 best}, evidenciando o arco espesso sem tirante inferior fechado que motivou a rodada \texttt{v5.8-MBB} --- [[PENDENTE\_V58\_MBB:LEITURA\_APENDICE\_G2]]). A prancha de \texttt{G3} e \texttt{G4} figura no corpo da monografia (Figura~\ref{fig:final_atlas_canonico_ood}).
 
 \begin{figure}[p]
   \centering
-  \caption{Prancha anatômica completa --- Cenário \texttt{G4} (\texttt{G4\_thick\_3d\_48x24x12}): domínio espesso 3D fora de resolução canônica, com vista 3D isométrica primeiro seguida de \texttt{XY}, \texttt{YZ ($-$X)} e corte \texttt{A--A'}}
-  \label{fig:ap_d_g4}
-  \fbox{\parbox[c][6.2cm][c]{0.95\textwidth}{\centering\footnotesize\texttt{[[PENDENTE\_POS\_T1\_T6:PRANCHA\_A4\_G4\_300DPI.PNG]]}}}
-  \legend{Fonte: Elaborado pelo autor (2026). Métricas oficiais: \texttt{[[G4\_METRICAS]]}. Leitura mecânica: \texttt{[[G4\_LEITURA]]}.}
+  \caption{Prancha anatômica 4-vistas --- Cenários \texttt{G1\_dual\_pad\_angled} e \texttt{G2\_bridge\_mbb}: vista 3D isométrica primeiro seguida de \texttt{XY}, \texttt{YZ ($-$X)} e corte \texttt{A--A'} (\textit{AlphaBuild} acima vs.\ \textit{BESO 3D Pareto} abaixo)}
+  \label{fig:ap_d_g1_g2}
+  \includegraphics[width=0.95\textwidth]{figuras/fig_ap_d_03_G1_G2.png}
+  \legend{Fonte: Elaborado pelo autor (2026), de \texttt{docs/figures/gen16\_best/fig10\_3d\_ood\_G1\_G2\_detail.png}. [[PENDENTE\_V58\_MBB:SUBSTITUICAO\_PRANCHA\_G2]]}
 \end{figure}
 
-% Replicar o bloco acima para G1, G2 e G3 com labels fig:ap_d_g1 .. fig:ap_d_g3.
-
-\section{Pranchas individuais da Suíte Cega Congelada (\texttt{T1--T6})}
+\section{Pranchas da Suíte Cega Congelada (\texttt{T1--T6})}
 \label{sec:ap_d_cega}
 
-As pranchas desta seção documentam integralmente todos os seis cenários inéditos da suíte cega (\texttt{T1} a \texttt{T6}), gerados em execução única e irreversível a partir do manifesto criptograficamente congelado \texttt{blind\_t1\_t6\_freeze\_manifest.json}.
+As Figuras~\ref{fig:ap_d_t1_t3} e~\ref{fig:ap_d_t4_t6} documentam integralmente os seis cenários inéditos da suíte cega (\texttt{T1} a \texttt{T6}) executados uma única vez sob o manifesto criptograficamente congelado (\texttt{SHA-256} \texttt{2f5fad4f\ldots}), ilustrando tanto a vitória estrita na resolução inédita $56\times 28\times 8$ (\texttt{T4}: $R = +0{,}5362$ vs.\ $+0{,}4785$, $C = 544{,}7$ vs.\ $577{,}6$, $V = 10{,}24\%$ vs.\ $12{,}20\%$) quanto as lacunas curriculares em dupla janela proibida (\texttt{T3}), carga 3D fora do plano (\texttt{T2}, \texttt{T6}) e ponte assimétrica (\texttt{T5}).
 
 \begin{figure}[p]
   \centering
-  \caption{Prancha anatômica completa --- Cenários cegos \texttt{T1} a \texttt{T6}: vista 3D isométrica primeiro seguida das vistas ortográficas \texttt{XY}, \texttt{YZ ($-$X)} e corte \texttt{A--A'} (\textit{AlphaBuild} acima vs.\ \textit{BESO 3D Pareto} abaixo)}
-  \label{fig:ap_d_t1_t6}
-  \fbox{\parbox[c][6.2cm][c]{0.95\textwidth}{\centering\footnotesize\texttt{[[PENDENTE\_POS\_T1\_T6:PRANCHAS\_A4\_T1\_A\_T6\_300DPI.PNG]]}}}
-  \legend{Fonte: Elaborado pelo autor (2026), extraído de \texttt{blind\_t1\_t6\_verdict.json} \cite{mello2026alphabuild}.}
+  \caption{Prancha anatômica 4-vistas --- Cenários cegos \texttt{T1}, \texttt{T2} e \texttt{T3}: vista 3D isométrica primeiro seguida de \texttt{XY}, \texttt{YZ ($-$X)} e corte \texttt{A--A'} (\textit{AlphaBuild} \texttt{Gen 16 best} acima vs.\ \textit{BESO 3D Pareto} abaixo)}
+  \label{fig:ap_d_t1_t3}
+  \includegraphics[width=0.95\textwidth]{figuras/fig_ap_d_04_T1_T3.png}
+  \legend{Fonte: Elaborado pelo autor (2026), de \texttt{docs/figures/blind\_t1\_t6/fig04\_blind\_T1\_T3\_anatomical\_plate.png}.}
 \end{figure}
 
-\section{Galeria de projetos estruturais de destaque e autópsias morfológicas}
+\begin{figure}[p]
+  \centering
+  \caption{Prancha anatômica 4-vistas --- Cenários cegos \texttt{T4}, \texttt{T5} e \texttt{T6}: vista 3D isométrica primeiro seguida de \texttt{XY}, \texttt{YZ ($-$X)} e corte \texttt{A--A'} (\textit{AlphaBuild} \texttt{Gen 16 best} acima vs.\ \textit{BESO 3D Pareto} abaixo)}
+  \label{fig:ap_d_t4_t6}
+  \includegraphics[width=0.95\textwidth]{figuras/fig_ap_d_05_T4_T6.png}
+  \legend{Fonte: Elaborado pelo autor (2026), de \texttt{docs/figures/blind\_t1\_t6/fig05\_blind\_T4\_T6\_anatomical\_plate.png}. Destaque para a vitória estrita em rigidez e massa na resolução inédita \texttt{T4} ($56\times 28\times 8$) e para a falha de conexão em \texttt{T5} analisada na Seção~\ref{sec:res_limites_ood_zero}.}
+\end{figure}
+
+\section{Curadoria de projetos estruturais de destaque e autópsias morfológicas}
 \label{sec:ap_d_destaques}
 
-Complementando os 16 cenários oficiais, esta seção reúne projetos selecionados do autojogo, ensaios no \textit{AlphaBuilder Studio} e autópsias de modos de falha segundo os cinco critérios de curadoria definidos na documentação metodológica (dominância estrita em rigidez, baixa sobreposição \texttt{IoU} vencedora, complexidade geométrica 3D, valor diagnóstico de casos-limite e clareza em renderização nativa 4K).
+O Quadro~\ref{qua:ap_d_curadoria_destaques} consolida os casos selecionados pelos cinco critérios de curadoria do projeto (dominância estrita em rigidez, originalidade morfológica com baixa \texttt{IoU}, complexidade geométrica 3D, autópsias educativas e renderizações nativas 4K no \textit{AlphaBuilder Studio}). A Figura~\ref{fig:ap_d_autopsia_t5} apresenta a autópsia passo a passo da desconexão em \texttt{T5}, e a Figura~\ref{fig:ap_d_studio_showcase} exibe a exportação nativa 4K do \textit{AlphaBuilder Studio} em \texttt{S6} e \texttt{G3}.
+
+\begin{quadro}[htb]
+  \centering
+  \caption{Curadoria objetiva dos projetos estruturais de destaque e autópsias morfológicas selecionados para o catálogo}
+  \label{qua:ap_d_curadoria_destaques}
+  \scriptsize
+  \begin{tabularx}{\textwidth}{|p{2.9cm}|c|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Critério de curadoria} & \textbf{Casos} & \textbf{Evidência geométrica e mecânica auditada} \\
+    \hline
+    Dominância estrita em rigidez & \texttt{S6}, \texttt{G4}, \texttt{T4} & Menor conformidade $C$ que o \textit{BESO 3D Pareto} em volume empatado ou inferior: \texttt{S6} ($-9{,}4\%$), \texttt{G4} ($-17{,}2\%$) e resolução inédita \texttt{T4} ($-5{,}7\%$ em $C$ com $-1{,}96\,\text{p.p.}$ em $V$ e $-61{,}6\%$ chamadas MEF). \\
+    \hline
+    Originalidade morfológica (\texttt{IoU} baixa vencedora) & \texttt{S4}, \texttt{S1}, \texttt{G1} & Vitórias em componente única (\texttt{cc6 = 1}, \texttt{cb3d = 0\%}) ocupando apenas $18{,}0\%$ a $20{,}2\%$ do volume sólido do \textit{BESO 3D}, com banzos contínuos e menor consumo de material. \\
+    \hline
+    Restrições 3D não canônicas & \texttt{G3}, \texttt{T2}, \texttt{T3}, \texttt{T6} & Respeito estrito a janelas proibidas simples (\texttt{G3}: vitória $+0{,}0850$) e duplas (\texttt{T3}), dupla carga 3D (\texttt{T2}) e apoio de canto em L com componente $F_z \neq 0$ (\texttt{T6}). \\
+    \hline
+    Autópsias educativas (casos-limite) & \texttt{G2}, \texttt{T5} & Em \texttt{G2}, ausência de tirante inferior na Fase~1 elevou $C$ ($76{,}2$ vs.\ $50{,}2$); em \texttt{T5}, disparo prematuro de $\hat{p}_{\text{conn}} \to 1{,}0$ no passo~28 induziu a cabeça de valor a apagar o braço esquerdo inacabado (Fig.~\ref{fig:ap_d_autopsia_t5}). \\
+    \hline
+    Visualização nativa 4K (\textit{AlphaBuilder Studio}) & \texttt{S6}, \texttt{G3}, \texttt{G4} & Pranchas 4K (\texttt{3840x2160}) geradas diretamente pelo motor Rust/Three.js pós-auditoria QA (\texttt{c02fedb}/\texttt{e212bb2}), disponíveis em \texttt{qa/studio\_prints\_tcc/laminas\_A4/}. \\
+    \hline
+  \end{tabularx}
+  \legend{Fonte: Elaborado pelo autor (2026).}
+\end{quadro}
 
 \begin{figure}[htbp]
   \centering
-  \caption{Galeria de projetos estruturais de destaque (individuais e estudos de caso no \textit{AlphaBuilder Studio} 4K) e autópsias morfológicas representativas da evolução do \textit{AlphaBuild}}
-  \label{fig:ap_d_destaques}
-  \fbox{\parbox[c][5.4cm][c]{0.95\textwidth}{\centering\footnotesize\texttt{[[PENDENTE\_POS\_T1\_T6:GALERIA\_PROJETOS\_DESTAQUE\_AUTOPSIAS\_300DPI.PNG]]}}}
-  \legend{Fonte: Elaborado pelo autor (2026). Cada prancha inclui identificador do episódio/cenário, resolução, condição de contorno, métricas oficiais e leitura crítica.}
+  \caption{Autópsia diagnóstica de fronteira OOD em \texttt{T5\_bridge\_mbb\_asymmetric}: estado pré-demolição (passo~26), disparo da cabeça de conectividade no passo~28 e inversão da cabeça de valor fora da distribuição de treino}
+  \label{fig:ap_d_autopsia_t5}
+  \includegraphics[width=0.94\textwidth]{figuras/fig_ap_d_06_autopsia_T5.png}
+  \legend{Fonte: Elaborado pelo autor (2026), a partir de \texttt{docs/figures/blind\_t1\_t6/fig03\_t5\_self\_demolition\_and\_ood\_calibration.png}.}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \caption{Captura nativa 4K no \textit{AlphaBuilder Studio} (modo Comparador A/B) para \texttt{G3\_keepout\_window}: contorno limpo da janela proibida pelo \textit{AlphaBuild} \texttt{Gen 16 best} (esquerda, $R = +0{,}5380$, $V = 7{,}71\%$) frente ao \textit{BESO 3D Pareto} (direita, $R = +0{,}4529$, $V = 12{,}97\%$)}
+  \label{fig:ap_d_studio_showcase}
+  \includegraphics[width=0.94\textwidth]{figuras/fig_ap_d_07_studio_G3_4k.png}
+  \legend{Fonte: Elaborado pelo autor (2026), exportação nativa \texttt{qa/studio\_prints\_tcc/export\_4k/G3\_alphabuild\_vs\_beso\_pareto\_4k.png}.}
 \end{figure}

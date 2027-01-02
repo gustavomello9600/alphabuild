@@ -1,0 +1,1434 @@
+{
+  "generated_at_utc": "2027-01-02T00:38:39Z",
+  "complete": true,
+  "completed_count": 16,
+  "expected_count": 16,
+  "backend": "fast_amg",
+  "cg1_load_halo_protected": true,
+  "simp_params": {
+    "v_target": 0.135,
+    "r_min": 2.0,
+    "p_penal": 3.0,
+    "max_iter": 40
+  },
+  "ea_hc_params": {
+    "algorithm": "(1+1)-ES Legal Contiguous-Patch Hill-Climber",
+    "max_fem_steps": 64,
+    "seed_base": 2026,
+    "op_probs": {
+      "SWAP": 0.5,
+      "ADD": 0.25,
+      "REM": 0.25
+    },
+    "schedule": [
+      48,
+      36,
+      28,
+      20,
+      16
+    ]
+  },
+  "total_wall_sec": 2939.28,
+  "scenarios": [
+    {
+      "scenario_id": "T1_cantilever_asymmetric_top",
+      "suite": "blind",
+      "resolution": [
+        64,
+        32,
+        8
+      ],
+      "bc_type": "FULL_CLAMP",
+      "simp3d": {
+        "iterations": 50,
+        "elapsed_sec": 224.93,
+        "continuous": {
+          "score": 0.56893,
+          "volume_pct": 13.5,
+          "compliance": 257.18,
+          "max_displacement": 12.74
+        },
+        "bin_05": {
+          "score": 0.087415,
+          "fem_reward": 0.087415,
+          "connected": true,
+          "volume_pct": 12.1,
+          "compliance": 7694.11,
+          "max_displacement": 2746.01,
+          "hollow_pct": 48.39,
+          "inertia_y": 0.4585,
+          "n_islands": 1,
+          "loose_voxels": 0
+        },
+        "bin_topv": {
+          "score": 0.6128,
+          "fem_reward": 0.6128,
+          "connected": true,
+          "volume_pct": 13.65,
+          "compliance": 187.88,
+          "max_displacement": 8.36,
+          "hollow_pct": 45.1,
+          "inertia_y": 0.4592,
+          "n_islands": 1,
+          "loose_voxels": 0
+        },
+        "bin_topv_no_halo": {
+          "score": 0.158286,
+          "fem_reward": 0.158286,
+          "connected": true,
+          "volume_pct": 13.5,
+          "compliance": 3831.77,
+          "max_displacement": 2061.49,
+          "hollow_pct": 45.1,
+          "inertia_y": 0.4581,
+          "n_islands": 1,
+          "loose_voxels": 0
+        }
+      },
+      "uniform_geodesic": {
+        "score": 0.0669,
+        "fem_reward": 0.0669,
+        "connected": true,
+        "volume_pct": 13.0,
+        "compliance": 7590.17,
+        "max_displacement": 323.48,
+        "hollow_pct": 0.87,
+        "inertia_y": 0.1019,
+        "n_islands": 1,
+        "loose_voxels": 0
+      },
+      "ea_hc_64": {
+        "score": 0.127795,
+        "fem_reward": 0.127795,
+        "connected": true,
+        "volume_pct": 11.9,
+        "compliance": 6091.69,
+        "max_displacement": 286.44,
+        "hollow_pct": 1.75,
+        "inertia_y": 0.0849,
+        "n_islands": 1,
+        "loose_voxels": 0,
+        "fem_calls": 64,
+        "accepted_steps": 16,
+        "accepted_by_op": {
+          "SWAP": 9,
+          "ADD": 1,
+          "REM": 6
+        },
+        "milestones": {
+          "step_1": 0.0669,
+          "step_16": 0.090797,
+          "step_32": 0.107574,
+          "step_48": 0.118831,
+          "step_64": 0.127795
+        },
+        "elapsed_sec": 253.36
+      }
+    },
+    {
+      "scenario_id": "T2_multiload_3d_dual",
+      "suite": "blind",
+      "resolution": [
+        64,
+        32,
+        8
+      ],
+      "bc_type": "FULL_CLAMP",
+      "simp3d": {
+        "iterations": 50,
+        "elapsed_sec": 236.18,
+        "continuous": {
+          "score": 0.516737,
+          "volume_pct": 13.5,
+          "compliance": 362.53,
+          "max_displacement": 16.89
+        },
+        "bin_05": {
+          "score": -0.008782,
+          "fem_reward": -0.008782,
+          "connected": true,
+          "volume_pct": 12.17,
+          "compliance": 14314.52,
+          "max_displacement": 2641.16,
+          "hollow_pct": 44.13,
+          "inertia_y": 0.4258,
+          "n_islands": 1,
+          "loose_voxels": 0
+        },
+        "bin_topv": {
+          "score": 0.554719,
+          "fem_reward": 0.554719,
+          "connected": true,
+          "volume_pct": 14.04,
+          "compliance": 258.19,
+          "max_displacement": 17.18,
+          "hollow_pct": 40.36,
+          "inertia_y": 0.4191,
+          "n_islands": 1,
+          "loose_voxels": 0
+        },
+        "bin_topv_no_halo": {
+          "score": -0.023388,
+          "fem_reward": -0.023388,
+          "connected": true,
+          "volume_pct": 13.5,
+          "compliance": 12660.95,
+          "max_displacement": 2526.68,
+          "hollow_pct": 41.09,
+          "inertia_y": 0.4235,
+          "n_islands": 1,
+          "loose_voxels": 0
+        }
+      },
+      "uniform_geodesic": {
+        "score": -0.040056,
+        "fem_reward": -0.040056,
+        "connected": true,
+        "volume_pct": 13.0,
+        "compliance": 15340.51,
+        "max_displacement": 596.86,
+        "hollow_pct": 0.75,
+        "inertia_y": 0.1024,
+        "n_islands": 1,
+        "loose_voxels": 0
+      },
+      "ea_hc_64": {
+        "score": 0.02334,
+        "fem_reward": 0.02334,
+        "connected": true,
+        "volume_pct": 12.63,
+        "compliance": 10736.56,
+        "max_displacement": 441.44,
+        "hollow_pct": 1.44,
+        "inertia_y": 0.0709,
+        "n_islands": 1,
+        "loose_voxels": 0,
+        "fem_calls": 64,
+        "accepted_steps": 16,
+        "accepted_by_op": {
+          "SWAP": 7,
+          "ADD": 4,
+          "REM": 5
+        },
+        "milestones": {
+          "step_1": -0.040056,
+          "step_16": -0.011544,
+          "step_32": 0.004408,
+          "step_48": 0.008375,
+          "step_64": 0.02334
+        },
+        "elapsed_sec": 244.24
+      }
+    },
+    {
+      "scenario_id": "T3_double_keepout_cantilever",
+      "suite": "blind",
+      "resolution": [
+        64,
+        32,
+        8
+      ],
+      "bc_type": "KEEPOUT_WINDOW",
+      "simp3d": {
+        "iterations": 50,
+        "elapsed_sec": 232.12,
+        "continuous": {
+          "score": 0.434919,
+          "volume_pct": 13.5,
+          "compliance": 620.96,
+          "max_displacement": 20.82
+        },
+        "bin_05": {
+          "score": -0.059882,
+          "fem_reward": -0.059882,
+          "connected": true,
+          "volume_pct": 12.29,
+          "compliance": 19636.17,
+          "max_displacement": 3698.83,
+          "hollow_pct": 52.82,
+          "inertia_y": 0.4084,
+          "n_islands": 1,
+          "loose_voxels": 0
+        },
+        "bin_topv": {
+          "score": 0.477031,
+          "fem_reward": 0.477031,
+          "connected": true,
+          "volume_pct": 13.81,
+          "compliance": 447.16,
+          "max_displacement": 15.01,
+          "hollow_pct": 50.52,
+          "inertia_y": 0.3971,
+          "n_islands": 1,
+          "loose_voxels": 0
+        },
+        "bin_topv_no_halo": {
+          "score": -0.083736,
+          "fem_reward": -0.083736,
+          "connected": true,
+          "volume_pct": 13.5,
+          "compliance": 18831.79,
+          "max_displacement": 3655.0,
+          "hollow_pct": 51.33,
+          "inertia_y": 0.4058,
+          "n_islands": 1,
+          "loose_voxels": 0
+        }
+      },
+      "uniform_geodesic": {
+        "score": -0.177369,
+        "fem_reward": -0.177369,
+        "connected": true,
+        "volume_pct": 13.0,
+        "compliance": 37858.41,
+        "max_displacement": 1206.43,
+        "hollow_pct": 0.0,
+        "inertia_y": 0.1264,
+        "n_islands": 1,
+        "loose_voxels": 0
+      },
+      "ea_hc_64": {
+        "score": -0.097826,
+        "fem_reward": -0.097826,
+        "connected": true,
+        "volume_pct": 12.39,
+        "compliance": 24802.41,
+        "max_displacement": 799.43,
+        "hollow_pct": 0.0,
+        "inertia_y": 0.1416,
+        "n_islands": 1,
+        "loose_voxels": 0,
+        "fem_calls": 64,
+        "accepted_steps": 12,
+        "accepted_by_op": {
+          "SWAP": 6,
+          "ADD": 2,
+          "REM": 4
+        },
+        "milestones": {
+          "step_1": -0.177369,
+          "step_16": -0.152333,
+          "step_32": -0.146886,
+          "step_48": -0.098426,
+          "step_64": -0.097826
+        },
+        "elapsed_sec": 263.32
+      }
+    },
+    {
+      "scenario_id": "T4_unseen_res_56x28x8",
+      "suite": "blind",
+      "resolution": [
+        56,
+        28,
+        8
+      ],
+      "bc_type": "RAIL_XY",
+      "simp3d": {
+        "iterations": 50,
+        "elapsed_sec": 166.12,
+        "continuous": {
+          "score": 0.450235,
+          "volume_pct": 13.5,
+          "compliance": 561.45,
+          "max_displacement": 21.14
+        },
+        "bin_05": {
+          "score": -0.06572,
+          "fem_reward": -0.06572,
+          "connected": true,
+          "volume_pct": 11.93,
+          "compliance": 21644.28,
+          "max_displacement": 4694.39,
+          "hollow_pct": 53.02,
+          "inertia_y": 0.4938,
+          "n_islands": 1,
+          "loose_voxels": 0
+        },
+        "bin_topv": {
+          "score": 0.505048,
+          "fem_reward": 0.505048,
+          "connected": true,
+          "volume_pct": 13.9,
+          "compliance": 366.38,
+          "max_displacement": 13.57,
+          "hollow_pct": 48.87,
+          "inertia_y": 0.4839,
+          "n_islands": 1,
+          "loose_voxels": 0
+        },
+        "bin_topv_no_halo": {
+          "score": -0.099439,
+          "fem_reward": -0.099439,
+          "connected": true,
+          "volume_pct": 13.5,
+          "compliance": 20896.66,
+          "max_displacement": 4635.46,
+          "hollow_pct": 49.77,
+          "inertia_y": 0.4906,
+          "n_islands": 1,
+          "loose_voxels": 0
+        }
+      },
+      "uniform_geodesic": {
+        "score": -0.017127,
+        "fem_reward": -0.017127,
+        "connected": true,
+        "volume_pct": 13.0,
+        "compliance": 13188.77,
+        "max_displacement": 422.92,
+        "hollow_pct": 0.14,
+        "inertia_y": 0.0654,
+        "n_islands": 1,
+        "loose_voxels": 0
+      },
+      "ea_hc_64": {
+        "score": 0.008896,
+        "fem_reward": 0.008896,
+        "connected": true,
+        "volume_pct": 12.62,
+        "compliance": 11835.45,
+        "max_displacement": 396.51,
+        "hollow_pct": 1.22,
+        "inertia_y": 0.0592,
+        "n_islands": 1,
+        "loose_voxels": 0,
+        "fem_calls": 64,
+        "accepted_steps": 10,
+        "accepted_by_op": {
+          "SWAP": 6,
+          "ADD": 1,
+          "REM": 3
+        },
+        "milestones": {
+          "step_1": -0.017127,
+          "step_16": -0.009466,
+          "step_32": -0.001239,
+          "step_48": 0.00079,
+          "step_64": 0.008896
+        },
+        "elapsed_sec": 205.42
+      }
+    },
+    {
+      "scenario_id": "T5_bridge_mbb_asymmetric",
+      "suite": "blind",
+      "resolution": [
+        64,
+        32,
+        8
+      ],
+      "bc_type": "BRIDGE_MBB",
+      "simp3d": {
+        "iterations": 50,
+        "elapsed_sec": 227.84,
+        "continuous": {
+          "score": 0.812512,
+          "volume_pct": 13.5,
+          "compliance": 41.45,
+          "max_displacement": 2.83
+        },
+        "bin_05": {
+          "score": 0.828272,
+          "fem_reward": 0.828272,
+          "connected": true,
+          "volume_pct": 12.06,
+          "compliance": 59.16,
+          "max_displacement": 212.45,
+          "hollow_pct": 42.32,
+          "inertia_y": 0.5068,
+          "n_islands": 1,
+          "loose_voxels": 0
+        },
+        "bin_topv": {
+          "score": 0.811713,
+          "fem_reward": 0.811713,
+          "connected": true,
+          "volume_pct": 13.53,
+          "compliance": 29.2,
+          "max_displacement": 1.78,
+          "hollow_pct": 40.9,
+          "inertia_y": 0.4958,
+          "n_islands": 1,
+          "loose_voxels": 0
+        },
+        "bin_topv_no_halo": {
+          "score": 0.812476,
+          "fem_reward": 0.812476,
+          "connected": true,
+          "volume_pct": 13.5,
+          "compliance": 38.61,
+          "max_displacement": 172.41,
+          "hollow_pct": 40.9,
+          "inertia_y": 0.4954,
+          "n_islands": 1,
+          "loose_voxels": 0
+        }
+      },
+      "uniform_geodesic": {
+        "score": 0.557638,
+        "fem_reward": 0.557638,
+        "connected": true,
+        "volume_pct": 13.0,
+        "compliance": 300.71,
+        "max_displacement": 19.74,
+        "hollow_pct": 2.15,
+        "inertia_y": 0.6336,
+        "n_islands": 1,
+        "loose_voxels": 0
+      },
+      "ea_hc_64": {
+        "score": 0.631819,
+        "fem_reward": 0.631819,
+        "connected": true,
+        "volume_pct": 12.32,
+        "compliance": 206.55,
+        "max_displacement": 16.27,
+        "hollow_pct": 2.54,
+        "inertia_y": 0.6171,
+        "n_islands": 1,
+        "loose_voxels": 0,
+        "fem_calls": 64,
+        "accepted_steps": 15,
+        "accepted_by_op": {
+          "SWAP": 3,
+          "ADD": 5,
+          "REM": 7
+        },
+        "milestones": {
+          "step_1": 0.557638,
+          "step_16": 0.60671,
+          "step_32": 0.62864,
+          "step_48": 0.631819,
+          "step_64": 0.631819
+        },
+        "elapsed_sec": 235.32
+      }
+    },
+    {
+      "scenario_id": "T6_corner_l_3d_angled",
+      "suite": "blind",
+      "resolution": [
+        64,
+        32,
+        8
+      ],
+      "bc_type": "CORNER_L",
+      "simp3d": {
+        "iterations": 50,
+        "elapsed_sec": 235.73,
+        "continuous": {
+          "score": 0.533185,
+          "volume_pct": 13.5,
+          "compliance": 325.32,
+          "max_displacement": 16.95
+        },
+        "bin_05": {
+          "score": 0.015207,
+          "fem_reward": 0.015207,
+          "connected": true,
+          "volume_pct": 12.19,
+          "compliance": 12175.65,
+          "max_displacement": 3368.74,
+          "hollow_pct": 31.79,
+          "inertia_y": 0.3132,
+          "n_islands": 1,
+          "loose_voxels": 0
+        },
+        "bin_topv": {
+          "score": 0.577386,
+          "fem_reward": 0.577386,
+          "connected": true,
+          "volume_pct": 13.7,
+          "compliance": 235.52,
+          "max_displacement": 15.31,
+          "hollow_pct": 28.61,
+          "inertia_y": 0.3037,
+          "n_islands": 1,
+          "loose_voxels": 0
+        },
+        "bin_topv_no_halo": {
+          "score": 0.016006,
+          "fem_reward": 0.016006,
+          "connected": true,
+          "volume_pct": 13.5,
+          "compliance": 9770.45,
+          "max_displacement": 3285.38,
+          "hollow_pct": 29.11,
+          "inertia_y": 0.3056,
+          "n_islands": 1,
+          "loose_voxels": 0
+        }
+      },
+      "uniform_geodesic": {
+        "score": -0.023616,
+        "fem_reward": -0.023616,
+        "connected": true,
+        "volume_pct": 13.0,
+        "compliance": 13767.92,
+        "max_displacement": 562.38,
+        "hollow_pct": 0.73,
+        "inertia_y": 0.4316,
+        "n_islands": 1,
+        "loose_voxels": 0
+      },
+      "ea_hc_64": {
+        "score": 0.164523,
+        "fem_reward": 0.164523,
+        "connected": true,
+        "volume_pct": 12.37,
+        "compliance": 4432.71,
+        "max_displacement": 213.38,
+        "hollow_pct": 2.2,
+        "inertia_y": 0.5078,
+        "n_islands": 1,
+        "loose_voxels": 0,
+        "fem_calls": 64,
+        "accepted_steps": 18,
+        "accepted_by_op": {
+          "SWAP": 11,
+          "ADD": 2,
+          "REM": 5
+        },
+        "milestones": {
+          "step_1": -0.023616,
+          "step_16": 0.044247,
+          "step_32": 0.143446,
+          "step_48": 0.160863,
+          "step_64": 0.164523
+        },
+        "elapsed_sec": 251.85
+      }
+    },
+    {
+      "scenario_id": "G1_dual_pad_angled",
+      "suite": "ood",
+      "resolution": [
+        64,
+        32,
+        8
+      ],
+      "bc_type": "DUAL_PAD_CLAMP",
+      "simp3d": {
+        "iterations": 40,
+        "elapsed_sec": 186.66,
+        "continuous": {
+          "score": 0.538209,
+          "volume_pct": 13.5,
+          "compliance": 314.75,
+          "max_displacement": 11.99
+        },
+        "bin_05": {
+          "score": 0.612194,
+          "fem_reward": 0.612194,
+          "connected": true,
+          "volume_pct": 12.09,
+          "compliance": 243.91,
+          "max_displacement": 9.57,
+          "hollow_pct": 54.03,
+          "inertia_y": 0.5146,
+          "n_islands": 1,
+          "loose_voxels": 0
+        },
+        "bin_topv": {
+          "score": 0.594687,
+          "fem_reward": 0.594687,
+          "connected": true,
+          "volume_pct": 13.5,
+          "compliance": 217.04,
+          "max_displacement": 8.91,
+          "hollow_pct": 51.72,
+          "inertia_y": 0.5075,
+          "n_islands": 1,
+          "loose_voxels": 0
+        }
+      },
+      "uniform_geodesic": {
+        "score": 0.123659,
+        "fem_reward": 0.123659,
+        "connected": true,
+        "volume_pct": 13.0,
+        "compliance": 5224.97,
+        "max_displacement": 173.76,
+        "hollow_pct": 58.9,
+        "inertia_y": 0.4843,
+        "n_islands": 1,
+        "loose_voxels": 0
+      },
+      "ea_hc_64": {
+        "score": 0.15068,
+        "fem_reward": 0.15068,
+        "connected": true,
+        "volume_pct": 11.98,
+        "compliance": 5177.53,
+        "max_displacement": 174.87,
+        "hollow_pct": 60.1,
+        "inertia_y": 0.4986,
+        "n_islands": 1,
+        "loose_voxels": 0,
+        "fem_calls": 64,
+        "accepted_steps": 10,
+        "accepted_by_op": {
+          "SWAP": 3,
+          "ADD": 1,
+          "REM": 6
+        },
+        "milestones": {
+          "step_1": 0.123659,
+          "step_16": 0.13504,
+          "step_32": 0.140464,
+          "step_48": 0.143404,
+          "step_64": 0.15068
+        },
+        "elapsed_sec": 281.25
+      }
+    },
+    {
+      "scenario_id": "G2_bridge_mbb",
+      "suite": "ood",
+      "resolution": [
+        64,
+        32,
+        8
+      ],
+      "bc_type": "BRIDGE_MBB",
+      "simp3d": {
+        "iterations": 40,
+        "elapsed_sec": 186.6,
+        "continuous": {
+          "score": 0.810414,
+          "volume_pct": 13.5,
+          "compliance": 52.51,
+          "max_displacement": 1.85
+        },
+        "bin_05": {
+          "score": 0.844977,
+          "fem_reward": 0.844977,
+          "connected": true,
+          "volume_pct": 12.2,
+          "compliance": 42.63,
+          "max_displacement": 1.71,
+          "hollow_pct": 41.62,
+          "inertia_y": 0.5198,
+          "n_islands": 1,
+          "loose_voxels": 0
+        },
+        "bin_topv": {
+          "score": 0.812476,
+          "fem_reward": 0.812476,
+          "connected": true,
+          "volume_pct": 13.5,
+          "compliance": 38.27,
+          "max_displacement": 1.66,
+          "hollow_pct": 39.5,
+          "inertia_y": 0.5124,
+          "n_islands": 1,
+          "loose_voxels": 0
+        }
+      },
+      "uniform_geodesic": {
+        "score": 0.455651,
+        "fem_reward": 0.455651,
+        "connected": true,
+        "volume_pct": 13.0,
+        "compliance": 588.21,
+        "max_displacement": 23.8,
+        "hollow_pct": 2.15,
+        "inertia_y": 0.6336,
+        "n_islands": 1,
+        "loose_voxels": 0
+      },
+      "ea_hc_64": {
+        "score": 0.493716,
+        "fem_reward": 0.493716,
+        "connected": true,
+        "volume_pct": 12.22,
+        "compliance": 520.69,
+        "max_displacement": 26.8,
+        "hollow_pct": 3.23,
+        "inertia_y": 0.6249,
+        "n_islands": 1,
+        "loose_voxels": 0,
+        "fem_calls": 64,
+        "accepted_steps": 15,
+        "accepted_by_op": {
+          "SWAP": 9,
+          "ADD": 1,
+          "REM": 5
+        },
+        "milestones": {
+          "step_1": 0.455651,
+          "step_16": 0.484767,
+          "step_32": 0.489625,
+          "step_48": 0.493716,
+          "step_64": 0.493716
+        },
+        "elapsed_sec": 241.68
+      }
+    },
+    {
+      "scenario_id": "G3_keepout_window",
+      "suite": "ood",
+      "resolution": [
+        64,
+        32,
+        8
+      ],
+      "bc_type": "KEEPOUT_WINDOW",
+      "simp3d": {
+        "iterations": 40,
+        "elapsed_sec": 183.99,
+        "continuous": {
+          "score": 0.453932,
+          "volume_pct": 13.5,
+          "compliance": 548.0,
+          "max_displacement": 17.98
+        },
+        "bin_05": {
+          "score": 0.526107,
+          "fem_reward": 0.526107,
+          "connected": true,
+          "volume_pct": 12.44,
+          "compliance": 405.83,
+          "max_displacement": 13.44,
+          "hollow_pct": 44.26,
+          "inertia_y": 0.4233,
+          "n_islands": 1,
+          "loose_voxels": 0
+        },
+        "bin_topv": {
+          "score": 0.51344,
+          "fem_reward": 0.51344,
+          "connected": true,
+          "volume_pct": 13.5,
+          "compliance": 370.4,
+          "max_displacement": 12.2,
+          "hollow_pct": 42.69,
+          "inertia_y": 0.4164,
+          "n_islands": 1,
+          "loose_voxels": 0
+        }
+      },
+      "uniform_geodesic": {
+        "score": -0.165997,
+        "fem_reward": -0.165997,
+        "connected": true,
+        "volume_pct": 13.0,
+        "compliance": 35129.34,
+        "max_displacement": 1142.07,
+        "hollow_pct": 0.0,
+        "inertia_y": 0.1136,
+        "n_islands": 1,
+        "loose_voxels": 0
+      },
+      "ea_hc_64": {
+        "score": -0.121287,
+        "fem_reward": -0.121287,
+        "connected": true,
+        "volume_pct": 12.41,
+        "compliance": 28825.72,
+        "max_displacement": 944.96,
+        "hollow_pct": 1.89,
+        "inertia_y": 0.1252,
+        "n_islands": 1,
+        "loose_voxels": 0,
+        "fem_calls": 64,
+        "accepted_steps": 12,
+        "accepted_by_op": {
+          "SWAP": 8,
+          "ADD": 1,
+          "REM": 3
+        },
+        "milestones": {
+          "step_1": -0.165997,
+          "step_16": -0.13418,
+          "step_32": -0.132722,
+          "step_48": -0.125437,
+          "step_64": -0.121287
+        },
+        "elapsed_sec": 264.76
+      }
+    },
+    {
+      "scenario_id": "G4_thick_3d_48x24x12",
+      "suite": "ood",
+      "resolution": [
+        48,
+        24,
+        12
+      ],
+      "bc_type": "FULL_CLAMP",
+      "simp3d": {
+        "iterations": 37,
+        "elapsed_sec": 130.99,
+        "continuous": {
+          "score": 0.598675,
+          "volume_pct": 13.5,
+          "compliance": 211.44,
+          "max_displacement": 9.19
+        },
+        "bin_05": {
+          "score": 0.666031,
+          "fem_reward": 0.666031,
+          "connected": true,
+          "volume_pct": 12.0,
+          "compliance": 173.72,
+          "max_displacement": 7.91,
+          "hollow_pct": 46.76,
+          "inertia_y": 0.478,
+          "n_islands": 1,
+          "loose_voxels": 0
+        },
+        "bin_topv": {
+          "score": 0.648481,
+          "fem_reward": 0.648481,
+          "connected": true,
+          "volume_pct": 13.5,
+          "compliance": 152.42,
+          "max_displacement": 7.36,
+          "hollow_pct": 42.39,
+          "inertia_y": 0.4728,
+          "n_islands": 1,
+          "loose_voxels": 0
+        }
+      },
+      "uniform_geodesic": {
+        "score": 0.233851,
+        "fem_reward": 0.233851,
+        "connected": true,
+        "volume_pct": 13.0,
+        "compliance": 2531.31,
+        "max_displacement": 103.86,
+        "hollow_pct": 0.0,
+        "inertia_y": 0.036,
+        "n_islands": 1,
+        "loose_voxels": 0
+      },
+      "ea_hc_64": {
+        "score": 0.272527,
+        "fem_reward": 0.272527,
+        "connected": true,
+        "volume_pct": 11.52,
+        "compliance": 2501.77,
+        "max_displacement": 106.03,
+        "hollow_pct": 0.46,
+        "inertia_y": 0.0383,
+        "n_islands": 1,
+        "loose_voxels": 0,
+        "fem_calls": 64,
+        "accepted_steps": 16,
+        "accepted_by_op": {
+          "SWAP": 4,
+          "ADD": 3,
+          "REM": 9
+        },
+        "milestones": {
+          "step_1": 0.233851,
+          "step_16": 0.257599,
+          "step_32": 0.263889,
+          "step_48": 0.268867,
+          "step_64": 0.272527
+        },
+        "elapsed_sec": 191.98
+      }
+    },
+    {
+      "scenario_id": "S1_cantilever_long_center",
+      "suite": "canonical",
+      "resolution": [
+        64,
+        32,
+        8
+      ],
+      "bc_type": "FULL_CLAMP",
+      "simp3d": {
+        "iterations": 40,
+        "elapsed_sec": 183.11,
+        "continuous": {
+          "score": 0.532284,
+          "volume_pct": 13.5,
+          "compliance": 327.26,
+          "max_displacement": 13.65
+        },
+        "bin_05": {
+          "score": 0.610114,
+          "fem_reward": 0.610114,
+          "connected": true,
+          "volume_pct": 11.69,
+          "compliance": 263.94,
+          "max_displacement": 11.33,
+          "hollow_pct": 58.79,
+          "inertia_y": 0.496,
+          "n_islands": 1,
+          "loose_voxels": 0
+        },
+        "bin_topv": {
+          "score": 0.589236,
+          "fem_reward": 0.589236,
+          "connected": true,
+          "volume_pct": 13.5,
+          "compliance": 224.96,
+          "max_displacement": 9.56,
+          "hollow_pct": 55.99,
+          "inertia_y": 0.4877,
+          "n_islands": 1,
+          "loose_voxels": 0
+        }
+      },
+      "uniform_geodesic": {
+        "score": 0.070238,
+        "fem_reward": 0.070238,
+        "connected": true,
+        "volume_pct": 13.0,
+        "compliance": 7425.3,
+        "max_displacement": 295.89,
+        "hollow_pct": 0.0,
+        "inertia_y": 0.0145,
+        "n_islands": 1,
+        "loose_voxels": 0
+      },
+      "ea_hc_64": {
+        "score": 0.111921,
+        "fem_reward": 0.111921,
+        "connected": true,
+        "volume_pct": 12.32,
+        "compliance": 6316.09,
+        "max_displacement": 253.25,
+        "hollow_pct": 0.0,
+        "inertia_y": 0.0153,
+        "n_islands": 1,
+        "loose_voxels": 0,
+        "fem_calls": 64,
+        "accepted_steps": 16,
+        "accepted_by_op": {
+          "SWAP": 4,
+          "ADD": 4,
+          "REM": 8
+        },
+        "milestones": {
+          "step_1": 0.070238,
+          "step_16": 0.09346,
+          "step_32": 0.10063,
+          "step_48": 0.104923,
+          "step_64": 0.111921
+        },
+        "elapsed_sec": 241.02
+      }
+    },
+    {
+      "scenario_id": "S2_cantilever_tip_bottom",
+      "suite": "canonical",
+      "resolution": [
+        64,
+        32,
+        8
+      ],
+      "bc_type": "FULL_CLAMP",
+      "simp3d": {
+        "iterations": 40,
+        "elapsed_sec": 191.36,
+        "continuous": {
+          "score": 0.524801,
+          "volume_pct": 13.5,
+          "compliance": 343.77,
+          "max_displacement": 15.03
+        },
+        "bin_05": {
+          "score": 0.602524,
+          "fem_reward": 0.602524,
+          "connected": true,
+          "volume_pct": 11.9,
+          "compliance": 268.15,
+          "max_displacement": 11.39,
+          "hollow_pct": 56.62,
+          "inertia_y": 0.514,
+          "n_islands": 1,
+          "loose_voxels": 0
+        },
+        "bin_topv": {
+          "score": 0.584574,
+          "fem_reward": 0.584574,
+          "connected": true,
+          "volume_pct": 13.5,
+          "compliance": 231.97,
+          "max_displacement": 9.83,
+          "hollow_pct": 54.53,
+          "inertia_y": 0.507,
+          "n_islands": 1,
+          "loose_voxels": 0
+        }
+      },
+      "uniform_geodesic": {
+        "score": 0.047929,
+        "fem_reward": 0.047929,
+        "connected": true,
+        "volume_pct": 13.0,
+        "compliance": 8599.13,
+        "max_displacement": 346.33,
+        "hollow_pct": 0.2,
+        "inertia_y": 0.0625,
+        "n_islands": 1,
+        "loose_voxels": 0
+      },
+      "ea_hc_64": {
+        "score": 0.076641,
+        "fem_reward": 0.076641,
+        "connected": true,
+        "volume_pct": 12.37,
+        "compliance": 7902.44,
+        "max_displacement": 352.9,
+        "hollow_pct": 0.86,
+        "inertia_y": 0.0601,
+        "n_islands": 1,
+        "loose_voxels": 0,
+        "fem_calls": 64,
+        "accepted_steps": 14,
+        "accepted_by_op": {
+          "SWAP": 9,
+          "ADD": 1,
+          "REM": 4
+        },
+        "milestones": {
+          "step_1": 0.047929,
+          "step_16": 0.063351,
+          "step_32": 0.070601,
+          "step_48": 0.073714,
+          "step_64": 0.076641
+        },
+        "elapsed_sec": 264.06
+      }
+    },
+    {
+      "scenario_id": "S3_cantilever_midspan_top",
+      "suite": "canonical",
+      "resolution": [
+        64,
+        32,
+        8
+      ],
+      "bc_type": "FULL_CLAMP",
+      "simp3d": {
+        "iterations": 40,
+        "elapsed_sec": 166.98,
+        "continuous": {
+          "score": 0.621952,
+          "volume_pct": 13.5,
+          "compliance": 181.43,
+          "max_displacement": 7.36
+        },
+        "bin_05": {
+          "score": 0.689034,
+          "fem_reward": 0.689034,
+          "connected": true,
+          "volume_pct": 12.1,
+          "compliance": 146.83,
+          "max_displacement": 6.69,
+          "hollow_pct": 40.64,
+          "inertia_y": 0.4167,
+          "n_islands": 1,
+          "loose_voxels": 0
+        },
+        "bin_topv": {
+          "score": 0.672955,
+          "fem_reward": 0.672955,
+          "connected": true,
+          "volume_pct": 13.5,
+          "compliance": 129.69,
+          "max_displacement": 5.43,
+          "hollow_pct": 39.06,
+          "inertia_y": 0.4109,
+          "n_islands": 1,
+          "loose_voxels": 0
+        }
+      },
+      "uniform_geodesic": {
+        "score": 0.171308,
+        "fem_reward": 0.171308,
+        "connected": true,
+        "volume_pct": 13.0,
+        "compliance": 3818.93,
+        "max_displacement": 187.86,
+        "hollow_pct": 0.41,
+        "inertia_y": 0.099,
+        "n_islands": 1,
+        "loose_voxels": 0
+      },
+      "ea_hc_64": {
+        "score": 0.227111,
+        "fem_reward": 0.227111,
+        "connected": true,
+        "volume_pct": 13.2,
+        "compliance": 2561.85,
+        "max_displacement": 135.21,
+        "hollow_pct": 1.91,
+        "inertia_y": 0.0771,
+        "n_islands": 1,
+        "loose_voxels": 0,
+        "fem_calls": 64,
+        "accepted_steps": 16,
+        "accepted_by_op": {
+          "SWAP": 8,
+          "ADD": 4,
+          "REM": 4
+        },
+        "milestones": {
+          "step_1": 0.171308,
+          "step_16": 0.18961,
+          "step_32": 0.198975,
+          "step_48": 0.221284,
+          "step_64": 0.227111
+        },
+        "elapsed_sec": 232.18
+      }
+    },
+    {
+      "scenario_id": "S4_rail_xy_center",
+      "suite": "canonical",
+      "resolution": [
+        64,
+        32,
+        8
+      ],
+      "bc_type": "RAIL_XY",
+      "simp3d": {
+        "iterations": 39,
+        "elapsed_sec": 180.53,
+        "continuous": {
+          "score": 0.484596,
+          "volume_pct": 13.5,
+          "compliance": 447.88,
+          "max_displacement": 15.22
+        },
+        "bin_05": {
+          "score": 0.558352,
+          "fem_reward": 0.558352,
+          "connected": true,
+          "volume_pct": 11.82,
+          "compliance": 363.28,
+          "max_displacement": 12.24,
+          "hollow_pct": 56.29,
+          "inertia_y": 0.4829,
+          "n_islands": 1,
+          "loose_voxels": 0
+        },
+        "bin_topv": {
+          "score": 0.540828,
+          "fem_reward": 0.540828,
+          "connected": true,
+          "volume_pct": 13.5,
+          "compliance": 309.33,
+          "max_displacement": 10.35,
+          "hollow_pct": 52.04,
+          "inertia_y": 0.481,
+          "n_islands": 1,
+          "loose_voxels": 0
+        }
+      },
+      "uniform_geodesic": {
+        "score": -0.004309,
+        "fem_reward": -0.004309,
+        "connected": true,
+        "volume_pct": 13.0,
+        "compliance": 12125.62,
+        "max_displacement": 403.09,
+        "hollow_pct": 0.0,
+        "inertia_y": 0.0162,
+        "n_islands": 1,
+        "loose_voxels": 0
+      },
+      "ea_hc_64": {
+        "score": 0.062756,
+        "fem_reward": 0.062756,
+        "connected": true,
+        "volume_pct": 11.44,
+        "compliance": 10085.49,
+        "max_displacement": 346.34,
+        "hollow_pct": 0.0,
+        "inertia_y": 0.0176,
+        "n_islands": 1,
+        "loose_voxels": 0,
+        "fem_calls": 64,
+        "accepted_steps": 17,
+        "accepted_by_op": {
+          "SWAP": 5,
+          "ADD": 3,
+          "REM": 9
+        },
+        "milestones": {
+          "step_1": -0.004309,
+          "step_16": 0.0346,
+          "step_32": 0.055452,
+          "step_48": 0.05946,
+          "step_64": 0.062756
+        },
+        "elapsed_sec": 293.73
+      }
+    },
+    {
+      "scenario_id": "S5_rail_xy_3d_eccentric",
+      "suite": "canonical",
+      "resolution": [
+        64,
+        32,
+        8
+      ],
+      "bc_type": "RAIL_XY",
+      "simp3d": {
+        "iterations": 39,
+        "elapsed_sec": 176.03,
+        "continuous": {
+          "score": 0.541505,
+          "volume_pct": 13.5,
+          "compliance": 307.99,
+          "max_displacement": 11.85
+        },
+        "bin_05": {
+          "score": 0.604291,
+          "fem_reward": 0.604291,
+          "connected": true,
+          "volume_pct": 12.55,
+          "compliance": 238.29,
+          "max_displacement": 10.05,
+          "hollow_pct": 49.66,
+          "inertia_y": 0.4675,
+          "n_islands": 1,
+          "loose_voxels": 0
+        },
+        "bin_topv": {
+          "score": 0.592766,
+          "fem_reward": 0.592766,
+          "connected": true,
+          "volume_pct": 13.5,
+          "compliance": 219.8,
+          "max_displacement": 9.58,
+          "hollow_pct": 48.04,
+          "inertia_y": 0.4633,
+          "n_islands": 1,
+          "loose_voxels": 0
+        }
+      },
+      "uniform_geodesic": {
+        "score": 0.086762,
+        "fem_reward": 0.086762,
+        "connected": true,
+        "volume_pct": 13.0,
+        "compliance": 6660.41,
+        "max_displacement": 260.66,
+        "hollow_pct": 0.0,
+        "inertia_y": 0.0371,
+        "n_islands": 1,
+        "loose_voxels": 0
+      },
+      "ea_hc_64": {
+        "score": 0.128767,
+        "fem_reward": 0.128767,
+        "connected": true,
+        "volume_pct": 12.63,
+        "compliance": 5365.94,
+        "max_displacement": 216.78,
+        "hollow_pct": 0.18,
+        "inertia_y": 0.0308,
+        "n_islands": 1,
+        "loose_voxels": 0,
+        "fem_calls": 64,
+        "accepted_steps": 17,
+        "accepted_by_op": {
+          "SWAP": 8,
+          "ADD": 3,
+          "REM": 6
+        },
+        "milestones": {
+          "step_1": 0.086762,
+          "step_16": 0.102343,
+          "step_32": 0.113886,
+          "step_48": 0.122492,
+          "step_64": 0.128767
+        },
+        "elapsed_sec": 280.53
+      }
+    },
+    {
+      "scenario_id": "S6_short_deep_clamp",
+      "suite": "canonical",
+      "resolution": [
+        64,
+        32,
+        8
+      ],
+      "bc_type": "FULL_CLAMP",
+      "simp3d": {
+        "iterations": 40,
+        "elapsed_sec": 159.69,
+        "continuous": {
+          "score": 0.731915,
+          "volume_pct": 13.5,
+          "compliance": 88.01,
+          "max_displacement": 3.95
+        },
+        "bin_05": {
+          "score": 0.786528,
+          "fem_reward": 0.786528,
+          "connected": true,
+          "volume_pct": 12.59,
+          "compliance": 71.42,
+          "max_displacement": 3.19,
+          "hollow_pct": 29.95,
+          "inertia_y": 0.3432,
+          "n_islands": 1,
+          "loose_voxels": 0
+        },
+        "bin_topv": {
+          "score": 0.776316,
+          "fem_reward": 0.776316,
+          "connected": true,
+          "volume_pct": 13.5,
+          "compliance": 65.71,
+          "max_displacement": 3.02,
+          "hollow_pct": 28.03,
+          "inertia_y": 0.3398,
+          "n_islands": 1,
+          "loose_voxels": 0
+        }
+      },
+      "uniform_geodesic": {
+        "score": 0.33664,
+        "fem_reward": 0.33664,
+        "connected": true,
+        "volume_pct": 13.0,
+        "compliance": 1286.96,
+        "max_displacement": 74.05,
+        "hollow_pct": 0.0,
+        "inertia_y": 0.0222,
+        "n_islands": 1,
+        "loose_voxels": 0
+      },
+      "ea_hc_64": {
+        "score": 0.381093,
+        "fem_reward": 0.381093,
+        "connected": true,
+        "volume_pct": 12.41,
+        "compliance": 1057.81,
+        "max_displacement": 64.0,
+        "hollow_pct": 0.24,
+        "inertia_y": 0.0245,
+        "n_islands": 1,
+        "loose_voxels": 0,
+        "fem_calls": 64,
+        "accepted_steps": 17,
+        "accepted_by_op": {
+          "SWAP": 8,
+          "ADD": 3,
+          "REM": 6
+        },
+        "milestones": {
+          "step_1": 0.33664,
+          "step_16": 0.352576,
+          "step_32": 0.362778,
+          "step_48": 0.367227,
+          "step_64": 0.381093
+        },
+        "elapsed_sec": 195.99
+      }
+    }
+  ]
+}
