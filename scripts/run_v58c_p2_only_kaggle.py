@@ -101,17 +101,17 @@ def main() -> None:
     for d in (work, arm_c1_dir, arm_c2_dir, soup_dir, eval_dir):
         d.mkdir(parents=True, exist_ok=True)
 
-    init_ckpt = args.init_checkpoint or find_first(roots, "v57_gen16_best.pt")
+    init_ckpt = args.init_checkpoint or find_first(["v57_gen16_best.pt"], roots)
     assert init_ckpt is not None and init_ckpt.exists(), "v57_gen16_best.pt not found!"
-    warmup_db = args.warmup_db or find_first(roots, "warmup_v3_3_kaggle.db")
+    warmup_db = args.warmup_db or find_first(["warmup_v3_3_kaggle.db"], roots)
     assert warmup_db is not None and warmup_db.exists(), "warmup_v3_3_kaggle.db not found!"
-    split_json = args.split_json or find_first(roots, "split_v3_3.json")
-    v58_db = args.v58_mbb_db or find_first(roots, "selfplay_v58_mbb.db")
+    split_json = args.split_json or find_first(["split_v3_3.json"], roots)
+    v58_db = args.v58_mbb_db or find_first(["selfplay_v58_mbb.db"], roots)
     assert v58_db is not None and v58_db.exists(), "selfplay_v58_mbb.db not found!"
 
     found_dbs: List[Tuple[str, Path]] = []
     for name in ("selfplay_v56_gen14.db", "selfplay_v57_gen15.db", "selfplay_v57_gen16.db"):
-        p = find_first(roots, name)
+        p = find_first([name], roots)
         if p is not None and p.exists():
             found_dbs.append((name, p))
     found_dbs.append(("selfplay_v58_mbb.db", v58_db))
