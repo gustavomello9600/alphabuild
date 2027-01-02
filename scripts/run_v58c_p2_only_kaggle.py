@@ -35,6 +35,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import subprocess
 import sys
 import time
@@ -98,8 +99,17 @@ def main() -> None:
     arm_c2_dir = work / "train_armC2_p2_val"
     soup_dir = work / "soups"
     eval_dir = work / "v58c_eval"
-    for d in (work, arm_c1_dir, arm_c2_dir, soup_dir, eval_dir):
+    input_cache = work / "input_cache"
+    for d in (work, arm_c1_dir, arm_c2_dir, soup_dir, eval_dir, input_cache):
         d.mkdir(parents=True, exist_ok=True)
+
+    def _cache_input(src: Path) -> Path:
+        """Copy read-only /kaggle/input DBs to writable work dir (SQLite WAL open needs writable dir)."""
+        dst = input_cache / src.name
+        if not dst.exists() or dst.stat().st_size != src.stat().st_size:
+            print(f"[CACHE-INPUT] {src} -> {dst} ({src.stat().st_size / 1e9:.2f} GB)", flush=True)
+            shutil.copy2(src, dst)
+        return dst
 
     init_ckpt = args.init_checkpoint or find_first(["v57_gen16_best.pt"], roots)
     assert init_ckpt is not None and init_ckpt.exists(), "v57_gen16_best.pt not found!"
@@ -115,6 +125,14 @@ def main() -> None:
         if p is not None and p.exists():
             found_dbs.append((name, p))
     found_dbs.append(("selfplay_v58_mbb.db", v58_db))
+
+    # Cache all inputs to writable /kaggle/working before SQLite/DDP reads (fixes
+    # sqlite3.OperationalError: unable to open database file on read-only input mounts).
+    found_dbs = [(nm, _cache_input(p)) for nm, p in found_dbs]
+    init_ckpt = _cache_input(init_ckpt)
+    warmup_db = _cache_input(warmup_db)
+    if split_json is not None and split_json.exists():
+        split_json = _cache_input(split_json)
 
     # Optional on-distribution open-tie MBB collection (PURE P1 without P1 heuristics + P2 tied-arch tournament!)
     if int(args.collect_open_tie_mbb) > 0:
