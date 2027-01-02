@@ -102,6 +102,8 @@ class SelfPlayDataset(Dataset):
         db_recency_weights: Optional[Sequence[float]] = None,
         multisup_p1_weight: float = 1.0,
         bc_policy_weights: Optional[Dict[str, float]] = None,
+        bc_p2_only: bool = False,
+        p1_policy_exclude_db_indices: Sequence[int] = (),
         strict_stop_filter: bool = False,
         stop_max_volume: float = 0.140,
         stop_min_hollow: float = 0.20,
@@ -144,6 +146,8 @@ class SelfPlayDataset(Dataset):
             for k, v in (bc_policy_weights or {}).items()
             if str(k).strip()
         }
+        self.bc_p2_only = bool(bc_p2_only)
+        self.p1_policy_exclude_db_indices = {int(i) for i in p1_policy_exclude_db_indices}
         self.strict_stop_filter = bool(strict_stop_filter)
         self.stop_max_volume = float(stop_max_volume)
         self.stop_min_hollow = float(stop_min_hollow)
@@ -396,7 +400,8 @@ class SelfPlayDataset(Dataset):
                         if has_visits:
                             if phase_str == "GROWTH":
                                 pol_ok = bool(
-                                    reached_phase2
+                                    (db_idx not in self.p1_policy_exclude_db_indices)
+                                    and reached_phase2
                                     and (fin_score is None or fin_score > -0.80)
                                     and game_p1_hollow_ok
                                     and game_multisup_ok
@@ -559,13 +564,16 @@ class SelfPlayDataset(Dataset):
                 for gid, rec in game_awr_records.items()
             }
             p1_weights_by_gid: Dict[str, float] = {}
-            p1_cap = max(self.awr_clip_max, self.multisup_p1_weight * max_bc_mult * 2.0)
+            if self.bc_p2_only:
+                p1_cap = float(min(4.0, max(self.awr_clip_max, self.multisup_p1_weight * 1.5)))
+            else:
+                p1_cap = max(self.awr_clip_max, self.multisup_p1_weight * max_bc_mult * 2.0)
             for gid in game_awr_records:
                 w_p1 = game_rec_map.get(gid, 1.0)
                 bc_u = str(self.games[gid]["bc_type"]).upper()
                 if bc_u in multisup_bcs:
                     w_p1 = w_p1 * self.multisup_p1_weight
-                if bc_u in self.bc_policy_weights:
+                if (not self.bc_p2_only) and (bc_u in self.bc_policy_weights):
                     w_p1 = w_p1 * self.bc_policy_weights[bc_u]
                 p1_weights_by_gid[gid] = float(min(p1_cap, w_p1))
             self._policy_weights = np.asarray(

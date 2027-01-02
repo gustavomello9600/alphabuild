@@ -141,3 +141,43 @@ def test_selfplay_dataset_bc_policy_weights_boosts_mbb(tmp_path: Path) -> None:
     w_fc_p2 = ds._policy_weights[(ds._game_indices == fc_idx) & (ds._phases == 1)][0]
     assert w_mbb_p1 > w_fc_p1 * 4.0
     assert w_mbb_p2 > w_fc_p2 * 2.5
+
+    # v5.8b safeguard: bc_p2_only must NOT multiply bc_policy_weights onto Phase-1,
+    # and p1_policy_exclude_db_indices=[0] must mask Phase-1 GROWTH policy while keeping Phase-2 intact!
+    ds_p2_only = SelfPlayDataset(
+        [db_path],
+        augment=False,
+        include_probes=False,
+        awr_beta=0.20,
+        multisup_p1_weight=1.3,
+        bc_policy_weights={"BRIDGE_MBB": 2.5},
+        bc_p2_only=True,
+        p1_policy_exclude_db_indices=[0],
+    )
+    mbb_i2 = ds_p2_only._game_idx_to_id.index("g_mbb")
+    fc_i2 = ds_p2_only._game_idx_to_id.index("g_fc")
+    w_mbb_p1_safe = ds_p2_only._policy_weights[(ds_p2_only._game_indices == mbb_i2) & (ds_p2_only._phases == 0)][0]
+    w_fc_p1_safe = ds_p2_only._policy_weights[(ds_p2_only._game_indices == fc_i2) & (ds_p2_only._phases == 0)][0]
+    w_mbb_p2_safe = ds_p2_only._policy_weights[(ds_p2_only._game_indices == mbb_i2) & (ds_p2_only._phases == 1)][0]
+    w_fc_p2_safe = ds_p2_only._policy_weights[(ds_p2_only._game_indices == fc_i2) & (ds_p2_only._phases == 1)][0]
+    # Phase-1 weight must stay bounded at ~1.3x (not 15x!) while Phase-2 keeps the ~2.5x MBB boost
+    assert w_mbb_p1_safe <= 2.0
+    assert abs((w_mbb_p1_safe / w_fc_p1_safe) - 1.3) < 0.05
+    assert w_mbb_p2_safe > w_fc_p2_safe * 2.0
+    # Phase-1 policy mask excluded on db_idx=0 while Phase-2 remains valid
+    p1_flags = ds_p2_only._policy_valid_flag[ds_p2_only._phases == 0]
+    p2_flags = ds_p2_only._policy_valid_flag[ds_p2_only._phases == 1]
+    assert int(p1_flags.sum()) == 0
+    assert int(p2_flags.sum()) == len(p2_flags)
+
+
+def test_v58b_scripts_compile_cleanly() -> None:
+    import py_compile
+
+    for rel in [
+        "alphabuilder/src/neural/selfplay_dataset.py",
+        "scripts/train_selfplay_step.py",
+        "scripts/run_v58b_mbb_kaggle.py",
+        "scripts/build_v58b_mbb_kaggle_notebook.py",
+    ]:
+        py_compile.compile(str(Path(rel)), doraise=True)

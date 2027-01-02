@@ -20,7 +20,7 @@ import random
 import sys
 import time
 import zipfile
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import numpy as np
 import torch
@@ -277,6 +277,9 @@ def _run_epoch(
     bp_empty_aux_prob: float = 0.0,
     lambda_bp_empty: float = 0.50,
     eval_bp_empty: bool = False,
+    anchor_params: Optional[Dict[str, torch.Tensor]] = None,
+    anchor_l2_lambda: float = 0.0,
+    half_epoch_cb: Optional[Callable[[int, int], None]] = None,
 ) -> Dict[str, float]:
     is_train = optimizer is not None
     model.train() if is_train else model.eval()
@@ -311,9 +314,27 @@ def _run_epoch(
     bp0_pct = int(round(min(max(float(bp_empty_aux_prob), 0.0), 1.0) * 100.0))
     use_pairs = bool(is_train and pair_loader is not None and lambda_pair > 0.0 and len(pair_loader) > 0)
     pair_iter = iter(pair_loader) if use_pairs and pair_loader is not None else None
-    n_main_batches = len(loader) if use_pairs else 0
+    n_main_batches = len(loader) if (use_pairs or half_epoch_cb is not None) else 0
+    half_batch_idx = max(0, (n_main_batches // 2) - 1) if (is_train and half_epoch_cb is not None and n_main_batches >= 2) else -1
+    half_saved = False
     n_pair_batches = len(pair_loader) if (use_pairs and pair_loader is not None) else 0
     pair_done = 0
+
+    def _compute_anchor_l2() -> Optional[torch.Tensor]:
+        if not (is_train and anchor_params and anchor_l2_lambda > 0.0):
+            return None
+        raw_m = model.module if hasattr(model, "module") else model
+        acc_l2 = None
+        for pname, p in raw_m.named_parameters():
+            if not p.requires_grad:
+                continue
+            ref = anchor_params.get(pname)
+            if ref is None:
+                continue
+            diff = p.float() - ref
+            term = (diff * diff).sum()
+            acc_l2 = term if acc_l2 is None else (acc_l2 + term)
+        return (float(anchor_l2_lambda) * acc_l2) if acc_l2 is not None else None
 
     ctx = torch.enable_grad() if is_train else torch.no_grad()
     with ctx:
@@ -374,7 +395,7 @@ def _run_epoch(
                     target_op=t_op,
                     op_mask=op_mask,
                     policy_weights=pol_w,
-                    blueprint_weights=pol_w,
+                    blueprint_weights=(torch.clamp(pol_w, max=2.5) if pol_w is not None else None),
                     lambda_policy=lambda_policy,
                     lambda_value=lambda_value,
                     lambda_bp=lambda_bp,
@@ -384,6 +405,9 @@ def _run_epoch(
                     lambda_op=lambda_op,
                     huber_beta=huber_beta,
                 )
+                l2_anc = _compute_anchor_l2()
+                if l2_anc is not None:
+                    loss = loss + l2_anc
 
             if is_train and optimizer is not None:
                 if scaler is not None and use_amp:
@@ -422,8 +446,12 @@ def _run_epoch(
                 optimizer.zero_grad(set_to_none=True)
                 with torch.amp.autocast("cuda", enabled=use_amp):
                     _, _, pred_bp0 = model(state_empty, domain_mask=dm, return_blueprint=True)
-                    bp0_t = blueprint_loss(pred_bp0, t_bp, blueprint_mask=bp_mask, sample_weights=pol_w)
+                    bp0_w = torch.clamp(pol_w, max=2.5) if pol_w is not None else None
+                    bp0_t = blueprint_loss(pred_bp0, t_bp, blueprint_mask=bp_mask, sample_weights=bp0_w)
                     bp0_scaled = float(lambda_bp_empty) * bp0_t
+                    l2_anc_bp = _compute_anchor_l2()
+                    if l2_anc_bp is not None:
+                        bp0_scaled = bp0_scaled + 0.5 * l2_anc_bp
                 if scaler is not None and use_amp:
                     scaler.scale(bp0_scaled).backward()
                     if grad_clip_norm > 0.0:
@@ -487,6 +515,10 @@ def _run_epoch(
                     sum_pair_racc += pm["pair_rank_acc"] * pm["pair_rank_count"]
                     cnt_pair_r += pm["pair_rank_count"]
                     n_pair_samples += float(pbs)
+
+            if is_train and (not half_saved) and half_batch_idx >= 0 and batch_idx >= half_batch_idx and half_epoch_cb is not None:
+                half_saved = True
+                half_epoch_cb(batch_idx + 1, n_main_batches)
 
             if not is_train:
                 top1 = compute_policy_top1_accuracy(pred_pol, t_pol, legal_mask=legal_mask, policy_mask=pol_mask)
@@ -622,7 +654,12 @@ def main() -> None:
     parser.add_argument("--episode-len-norm", action="store_true", default=False, help="Normalize policy gradient weight by 1/n_pol_steps per episode (fixes 96-step heavy-episode bias)")
     parser.add_argument("--db-recency-weights", type=str, default="", help="Optional comma-separated recency multipliers aligned with --selfplay-dbs (e.g. '0.6,1.0,1.5')")
     parser.add_argument("--multisup-p1-weight", type=float, default=1.0, help="Phase-1 GROWTH policy/op loss weight multiplier for multi-support BCs (BRIDGE_MBB, DUAL_PAD_CLAMP) (v5.7b)")
-    parser.add_argument("--bc-policy-weights", type=str, default="", help="Optional comma-separated BC_TYPE:WEIGHT policy/op multipliers (e.g. 'BRIDGE_MBB:3.0') applied to both Phase 1 & Phase 2 (v5.8-MBB)")
+    parser.add_argument("--bc-policy-weights", type=str, default="", help="Optional comma-separated BC_TYPE:WEIGHT policy/op multipliers (e.g. 'BRIDGE_MBB:3.0') applied to Phase 2 (and Phase 1 unless --bc-policy-p2-only)")
+    parser.add_argument("--bc-policy-p2-only", action="store_true", default=False, help="Apply --bc-policy-weights strictly to Phase-2 REFINEMENT (prevents Phase-1 gradient explosion, v5.8b)")
+    parser.add_argument("--p1-policy-exclude-db-indices", type=str, default="", help="Optional comma-separated 0-based DB indices whose Phase-1 GROWTH policy targets are masked (keeps Phase 2, Value, Probes & BP intact, v5.8b)")
+    parser.add_argument("--anchor-l2-lambda", type=float, default=0.0, help="L2-SP continual-learning anchor penalty toward --init-checkpoint weights (prevents catastrophic forgetting, v5.8b)")
+    parser.add_argument("--freeze-encoder", action="store_true", default=False, help="Freeze shared encoder/Transformer backbone (train decoder + value/policy/op/blueprint heads only, v5.8b)")
+    parser.add_argument("--save-half-epoch", action="store_true", default=False, help="Save mid-epoch checkpoint epoch_{N}_half.pt at 50%% of batches per epoch (v5.8b)")
     parser.add_argument("--strict-stop-filter", action="store_true", default=False, help="Block STOP op_target supervision on overweight/MAX_PHASE2_STEPS/low-hollow trajectories (v5.7)")
     parser.add_argument("--stop-max-volume", type=float, default=0.140)
     parser.add_argument("--stop-min-hollow", type=float, default=0.20)
@@ -714,6 +751,10 @@ def main() -> None:
         db_recency_weights=db_rec_weights,
         multisup_p1_weight=args.multisup_p1_weight,
         bc_policy_weights=bc_pol_weights or None,
+        bc_p2_only=args.bc_policy_p2_only,
+        p1_policy_exclude_db_indices=[
+            int(x.strip()) for x in args.p1_policy_exclude_db_indices.split(",") if x.strip()
+        ],
         strict_stop_filter=args.strict_stop_filter,
         stop_max_volume=args.stop_max_volume,
         stop_min_hollow=args.stop_min_hollow,
@@ -865,7 +906,27 @@ def main() -> None:
     if args.lambda_sed > 0.0 and hasattr(model, "sed_head"):
         for p in model.sed_head.parameters():
             p.requires_grad_(True)
+    if args.freeze_encoder:
+        freeze_prefixes = ("encoder.", "load_encoder.", "phys_mlp.", "blocks.", "final_norm.")
+        n_frozen = 0
+        for pname, p in model.named_parameters():
+            if pname.startswith(freeze_prefixes):
+                p.requires_grad_(False)
+                n_frozen += p.numel()
+        if is_main:
+            n_tr = sum(p.numel() for p in model.parameters() if p.requires_grad)
+            print(f"  [FREEZE-ENCODER] frozen={n_frozen:,} params | trainable={n_tr:,} params (decoder + heads)", flush=True)
     model = model.to(device)
+
+    anchor_params: Optional[Dict[str, torch.Tensor]] = None
+    if float(args.anchor_l2_lambda) > 0.0:
+        anchor_params = {
+            pname: p.detach().float().clone()
+            for pname, p in model.named_parameters()
+            if p.requires_grad
+        }
+        if is_main:
+            print(f"  [ANCHOR L2-SP] lambda={args.anchor_l2_lambda:.2e} across {len(anchor_params)} trainable tensors", flush=True)
 
     if is_distributed:
         dev_ids = [local_rank] if device.type == "cuda" else None
@@ -887,7 +948,8 @@ def main() -> None:
             param_groups.append({"params": bp_params, "lr": args.lr * float(args.bp_head_lr_mult)})
         optimizer = torch.optim.AdamW(param_groups, lr=args.lr, weight_decay=args.weight_decay)
     else:
-        optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=args.weight_decay)
+        trainable_params = [p for p in model.parameters() if p.requires_grad]
+        optimizer = torch.optim.AdamW(trainable_params, lr=args.lr, weight_decay=args.weight_decay)
     if args.epochs > 1:
         warmup_sch = LinearLR(optimizer, start_factor=0.2, total_iters=1)
         cos_sch = CosineAnnealingLR(optimizer, T_max=args.epochs - 1, eta_min=args.lr * 0.1)
@@ -1027,6 +1089,12 @@ def main() -> None:
                     num_workers=n_workers,
                     pin_memory=(device.type == "cuda"),
                 )
+            def _half_cb(b_done: int, b_tot: int, ep_idx: int = epoch) -> None:
+                if is_main:
+                    hp = args.out_dir / f"epoch_{ep_idx + 1}_half.pt"
+                    _save(hp, ep_idx, {"epoch_half": ep_idx + 0.5, "batch": b_done, "total_batches": b_tot})
+                    print(f"  [HALF-EPOCH SAVE] {hp.name} ({b_done}/{b_tot} batches)", flush=True)
+
             tr_m = _run_epoch(
                 model, train_loader, optimizer, scaler, device, is_distributed, is_main, use_amp,
                 args.lambda_policy, args.lambda_value, args.lambda_bp, args.lambda_log_c, args.lambda_conn, args.lambda_sed, args.lambda_op,
@@ -1037,6 +1105,9 @@ def main() -> None:
                 lambda_pair=args.lambda_pair,
                 bp_empty_aux_prob=args.bp_empty_aux_prob,
                 lambda_bp_empty=args.lambda_bp_empty,
+                anchor_params=anchor_params,
+                anchor_l2_lambda=args.anchor_l2_lambda,
+                half_epoch_cb=_half_cb if args.save_half_epoch else None,
             )
             val_sp_m = (
                 _run_epoch(
