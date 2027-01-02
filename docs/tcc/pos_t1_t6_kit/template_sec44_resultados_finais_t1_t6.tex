@@ -3,6 +3,15 @@
 %% Destino: substituir a Seção 4.4 (\label{sec:res_finais_pendente}) em
 %%          docs/tcc/manuscrito/capitulos/04_resultados_discussao.tex
 %% Padrão normativo: .agents/skills/tcc-manuscript-style/SKILL.md
+%% Orçamento editorial: conta no TETO RÍGIDO <= 50 PÁGINAS TEXTUAIS (Cap. 1--5).
+%%          fig_f1 e fig_f3 substituem no lugar fig_r2 e fig_r4_ood da Sec. 4.3;
+%%          se o total textual exceder 50 p. após compilação, mover fig_f5 para o
+%%          Apêndice D (Seção D.4) para liberar ~0,45 p. instantaneamente.
+%%          Estudo completo de 19 p. vinculado FORA do corpo no Apêndice A (S2).
+%% Regra T1--T6: se o modelo final promovido diferir de v57_gen16_best (ex.:
+%%          v5.8b-MBB), reexecutar T1--T6 via scripts/run_t1_t6_final_model_eval.py
+%%          em blind_t1_t6_finalmodel/ e mencionar brevemente ao final do Cap. 4
+%%          (Subseção 4.5.3), com aprofundamento no Apêndice A (S1/S3/S4) e D.
 %% Estado: TODOS os números de v57_gen16_best (S1--S6 e G1--G4) estão
 %%         auditados e preenchidos a partir de compare_beso_v57_gen16_best.json
 %%         e gen16_best_trajectories.json. Os únicos marcadores pendentes são
@@ -106,7 +115,7 @@ A Figura~\ref{fig:final_bootstrap_pareto} reúne a distribuição \textit{bootst
 \subsection{Atlas anatômico multi-vista dos cenários principais e inspeção no \textit{AlphaBuilder Studio}}
 \label{subsec:res_atlas_anatomico_corpo}
 
-As Figuras~\ref{fig:final_atlas_canonico_ood} e~\ref{fig:final_studio_captura_nativa} ilustram a morfologia tridimensional alcançada no regime de desenvolvimento no padrão anatômico permanente do projeto: \textbf{vista 3D isométrica sombreada primeiro}, seguida das vistas ortográficas (\textbf{lateral \texttt{XY}}, \textbf{elevação \texttt{YZ ($-$X)}} e \textbf{corte transversal \texttt{A--A'}}), posicionando o \textit{AlphaBuild} na linha superior e o \textit{BESO 3D Pareto} na linha inferior sob mesma escala. As pranchas integrais dos 16 cenários e a galeria de projetos selecionados constam do Apêndice~\ref{ap:atlas_projetos}.
+As Figuras~\ref{fig:final_atlas_canonico_ood} e~\ref{fig:final_studio_captura_nativa} ilustram a morfologia tridimensional alcançada no regime de desenvolvimento no padrão anatômico permanente do projeto: \textbf{vista 3D isométrica sombreada primeiro}, seguida das vistas ortográficas (\textbf{lateral \texttt{XY}}, \textbf{elevação \texttt{YZ ($-$X)}} e \textbf{corte transversal \texttt{A--A'}}), posicionando o \textit{AlphaBuild} na linha superior e o \textit{BESO 3D Pareto} na linha inferior sob mesma escala. As pranchas integrais dos 16 cenários e a galeria de projetos selecionados constam do Apêndice~\ref{ap:atlas_projetos}, o estudo técnico estendido de 19 páginas (\textbf{S2}) encontra-se vinculado no Apêndice~\ref{ap:complementos}, e o breve registro dos limites fora de distribuição (\texttt{T1--T6}) encerra este capítulo na Subseção~\ref{subsec:res_limites_ood_zero}.
 
 \begin{figure}[p]
   \centering

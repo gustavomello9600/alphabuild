@@ -1,0 +1,67 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% TEMPLATE PRONTO PARA INTEGRAÇÃO FINAL (NÃO COMPILADO NO MANUSCRITO ATUAL)
+%% Destino: anexar ao final do Apêndice A em
+%%          docs/tcc/manuscrito/pos_textual/apendices.tex
+%%          (imediatamente após o item C5, linha 96, antes de \chapter{Hiperparâmetros...}).
+%% Finalidade editorial: preservar o TETO RÍGIDO <= 50 PÁGINAS TEXTUAIS mantendo
+%%          estudos técnicos longos (especialmente o estudo OOD de 9 p. e os
+%%          estudos completos da campanha final) FORA do corpo principal, como
+%%          PDFs suplementares vinculados no Apêndice A.
+%% Padrão normativo: .agents/skills/tcc-manuscript-style/SKILL.md
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{Estudos técnicos suplementares da campanha final e análise fora de distribuição}
+\label{sec:ap_estudos_suplementares}
+
+Em observância ao limite editorial máximo de 50 páginas para a parte textual desta monografia (Capítulos~1 a~5, excluindo elementos pré-textuais e pós-textuais), os estudos técnicos extensos produzidos no encerramento da campanha experimental — em particular o confronto integral em quatro paradigmas fora de distribuição (\texttt{T1--T6}) e as auditorias completas passo a passo das gerações finais — foram preservados como documentos PDF autônomos de aprofundamento, vinculados à mesma pasta pública de complementos no Google Drive (\url{https://drive.google.com/drive/folders/1mZtpw0sjzm6m9inV114TYqdd742qdGiA}) e versionados integralmente no repositório do projeto \cite{mello2026alphabuild}. O Quadro~\ref{qua:ap_estudos_suplementares} indexa os documentos suplementares desta série.
+
+\begin{quadro}[htb]
+  \centering
+  \caption{Índice dos estudos técnicos suplementares da campanha final e análise fora de distribuição (PDFs autônomos fora do corpo textual)}
+  \label{qua:ap_estudos_suplementares}
+  \footnotesize
+  \begin{tabularx}{\textwidth}{|c|>{\raggedright\arraybackslash}p{5.5cm}|>{\raggedright\arraybackslash}p{2.4cm}|c|X|}
+    \hline
+    \textbf{Cód.} & \textbf{Título do estudo técnico suplementar} & \textbf{Seção vinculada} & \textbf{Págs.} & \textbf{Arquivo PDF (repositório)} \\
+    \hline
+    S1 & Limites de Generalização Fora de Distribuição (\texttt{T1--T6}), Confronto Justo em Quatro Paradigmas e Motivação Empírica para o \textit{AlphaBuild Zero} & Subseção~4.5.3 e Seção~5.3.2 & 9 & \path{docs/alphabuilder_estudo_limites_ood_motivacao_zero.pdf} \\
+    \hline
+    S2 & Estudo Técnico Completo do Campeão de Desenvolvimento \texttt{v5.7b Gen 16 best} (\texttt{S1--S6} e \texttt{G1--G4}): Linhagem, Estatística Pareada e Atlas 4-Vistas & Seções~4.3 e~4.4 & 19 & \path{docs/alphabuilder_stage6_v57_gen16_best_estudo_tecnico.pdf} \\
+    \hline
+    S3 & Relatório Final da Campanha \texttt{v5.7b} e Pós-Morte da Suíte Cega Congelada \texttt{T1--T6} (Proveniência \texttt{SHA-256} e Autópsia de \texttt{T5}) & Seção~4.4 e Subseção~4.5.3 & 8 & \path{docs/alphabuilder_stage6_v57_campanha_final_t1_t6_relatorio.pdf} \\
+    \hline
+    \multicolumn{5}{|l|}{\scriptsize \textit{Nota:} Slot reservado para eventual estudo/prontuário da rodada \texttt{v5.8b-MBB} e reavaliação pós-abertura de \texttt{T1--T6} no modelo final: \texttt{[[PENDENTE\_FINALMODEL\_T1\_T6:SLOT\_ESTUDO\_S4]]}.} \\
+    \hline
+  \end{tabularx}
+  \legend{Fonte: Elaborado pelo autor (2026). Todos os PDFs são compilados em padrão tipográfico A4 com figuras a 300~DPI e rastreabilidade integral de hashes \texttt{SHA-256} em \citeonline{mello2026alphabuild}.}
+\end{quadro}
+
+\subsection*{S1 --- Limites de Generalização Fora de Distribuição (\texttt{T1--T6}), Confronto Justo em Quatro Paradigmas e Motivação Empírica para o \textit{AlphaBuild Zero}}
+\textbf{Origem:} Capítulo~4 — Subseção~\ref{subsec:res_limites_ood_zero} (menção breve ao final de Resultados e Discussão) e Capítulo~5 — Seção~\ref{subsec:futuro_alphabuild_zero} (agenda \textit{AlphaBuild Zero}).
+
+\textbf{Conteúdo preservado:} Apresenta na íntegra o protocolo justo sob mesma física MEF (\texttt{fast\_amg} com halo de carga \texttt{CG1} 26-conectado idêntico), as tabelas completas por cenário nos 16 casos (\texttt{S1--S6}, \texttt{G1--G4} e \texttt{T1--T6}) confrontando \textit{AlphaBuild}, \textit{BESO 3D Pareto}, \textit{SIMP 3D} (contínuo, corte $\rho > 0{,}5$ e projeção \textit{SIMP+H}) e a estratégia evolutiva discreta de igual orçamento \texttt{EA-HC-64} (\texttt{(1+1)-ES} sobre \texttt{UGH-13\%}, $64$ chamadas MEF), três figuras científicas a 300~DPI (barras por cenário e curva de regimes, separação entre física aprendida e cobertura de gradiente, e morfologia 3D comparada em \texttt{T1}, \texttt{T3} e \texttt{T4}), além da fundamentação estrutural do currículo livre de vieses do \textit{AlphaBuild Zero}.
+
+\textbf{Extensão:} PDF autônomo com 9 páginas (compilado em \texttt{XeLaTeX}). \textbf{Arquivo:} \path{docs/alphabuilder_estudo_limites_ood_motivacao_zero.pdf}.
+
+% GDRIVE\_SLOT:S1
+\textbf{Link público (Google Drive):} \texttt{[[PENDENTE\_UPLOAD\_DRIVE:S1\_OOD\_ZERO\_PDF]]}.
+
+\subsection*{S2 --- Estudo Técnico Completo do Campeão de Desenvolvimento \texttt{v5.7b Gen 16 best} (\texttt{S1--S6} e \texttt{G1--G4})}
+\textbf{Origem:} Capítulo~4 — Seções~4.3 e~4.4 (linhagem evolutiva, estatística pareada e atlas do regime de desenvolvimento).
+
+\textbf{Conteúdo preservado:} Reúne integralmente a progressão \texttt{Gen 0}--\texttt{Gen 16}, curvas de treinamento por época e seleção por \textit{proxy} interno \texttt{P1--P4}, distribuições \textit{bootstrap} pareadas, fronteira física $C \times V$, dinâmicas passo a passo da Fase~2, auditoria topológica \texttt{cc6}/\texttt{cb3d}, galeria panorâmica $5\times 2$ e pranchas anatômicas 4-vistas (\texttt{Iso 3D} $\to$ \texttt{XY}, \texttt{YZ ($-$X)}, \texttt{A--A'}) dos dez cenários de desenvolvimento.
+
+\textbf{Extensão:} PDF autônomo com 19 páginas. \textbf{Arquivo:} \path{docs/alphabuilder_stage6_v57_gen16_best_estudo_tecnico.pdf}.
+
+% GDRIVE\_SLOT:S2
+\textbf{Link público (Google Drive):} \texttt{[[PENDENTE\_UPLOAD\_DRIVE:S2\_GEN16\_BEST\_PDF]]}.
+
+\subsection*{S3 --- Relatório Final da Campanha \texttt{v5.7b} e Pós-Morte da Suíte Cega Congelada \texttt{T1--T6}}
+\textbf{Origem:} Capítulo~4 — Seção~4.4 e Subseção~\ref{subsec:res_limites_ood_zero} (fechamento da campanha \texttt{v5.7b} e auditoria da suíte cega congelada).
+
+\textbf{Conteúdo preservado:} Documenta o manifesto criptográfico de congelamento (\texttt{SHA-256} do \textit{checkpoint} e da suíte \texttt{T1--T6}), o veredito oficial de disparo único em \texttt{T1--T6}, a autópsia detalhada da autodemolição em \texttt{T5\_bridge\_mbb\_asymmetric} (passo~26 vs.\ passo~28), a comparação de eficiência de chamadas MEF e as pranchas 4-vistas de \texttt{T1} a \texttt{T6}.
+
+\textbf{Extensão:} PDF autônomo com 8 páginas. \textbf{Arquivo:} \path{docs/alphabuilder_stage6_v57_campanha_final_t1_t6_relatorio.pdf}.
+
+% GDRIVE\_SLOT:S3
+\textbf{Link público (Google Drive):} \texttt{[[PENDENTE\_UPLOAD\_DRIVE:S3\_CAMPANHA\_T1\_T6\_PDF]]}.

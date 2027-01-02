@@ -1,117 +1,30 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%% TEMPLATE PRONTO PARA INTEGRAÇÃO FINAL (NÃO COMPILADO NO MANUSCRITO ATUAL)
-%% Destino: inserir como nova Seção 4.5 (logo após a Seção 4.4 e antes da
-%%          Discussão Crítica frente à Literatura, que passa a Seção 4.6) em
-%%          docs/tcc/manuscrito/capitulos/04_resultados_discussao.tex
-%% Padrão normativo: .agents/skills/tcc-manuscript-style/SKILL.md
-%% Dados: 100% auditados de blind_t1_t6_verdict.json, compare_beso_v57_gen16_best.json
-%%        e data/analysis/ood_baselines_benchmark.json (16/16 cenários, mesma física
-%%        fast_amg com halo CG1 de carga idêntico).
+%% TEMPLATE BREVE PRONTO PARA INTEGRAÇÃO FINAL (NÃO COMPILADO NO MANUSCRITO)
+%% Destino: inserir ao FINAL ABSOLUTO do Capítulo 4 (Resultados e Discussão),
+%%          como nova Subseção 4.5.3 (logo após 4.5.2 Contabilidade computacional
+%%          e balanço empírico das hipóteses, linha 281 de
+%%          docs/tcc/manuscrito/capitulos/04_resultados_discussao.tex),
+%%          sem renumerar a Seção 4.5.
+%% Orçamento editorial: MENÇÃO BREVE (~0,35--0,45 página no corpo textual,
+%%          sem tabelas ou figuras OOD pesadas), garantindo o TETO RÍGIDO
+%%          <= 50 PÁGINAS TEXTUAIS (Cap. 1--5).
+%% Aprofundamento fora do corpo (pós-texto):
+%%   - Apêndice A (estudos suplementares S1 [OOD 4 vias, 9 p.], S3 [T1--T6, 8 p.]
+%%     e eventual S4 [reavaliação pós-abertura do modelo final]): tabelas por
+%%     cenário, protocolo EA-HC-64, figuras 300 DPI, prontuário SHA-256 e
+%%     diagnóstico completo.
+%%   - Apêndice D (\ref{ap:atlas_projetos}): pranchas anatômicas 4-vistas de
+%%     T1--T6 e autópsia passo a passo de T5.
+%% Integridade científica: se o modelo final diferir de v57_gen16_best, a
+%%          reexecução de T1--T6 em blind_t1_t6_finalmodel/ é divulgada
+%%          explicitamente como REAVALIAÇÃO PÓS-ABERTURA da mesma suíte
+%%          congelada (não como nova suíte virgem), mantendo intacto o veredito
+%%          histórico de disparo único sobre v57_gen16_best.
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-\section{Limites de generalização fora de distribuição (\texttt{T1--T6}) e motivação empírica para o \textit{AlphaBuild Zero}}
-\label{sec:res_limites_ood_zero}
+\subsection{Breve registro dos limites fora de distribuição (\texttt{T1--T6}) e motivação para o \textit{AlphaBuild Zero}}
+\label{subsec:res_limites_ood_zero}
 
-O objetivo experimental desta monografia concentra-se no regime de desenvolvimento compatível com a distribuição de treinamento (\texttt{S1--S6} e \texttt{G1--G4}), no qual o \textit{AlphaBuild} consolidou vantagem estatística sobre o \textit{BESO 3D Pareto} e o \textit{SIMP 3D} binarizado (Seção~\ref{sec:res_finais_campeao}). Ainda assim, mapear com precisão onde um agente treinado sob currículo inicial restrito deixa de acompanhar solucionadores baseados em gradientes físicos instantâneos é indispensável para qualificar o escopo do método e orientar sua evolução \cite{sigmund2022benchmarking, woldseth2022use}.
+Embora o objetivo experimental desta monografia situe-se no regime de desenvolvimento compatível com a distribuição de treinamento (\texttt{S1--S6} e \texttt{G1--G4}), delimitou-se também a fronteira de generalização fora de distribuição (\textit{out-of-distribution}, OOD) por meio da suíte congelada \texttt{T1--T6} (\texttt{SHA-256} \texttt{2f5fad4f\ldots}), que combina dupla carga tridimensional fora do plano ($F_z \neq 0$ em \texttt{T2} e \texttt{T6}), dupla janela proibida em série (\texttt{T3}), resolução inédita $56\times 28\times 8$ (\texttt{T4}) e ponte biapoiada assimétrica (\texttt{T5}). No disparo único original sobre \texttt{v57\_gen16\_best} (\texttt{SHA-256} \texttt{6c94db72\ldots}, veredito histórico preservado sem reclassificação), o agente conectou $5/6$ peças, obteve vitória estrita sobre \textit{todos} os solucionadores na resolução inédita \texttt{T4} ($+0{,}5362$, $C = 544{,}7$, $V = 10{,}24\%$ em $38$ MEFs, contra $+0{,}5050$ do \textit{SIMP+H} e $+0{,}4785$ do \textit{BESO 3D}), igualou a rigidez do \textit{BESO 3D} em \texttt{T1} ($C = 279{,}6$ vs.\ $280{,}0$) e manteve ampla vantagem nos cinco casos conectados frente à estratégia evolutiva discreta de igual orçamento \texttt{EA-HC-64} ($+0{,}4045$ vs.\ $+0{,}0453$, $5/5$ vitórias, IC~95\% $[+0{,}256;\,+0{,}463]$), demonstrando física estrutural aprendida acima da busca estocástica mesmo fora do treino. Por outro lado, recuou frente aos métodos de gradiente instantâneo nos regimes físicos ausentes do currículo ($F_z \neq 0$ em \texttt{T2}/\texttt{T6}, dupla janela em \texttt{T3} e desconexão na ponte assimétrica \texttt{T5}, $R = -1{,}00$, levando a média integral de \texttt{T1--T6} a $+0{,}1704$ vs.\ $+0{,}5777$ do \textit{BESO 3D}). [[PENDENTE\_FINALMODEL\_T1\_T6:NOTA\_REAVALIACAO\_MODELO\_FINAL]]
 
-Para delimitar essa fronteira sem viés de seleção, o campeão congelado \texttt{v57\_gen16\_best} (\texttt{SHA-256} \texttt{6c94db72\ldots}) foi submetido uma única vez à suíte cega inédita \texttt{T1--T6} (\texttt{SHA-256} \texttt{2f5fad4f\ldots}), combinando perturbações estruturais ausentes ou raras no currículo de treino: dupla carga tridimensional com componente fora do plano ($F_z \neq 0$ em \texttt{T2} e \texttt{T6}), dupla janela proibida em série (\texttt{T3}), resolução inédita $56\times 28\times 8$ (\texttt{T4}) e ponte biapoiada assimétrica (\texttt{T5}). Os resultados da suíte cega permanecem congelados e independentes de refinamentos posteriores no regime de desenvolvimento ([[PENDENTE\_V58\_MBB:NOTA\_SEPARACAO\_CEGA]]).
-
-\subsection{Protocolo justo em quatro paradigmas sob idêntica física MEF}
-\label{subsec:ood_protocolo_4vias}
-
-Avaliar um agente neural fora de distribuição apenas contra solucionadores que recalculam derivadas nodais $\partial C/\partial\rho_e$ do zero mistura dois fenômenos distintos: a qualidade da física estrutural efetivamente aprendida pela rede e a distância entre o caso de teste e a distribuição de treino. Para separar esses dois efeitos sob o mesmo operador \texttt{fast\_amg} ($E_0 = 100$, $\nu = 0{,}25$, $p = 3{,}0$), mesma malha, mesmas condições de contorno, mesma máscara \texttt{domain\_mask}, mesmo halo de carga \texttt{CG1} (dilatação 26-conectada de $1$ voxel ao redor dos pontos carregados, idêntica à proteção \texttt{protect\_cg1\_halo} do \textit{BESO 3D}) e mesma recompensa $R_{\text{v3.3}}$, confrontaram-se quatro famílias nos 16 cenários (\texttt{S1--S6}, \texttt{G1--G4} e \texttt{T1--T6}):
-\begin{enumerate}[leftmargin=1.5em, itemsep=2pt]
-  \item \textbf{\textit{AlphaBuild} (\texttt{v57\_gen16\_best}):} busca construtiva neural sob inferência determinística congelada \texttt{v4.5} ($160$ simulações MCTS; média de $62{,}0$ chamadas MEF na Fase~2 nos 16 cenários e $56{,}8$ em \texttt{T1--T6}).
-  \item \textbf{\textit{BESO 3D Pareto} \cite{huang2007convergent, huang2010evolutionary}:} otimização evolucionária discreta por sensibilidade $\mathrm{SED}_e$ com filtro $r_{\min} = 2{,}0$ ($85\text{--}115$ chamadas MEF por peça, reiniciando do bloco cheio sem memória).
-  \item \textbf{\textit{SIMP 3D} (Critério de Otimalidade \cite{bendsoe2003topology, sigmund200199line}):} $p = 3{,}0$, $r_{\min} = 2{,}0$, $V_{\text{alvo}} = 13{,}5\%$ ($40\text{--}50$ chamadas MEF). Para máxima justiça frente ao regime binário $0\text{--}1$, reporta-se a projeção binária iso-volume com halo \texttt{CG1} e remoção de ilhas (\texttt{SIMP Top-V + Halo}), além do campo contínuo relaxado e da binarização ingênua ($\rho > 0{,}5$ sem halo).
-  \item \textbf{Baseline discreta fraca justa (\texttt{EA-HC-64}) e âncora geodésica (\texttt{UGH-13\%}):} \texttt{UGH-13\%} constrói o caminho geodésico 6-conectado mais curto entre todos os apoios e cargas dentro de \texttt{domain\_mask}, dilatado isotropicamente até $V = 13{,}0\%$ ($0$ chamadas MEF). A partir desse estado legal, \texttt{EA-HC-64} executa uma estratégia evolutiva \texttt{(1+1)-ES} \cite{kane1996topological, sigmund2011usefulness} com orçamento de \textbf{64 chamadas MEF} (superior à média real do \textit{AlphaBuild}), propondo blocos 3D superficiais contíguos ($50\%$ troca iso-volume $+k/-k$, $25\%$ adição $+k$, $25\%$ remoção $-k$, com $k \in \{48, 36, 28, 20, 16\}$) sob idêntico mascaramento legal \cite{huang2022closer} e filtro anti-desconexão, sem gradientes, sem $\mathrm{SED}_e$ e sem rede neural.
-\end{enumerate}
-
-O operador contíguo de \texttt{EA-HC-64} eliminou o risco de uma referência artificialmente fraca: em todos os 16 cenários, o algoritmo aceitou de $10$ a $18$ movimentos em $64$ avaliações ($15{,}6\%$ a $28{,}1\%$ de taxa de aceitação), elevando consistentemente o escore sobre \texttt{UGH-13\%} tanto por redistribuição iso-volume quanto por remoção seletiva de massa.
-
-\subsection{Resultados por cenário e curva de distância curricular}
-\label{subsec:ood_resultados_curva}
-
-A Tabela~\ref{tab:ood_4vias_t1_t6} reúne o confronto completo dos quatro paradigmas na suíte cega \texttt{T1--T6}, enquanto a Tabela~\ref{tab:ood_regimes_agregados} e a Figura~\ref{fig:ood_4vias_regimes} comparam o comportamento médio ao longo dos três regimes de distância curricular (\texttt{S1--S6} $\to$ \texttt{G1--G4} $\to$ \texttt{T1--T6}).
-
-\begin{table}[htb]
-  \centering
-  \caption{Confronto justo em quatro paradigmas na Suíte Cega Congelada \texttt{T1--T6} sob idêntica física MEF (\texttt{fast\_amg}, halo \texttt{CG1} comum e recompensa $R_{\text{v3.3}}$), incluindo conformidade adimensional $C$ e taxa de aceitação da estratégia evolutiva \texttt{EA-HC-64}}
-  \label{tab:ood_4vias_t1_t6}
-  \fontsize{6.8}{8.2}\selectfont
-  \setlength{\tabcolsep}{2.4pt}
-  \begin{tabular}{llrrrrrr|rrrr|c}
-    \toprule
-    ID & Desafio OOD inédito & \textit{AlphaBuild} & \textit{BESO 3D} & \textit{SIMP+H} & \textit{SIMP} cont. & \texttt{EA-HC-64} & \texttt{UGH-13\%} & $C_{\text{AB}}$ & $C_{\text{BESO}}$ & $C_{\text{SIMP+H}}$ & $C_{\text{EA}}$ & Aceit. EA \\
-    \midrule
-    \texttt{T1} & Balanço assim. sup. & $+0{,}5861$ & $\mathbf{+0{,}6391}$ & $+0{,}6128$ & $+0{,}5689$ & $+0{,}1278$ & $+0{,}0669$ & $279{,}6$ & $280{,}0$ & $187{,}9$ & $6\,092$ & $16/64$ \\
-    \texttt{T2} & Dupla carga 3D ($F_z{\neq}0$) & $+0{,}3646$ & $+0{,}4753$ & $\mathbf{+0{,}5547}$ & $+0{,}5167$ & $+0{,}0233$ & $-0{,}0401$ & $565{,}5$ & $552{,}9$ & $258{,}2$ & $10\,737$ & $16/64$ \\
-    \texttt{T3} & Dupla janela proibida & $+0{,}1769$ & $+0{,}4501$ & $\mathbf{+0{,}4770}$ & $+0{,}4349$ & $-0{,}0978$ & $-0{,}1774$ & $2\,981{,}8$ & $561{,}9$ & $447{,}2$ & $24\,802$ & $12/64$ \\
-    \texttt{T4} & Res.\ inédita $56{\times}28{\times}8$ & $\mathbf{+0{,}5362}$ & $+0{,}4785$ & $+0{,}5050$ & $+0{,}4502$ & $+0{,}0089$ & $-0{,}0171$ & $544{,}7$ & $577{,}6$ & $366{,}4$ & $11\,836$ & $10/64$ \\
-    \texttt{T5} & Ponte MBB assimétrica & $-1{,}0000^*$ & $\mathbf{+0{,}8258}$ & $+0{,}8117$ & $+0{,}8125$ & $+0{,}6318$ & $+0{,}5576$ & --- & $32{,}9$ & $29{,}2$ & $207$ & $15/64$ \\
-    \texttt{T6} & Canto L + carga 3D & $+0{,}3589$ & $\mathbf{+0{,}5972}$ & $+0{,}5774$ & $+0{,}5332$ & $+0{,}1645$ & $-0{,}0236$ & $1\,169{,}0$ & $297{,}3$ & $235{,}5$ & $4\,433$ & $18/64$ \\
-    \midrule
-    \multicolumn{2}{l}{\textbf{Média 5 conect. (\texttt{T1--T4, T6})}} & $+0{,}4045$ & $+0{,}5280$ & $\mathbf{+0{,}5454}$ & $+0{,}5008$ & $+0{,}0453$ & $-0{,}0383$ & $1\,108{,}1$ & $454{,}0$ & $299{,}0$ & $11\,580$ & $14{,}4/64$ \\
-    \multicolumn{2}{l}{\textbf{Média integral \texttt{T1--T6} ($n{=}6$)}} & $+0{,}1704$ & $+0{,}5777$ & $\mathbf{+0{,}5898}$ & $+0{,}5528$ & $+0{,}1431$ & $+0{,}0611$ & --- & $383{,}8$ & $254{,}1$ & $9\,684$ & $14{,}5/64$ \\
-    \bottomrule
-  \end{tabular}
-  \legend{Fonte: Elaborado pelo autor (2026), a partir de \texttt{blind\_t1\_t6\_verdict.json} e \texttt{data/analysis/ood\_baselines\_benchmark.json} \cite{mello2026alphabuild}. \textit{SIMP+H} designa a projeção binária iso-volume com halo \texttt{CG1} ($V \approx 13{,}5\text{--}14{,}0\%$); sem o halo \texttt{CG1}, o corte simples $\rho > 0{,}5$ cai para média $+0{,}1294$ em \texttt{T1--T6}. $^*$Em \texttt{T5}, o \textit{AlphaBuild} estagnou na Fase~1 ($V = 6{,}53\%$, desconectado).}
-\end{table}
-
-\begin{table}[htb]
-  \centering
-  \caption{Evolução do desempenho médio $R_{\text{v3.3}}$ dos quatro paradigmas em função da distância curricular (intervalos de confiança de 95\% via \textit{bootstrap} pareado com $10\,000$ reamostragens)}
-  \label{tab:ood_regimes_agregados}
-  \scriptsize
-  \setlength{\tabcolsep}{3.0pt}
-  \begin{tabular}{lccccc|ccc}
-    \toprule
-    Regime ($n$) & \textit{AlphaBuild} & \textit{BESO 3D} & \textit{SIMP+H} & \texttt{EA-HC-64} & \texttt{UGH-13\%} & $\bar{\Delta}$ vs.\ BESO (IC 95\%) & $\bar{\Delta}$ vs.\ SIMP+H & $\bar{\Delta}$ vs.\ EA-HC-64 (IC 95\%) \\
-    \midrule
-    \texttt{S1--S6} ($6$) & $\mathbf{+0{,}6519}$ & $+0{,}6235$ & $+0{,}6261$ & $+0{,}1647$ & $+0{,}1181$ & $+0{,}0285$ $[+0{,}009;\,+0{,}049]$ & $+0{,}0258$ (6V) & $+0{,}4872$ $[+0{,}468;\,+0{,}504]$ \\
-    \texttt{G1--G4} ($4$) & $\mathbf{+0{,}6500}$ & $+0{,}6128$ & $+0{,}6423$ & $+0{,}1989$ & $+0{,}1618$ & $+0{,}0372$ $[-0{,}008;\,+0{,}082]$ & $+0{,}0078$ (2V/1E/1D) & $+0{,}4511$ $[+0{,}331;\,+0{,}596]$ \\
-    \textbf{\texttt{ALL 10} ($10$)} & $\mathbf{+0{,}6512}$ & $+0{,}6192$ & $+0{,}6326$ & $+0{,}1784$ & $+0{,}1356$ & $+0{,}0320$ $[+0{,}009;\,+0{,}054]$ & $+0{,}0186$ $[+0{,}004;\,+0{,}031]$ & $+0{,}4728$ $[+0{,}418;\,+0{,}528]$ \\
-    \midrule
-    \texttt{T1--T4, T6} ($5$) & $+0{,}4045$ & $+0{,}5280$ & $\mathbf{+0{,}5454}$ & $+0{,}0453$ & $-0{,}0383$ & $-0{,}1235$ $[-0{,}227;\,-0{,}010]$ & $-0{,}1409$ (1V/4D) & $+0{,}3592$ $[+0{,}256;\,+0{,}463]$ \\
-    \texttt{T1--T6} ($6$) & $+0{,}1704$ & $+0{,}5777$ & $\mathbf{+0{,}5898}$ & $+0{,}1431$ & $+0{,}0611$ & $-0{,}4072$ $[-0{,}990;\,-0{,}048]$ & $-0{,}4193$ (1V/5D) & $+0{,}0274$ $[-0{,}650;\,+0{,}431]$ \\
-    \bottomrule
-  \end{tabular}
-  \legend{Fonte: Elaborado pelo autor (2026), consolidado de \texttt{data/analysis/ood\_baselines\_benchmark.json}, \texttt{compare\_beso\_v57\_gen16\_best.json} e \texttt{blind\_t1\_t6\_verdict.json}. [[PENDENTE\_V58\_MBB:NOTA\_LINHA\_DEV]]}
-\end{table}
-
-\begin{figure}[htbp]
-  \centering
-  \caption{Confronto justo de quatro paradigmas na Suíte Cega \texttt{T1--T6} (A) e comportamento médio por regime de distância curricular de \texttt{S1--S6} até \texttt{T1--T6} (B), evidenciando a liderança do \textit{AlphaBuild} no regime de desenvolvimento e a queda monotônica na fronteira do currículo inicial}
-  \label{fig:ood_4vias_regimes}
-  \includegraphics[width=0.98\textwidth]{figuras/fig_ood_01_4way_scores_and_regimes.png}
-  \legend{Fonte: Elaborado pelo autor (2026), gerado por \texttt{scripts/generate\_ood\_generalization\_figures.py} a partir de \texttt{docs/figures/ood\_generalization/fig01\_ood\_4way\_scores\_and\_regimes.png}.}
-\end{figure}
-
-Os dados das Tabelas~\ref{tab:ood_4vias_t1_t6} e~\ref{tab:ood_regimes_agregados} e das Figuras~\ref{fig:ood_4vias_regimes} e~\ref{fig:ood_aprendizado_pareto} permitem quatro constatações objetivas:
-\begin{enumerate}[leftmargin=1.5em, itemsep=2pt]
-  \item \textbf{Liderança plena no regime de desenvolvimento (\texttt{ALL 10}):} mesmo concedendo ao \textit{SIMP 3D} a projeção mais favorável com halo \texttt{CG1} idêntico ao \textit{BESO 3D}, o \textit{AlphaBuild} liderou todos os quatro paradigmas em \texttt{S1--S6} ($6/6$ vitórias sobre \textit{SIMP+H}, $5/6$ sobre \textit{BESO 3D}) e em \texttt{ALL 10} ($+0{,}6512$ vs.\ $+0{,}6326$ de \textit{SIMP+H} e $+0{,}6192$ de \textit{BESO 3D}, com IC~95\% estritamente positivo frente a todos os concorrentes).
-  \item \textbf{Física aprendida transferida acima da busca estocástica mesmo em OOD severo:} nos cinco casos cegos conectados (\texttt{T1--T4, T6}), o \textit{AlphaBuild} ($+0{,}4045$) manteve vantagem de $+0{,}3592$ sobre a estratégia evolutiva \texttt{EA-HC-64} ($+0{,}0453$, IC~95\% $[+0{,}2559;\,+0{,}4630]$, $5/5$ vitórias) e de $+0{,}4428$ sobre \texttt{UGH-13\%} ($-0{,}0383$). Mesmo incluindo a penalidade $-1{,}00$ de \texttt{T5}, o escore médio integral ($+0{,}1704$) permaneceu acima de \texttt{EA-HC-64} ($+0{,}1431$, $5/6$ vitórias) e \texttt{UGH-13\%} ($+0{,}0611$). A rede construiu treliças vazadas coerentes (Figura~\ref{fig:ood_morfologia_4vias}), enquanto o algoritmo evolutivo sem gradientes permaneceu preso na barreira de inércia local prevista por \citeonline{sigmund2011usefulness}.
-  \item \textbf{Vitória estrita na resolução inédita \texttt{T4} ($56\times 28\times 8$):} o \textit{AlphaBuild} obteve $+0{,}5362$ ($C = 544{,}7$, $V = 10{,}24\%$, $38$ chamadas MEF), superando simultaneamente \textit{BESO 3D Pareto} ($+0{,}4785$, $C = 577{,}6$, $V = 12{,}20\%$, $99$ MEFs), \textit{SIMP+H} ($+0{,}5050$), \textit{SIMP} contínuo ($+0{,}4502$) e \texttt{EA-HC-64} ($+0{,}0089$). Em \texttt{T1}, a rigidez igualou a do \textit{BESO 3D} ($C = 279{,}6$ vs.\ $280{,}0$), diferindo apenas em massa ($12{,}30\%$ vs.\ $10{,}17\%$). Isso confirma que a invariância geométrica do \texttt{3D RoPE} transfere-se a malhas nunca treinadas quando a família mecânica pertence ao currículo.
-  \item \textbf{Mecanismo causal das lacunas em \texttt{T2}, \texttt{T3}, \texttt{T5} e \texttt{T6}:} os métodos clássicos de gradiente (\textit{BESO 3D} e \textit{SIMP+H}) mantiveram média estável em torno de $+0{,}58\text{--}+0{,}59$ em \texttt{T1--T6} porque recalculam a sensibilidade elástica $\partial C/\partial\rho_e$ do zero em cada nova peça. O \textit{AlphaBuild}, por outro lado, exibiu degradação proporcional à novidade física ausente do currículo inicial: cargas 3D com $F_z \neq 0$ (\texttt{T2} e \texttt{T6}), desvio em S entre duas janelas proibidas (\texttt{T3}, elevando $C$ para $2\,981{,}8$) e, em \texttt{T5}, disparo prematuro da cabeça auxiliar de conectividade ($\hat{p}_{\text{conn}} \approx 1{,}0$ no passo~28, quando apenas o braço direito atingira a carga), fazendo a cabeça de valor classificar o braço esquerdo inacabado como excesso de massa da Fase~2 e removê-lo por completo (\texttt{PHASE1\_STAGNATION}).
-\end{enumerate}
-
-\begin{figure}[htbp]
-  \centering
-  \caption{Separação entre física estrutural aprendida ($R_{\text{AB}} - R_{\text{EA-HC-64}}$) e cobertura frente ao gradiente discreto ($R_{\text{AB}} - R_{\text{BESO}}$) nos 16 cenários (A) e posição física $(C, V)$ dos quatro paradigmas na suíte \texttt{T1--T6} sobre as isolinhas exatas de $R_{\text{v3.3}}$ (B)}
-  \label{fig:ood_aprendizado_pareto}
-  \includegraphics[width=0.98\textwidth]{figuras/fig_ood_02_learning_gain_and_pareto.png}
-  \legend{Fonte: Elaborado pelo autor (2026), gerado a partir de \texttt{docs/figures/ood\_generalization/fig02\_ood\_learning\_gain\_and\_pareto.png}.}
-\end{figure}
-
-\begin{figure}[htbp]
-  \centering
-  \caption{Morfologia 3D isométrica dos quatro paradigmas sob idêntica física MEF em \texttt{T4} (resolução inédita, vitória estrita do \textit{AlphaBuild}), \texttt{T1} (paridade em rigidez) e \texttt{T3} (limite curricular em dupla janela proibida)}
-  \label{fig:ood_morfologia_4vias}
-  \includegraphics[width=0.96\textwidth]{figuras/fig_ood_03_4way_morphology_T1_T3_T4.png}
-  \legend{Fonte: Elaborado pelo autor (2026), gerado a partir de \texttt{docs/figures/ood\_generalization/fig03\_ood\_4way\_morphology\_T1\_T3\_T4.png}. As pranchas 4-vistas completas (\texttt{Iso} $\to$ \texttt{XY}, \texttt{YZ ($-$X)}, \texttt{A--A'}) de \texttt{T1--T6} constam do Apêndice~\ref{ap:atlas_projetos}.}
-\end{figure}
-
-\subsection{Implicação metodológica: do currículo enviesado ao \textit{AlphaBuild Zero}}
-\label{subsec:ood_ponte_zero}
-
-A queda observada em \texttt{T1--T6} não invalida a formulação construtiva nem surpreende sob a ótica de aprendizado estatístico: ela reflete o limite natural de uma rede inicialmente ancorada em pré-treino SIMP sobre balanços 2D extrudados, andaime analítico de Euler--Bernoulli e uma grade fixa de famílias de apoio \cite{behzadi2023taming, zhao2026variable}. O contraste entre a vitória em \texttt{T4} (família coberta pelo currículo, porém em resolução inédita) e os déficits em \texttt{T2}, \texttt{T3}, \texttt{T5} e \texttt{T6} (topologias de apoio, obstáculos múltiplos e esforços fora do plano ausentes do treino) aponta diretamente o caminho estrutural de continuidade detalhado na Seção~\ref{subsec:futuro_alphabuild_zero}: o desenvolvimento do \textbf{\textit{AlphaBuild Zero}}, treinado integralmente por autojogo sem pré-treino SIMP e sem andaimes analíticos, sobre um currículo progressivo de domínios pequenos para grandes que varie livremente posições de apoio, múltiplos vetores de carga em $\mathbb{R}^3$ ($F_x, F_y, F_z$), obstáculos arbitrários e recompensa invariante à escala \cite{silver2017mastering, silver2018general}.
+Esse comportamento não representa fracasso da formulação construtiva, mas consequência natural das restrições do currículo inicial (pré-treino \textit{SIMP} em balanços 2D extrudados, andaimes de Euler--Bernoulli e conjunto limitado de famílias de apoio e carga \cite{behzadi2023taming, zhao2026variable, sigmund2022benchmarking}), oferecendo motivação empírica direta para o \textbf{\textit{AlphaBuild Zero}} detalhado na Seção~\ref{subsec:futuro_alphabuild_zero} \cite{silver2017mastering, silver2018general}. Para preservar o teto editorial de 50 páginas do corpo textual, as tabelas integrais do confronto justo em quatro paradigmas (\textit{AlphaBuild} $\times$ \textit{BESO 3D Pareto} $\times$ \textit{SIMP 3D} $\times$ \texttt{EA-HC-64}/\texttt{UGH-13\%}), os gráficos de distância curricular, o prontuário \texttt{SHA-256} e o diagnóstico completo de \texttt{T1--T6} encontram-se nos estudos técnicos suplementares vinculados no \textbf{Apêndice~\ref{ap:complementos}} (documentos \textbf{S1} e \textbf{S3}[[PENDENTE\_FINALMODEL\_T1\_T6:REF\_S4]]), enquanto as pranchas anatômicas 4-vistas de \texttt{T1--T6} e a autópsia de \texttt{T5} constam do \textbf{Apêndice~\ref{ap:atlas_projetos}}.

@@ -17,7 +17,75 @@ Referência operacional da skill `tcc-manuscript-style`, auditada diretamente so
 | Tabelas vs. Quadros | `table`: `booktabs` sem linhas verticais externas; `quadro`: grade fechada (`|...|`, `\hline`) | `ufs-dec-abntex2.cls:370-381` |
 | Blocos provisórios | `\begin{pendenterevisao}[Título] ... \end{pendenterevisao}` (monocromático cinza) | `ufs-dec-abntex2.cls:479-499` |
 | Pré-textuais críticos | `Resumo` em 1 página exata; `Abstract` em 1 página exata (incluindo palavras-chave) | `pre_textual/{resumo,abstract}.tex` |
-| Meta de extensão textual | **~50 páginas** de corpo textual (Cap. 1 Introdução até Cap. 5 Considerações Finais) | Decisão editorial consolidada |
+| **Teto rígido de extensão textual** | **MÁXIMO ABSOLUTO `<= 50` páginas textuais** (Cap. 1 Introdução até Cap. 5 Considerações Finais, **EXCLUINDO** pré-textual e pós-textual/`Referências`/`Apêndices A–D`). **Bloquear entrega se `> 50` p.** | Regra editorial obrigatória do autor |
+
+### 1.1 Protocolo Obrigatório de Auditoria de Contagem Textual (`<= 50` páginas)
+
+Toda compilação final de `docs/tcc/manuscrito/main.pdf` DEVE executar a auditoria automática de
+intervalos de páginas antes da entrega, explicitando separadamente pré-textual, textual (por
+capítulo) e pós-textual:
+
+```bash
+python3 - <<'PY'
+import subprocess, sys, pathlib
+
+pdf = pathlib.Path("docs/tcc/manuscrito/main.pdf")
+n_pages = int([l.split(":")[1].strip()
+               for l in subprocess.check_output(["pdfinfo", str(pdf)], text=True).splitlines()
+               if l.startswith("Pages:")][0])
+
+markers = {}
+keys = [
+    ("resumo", "RESUMO"),
+    ("abstract", "ABSTRACT"),
+    ("cap1", "1 INTRODUÇÃO"),
+    ("cap2", "2 REVISÃO BIBLIOGRÁFICA"),
+    ("cap3", "3 METODOLOGIA"),
+    ("cap4", "4 RESULTADOS E DISCUSSÃO"),
+    ("cap5", "5 CONSIDERAÇÕES FINAIS"),
+    ("refs", "REFERÊNCIAS"),
+    ("apA", "APÊNDICE A"),
+]
+for pg in range(1, n_pages + 1):
+    txt = subprocess.check_output(["pdftotext", "-f", str(pg), "-l", str(pg), str(pdf), "-"], text=True)
+    lines = [l.strip().upper() for l in txt.splitlines() if l.strip()][:5]
+    # Ignora páginas de Sumário / Listas que contêm pontilhados (". . .")
+    if any("SUMÁRIO" == l or ". . ." in l for l in lines):
+        continue
+    for k, pat in keys:
+        if k not in markers and any(l == pat or l.startswith(pat + " ") or l.startswith(pat + " –") for l in lines):
+            markers[k] = pg
+
+pre_end = markers["cap1"] - 1
+text_start = markers["cap1"]
+text_end = markers["refs"] - 1
+textual_pages = text_end - text_start + 1
+
+print(f"Total PDF:   {n_pages} páginas")
+print(f"Pré-textual: PDF pp. 1–{pre_end} ({pre_end} p.) | Resumo=p.{markers.get('resumo')} | Abstract=p.{markers.get('abstract')}")
+print(f"Textual:     PDF pp. {text_start}–{text_end} = {textual_pages} páginas (TETO RÍGIDO <= 50)")
+for label, a, b in [
+    ("Cap. 1 (Introdução)", markers["cap1"], markers["cap2"] - 1),
+    ("Cap. 2 (Revisão)", markers["cap2"], markers["cap3"] - 1),
+    ("Cap. 3 (Metodologia)", markers["cap3"], markers["cap4"] - 1),
+    ("Cap. 4 (Resultados)", markers["cap4"], markers["cap5"] - 1),
+    ("Cap. 5 (Considerações)", markers["cap5"], markers["refs"] - 1),
+]:
+    print(f"  - {label}: PDF pp. {a}–{b} ({b - a + 1} p.)")
+print(f"Pós-textual: PDF pp. {markers['refs']}–{n_pages} ({n_pages - markers['refs'] + 1} p.)")
+
+if textual_pages > 50:
+    print(f"BLOQUEADO: corpo textual com {textual_pages} páginas excede o teto rígido de 50 páginas!", file=sys.stderr)
+    sys.exit(1)
+print("APROVADO: corpo textual dentro do limite rígido (<= 50 páginas).")
+PY
+```
+
+**Política de descarregamento quando o corpo se aproximar de 50 páginas:**
+- **Material extenso fora de distribuição (`OOD` / `T1–T6`) e relatórios longos de campanha** ficam **FORA** do texto principal como PDFs suplementares vinculados no **`Apêndice A`** (`S1–S3` + opcional `S4`), preservando no corpo apenas uma **menção breve ao final de `Capítulo 4 — Resultados e Discussão`** (`Subseção 4.5.3`, `<= 0,45` p., sem tabelas/figuras pesadas) com link explícito ao Apêndice A e ao Apêndice D.
+- **Reavaliação condicional de `T1–T6` no modelo final:** se o modelo final escolhido para o manuscrito diferir de `v57_gen16_best`, reexecutar `T1–T6` em diretório separado (`blind_t1_t6_finalmodel/`) via `scripts/run_t1_t6_final_model_eval.py` (sem sobrescrever o registro histórico de `v57_gen16_best`), divulgando com transparência tratar-se de reavaliação pós-abertura da mesma suíte e mantendo o detalhamento completo no Apêndice A/D.
+- **Pranchas completas dos 16 cenários, capturas 4K estendidas e catálogo de projetos interessantes** ficam no **`Apêndice D`** (pós-textual, fora do limite de 50 páginas).
+- **Detalhamentos históricos antigos (`v5.3`/`v5.4`)** migram para o Complemento `C4` (`Apêndice A`).
 
 ---
 
@@ -62,8 +130,10 @@ Toda prancha anatômica de geometria estrutural segue rigorosamente o arranjo:
 | Figuras de estudos técnicos | `docs/figures/<campanha>/` | `fig01_*.png` .. `fig11_*.png` (300 DPI) |
 | Prints nativos 4K e lâminas Studio | `qa/studio_prints_tcc/` | `capturas_studio/`, `export_4k/`, `laminas_A4/`, `manifest.json` |
 | Snapshots compactos de auditoria | `data/analysis/<campanha>/` | `compare_beso_*.json`, `*_geometries.npz`, `*_trajectories.json` (nunca `.db`/`.pt`) |
-| Complementos extensos (Apêndice A) | `docs/tcc/manuscrito/complementos/` | `C1..C5_*.pdf` sincronizados in-place no Google Drive |
-| Kit de integração pós-`T1–T6` | `docs/tcc/pos_t1_t6_kit/` | Templates `.tex`, plano de integração e checklist de fechamento |
+| Complementos extensos (Apêndice A — `C1–C5`) | `docs/tcc/manuscrito/complementos/` | `C1..C5_*.pdf` sincronizados in-place no Google Drive |
+| Estudos suplementares longos (Apêndice A — `S1–S3`/`S4`) | `docs/alphabuilder_*.pdf` | `S1` (OOD/Zero, 9 p.), `S2` (Gen 16, 19 p.), `S3` (`T1–T6`, 8 p.) + `S4` (reavaliação final se houver) vinculados no Drive via Apêndice A |
+| Runner de reavaliação `T1–T6` do modelo final | `scripts/run_t1_t6_final_model_eval.py` + `notebooks/alphabuilder-t1-t6-final-model-eval.ipynb` | Reexecuta `T1–T6` em `blind_t1_t6_finalmodel/` somente se modelo final $\neq$ `v57_gen16_best`, preservando histórico imutável |
+| Kit de integração pós-`T1–T6` | `docs/tcc/pos_t1_t6_kit/` | Templates `.tex` (`Sec. 4.4`, `Subsec. 4.5.3` breve ao final do Cap. 4, `Apêndice A` suplementares, `Apêndice D`), plano e checklist |
 
 ---
 

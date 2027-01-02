@@ -4,6 +4,9 @@
 %%          (imediatamente após o Apêndice C -- Código-Fonte, antes de
 %%           \end{apendicesenv}, preservando intacta a numeração A, B e C).
 %% Padrão normativo: .agents/skills/tcc-manuscript-style/SKILL.md
+%% Orçamento editorial: elemento PÓS-TEXTUAL — NÃO conta no teto rígido de 50
+%%          páginas textuais (Cap. 1--5). Complementa os estudos técnicos
+%%          suplementares S1--S3 vinculados no Apêndice A.
 %% Estado: TODOS os 16 cenários (S1--S6, G1--G4, T1--T6) e projetos de destaque
 %%         estão preenchidos com caminhos e métricas oficiais auditadas.
 %%         Apenas [[PENDENTE_V58_MBB:...]] aguarda a run cirúrgica G2 no Kaggle.
@@ -12,7 +15,7 @@
 \chapter{Atlas anatômico completo e catálogo de projetos estruturais selecionados}
 \label{ap:atlas_projetos}
 
-Este apêndice reúne o catálogo visual completo dos 16 cenários formais avaliados na monografia (\texttt{S1--S6}, \texttt{G1--G4} e \texttt{T1--T6}) e os projetos estruturais de maior interesse mecânico e diagnóstico, no padrão anatômico permanente do projeto: \textbf{vista 3D isométrica sombreada primeiro}, seguida das vistas ortográficas (\textbf{lateral \texttt{XY}}, \textbf{elevação \texttt{YZ ($-$X)}} e \textbf{corte transversal \texttt{A--A'}}), sempre posicionando o \textit{AlphaBuild} na linha superior e o \textit{BESO 3D Pareto} na linha inferior sob a mesma escala de malha. Quando acompanhadas por capturas nativas 4K do aplicativo \textit{AlphaBuilder Studio}, todas as métricas exibidas provêm dos arquivos JSON oficiais auditados \cite{mello2026alphabuild}.
+Este apêndice pós-textual (fora do teto editorial de 50 páginas do corpo principal) reúne o catálogo visual completo dos 16 cenários formais avaliados na monografia (\texttt{S1--S6}, \texttt{G1--G4} e \texttt{T1--T6}) e os projetos estruturais de maior interesse mecânico e diagnóstico, no padrão anatômico permanente do projeto: \textbf{vista 3D isométrica sombreada primeiro}, seguida das vistas ortográficas (\textbf{lateral \texttt{XY}}, \textbf{elevação \texttt{YZ ($-$X)}} e \textbf{corte transversal \texttt{A--A'}}), sempre posicionando o \textit{AlphaBuild} na linha superior e o \textit{BESO 3D Pareto} na linha inferior sob a mesma escala de malha. Quando acompanhadas por capturas nativas 4K do aplicativo \textit{AlphaBuilder Studio}, todas as métricas exibidas provêm dos arquivos JSON oficiais auditados \cite{mello2026alphabuild}. Os relatórios analíticos estendidos correspondentes (\textbf{S1}, \textbf{S2} e \textbf{S3}) encontram-se vinculados em PDF autônomo no Apêndice~\ref{ap:complementos}.
 
 O Quadro~\ref{qua:ap_d_indice_catalogo} indexa as quatro seções deste catálogo.
 
@@ -82,7 +85,7 @@ A Figura~\ref{fig:ap_d_g1_g2} detalha \texttt{G1\_dual\_pad\_angled} (vitória p
 \section{Pranchas da Suíte Cega Congelada (\texttt{T1--T6})}
 \label{sec:ap_d_cega}
 
-As Figuras~\ref{fig:ap_d_t1_t3} e~\ref{fig:ap_d_t4_t6} documentam integralmente os seis cenários inéditos da suíte cega (\texttt{T1} a \texttt{T6}) executados uma única vez sob o manifesto criptograficamente congelado (\texttt{SHA-256} \texttt{2f5fad4f\ldots}), ilustrando tanto a vitória estrita na resolução inédita $56\times 28\times 8$ (\texttt{T4}: $R = +0{,}5362$ vs.\ $+0{,}4785$, $C = 544{,}7$ vs.\ $577{,}6$, $V = 10{,}24\%$ vs.\ $12{,}20\%$) quanto as lacunas curriculares em dupla janela proibida (\texttt{T3}), carga 3D fora do plano (\texttt{T2}, \texttt{T6}) e ponte assimétrica (\texttt{T5}).
+As Figuras~\ref{fig:ap_d_t1_t3} e~\ref{fig:ap_d_t4_t6} documentam integralmente os seis cenários inéditos da suíte cega (\texttt{T1} a \texttt{T6}) executados no disparo único congelado sobre \texttt{v57\_gen16\_best} (\texttt{SHA-256} da suíte \texttt{2f5fad4f\ldots}), ilustrando tanto a vitória estrita na resolução inédita $56\times 28\times 8$ (\texttt{T4}: $R = +0{,}5362$ vs.\ $+0{,}4785$, $C = 544{,}7$ vs.\ $577{,}6$, $V = 10{,}24\%$ vs.\ $12{,}20\%$) quanto as lacunas curriculares em dupla janela proibida (\texttt{T3}), carga 3D fora do plano (\texttt{T2}, \texttt{T6}) e ponte assimétrica (\texttt{T5}). [[PENDENTE\_FINALMODEL\_T1\_T6:NOTA\_PRANCHAS\_D3]]
 
 \begin{figure}[p]
   \centering
@@ -97,7 +100,7 @@ As Figuras~\ref{fig:ap_d_t1_t3} e~\ref{fig:ap_d_t4_t6} documentam integralmente 
   \caption{Prancha anatômica 4-vistas --- Cenários cegos \texttt{T4}, \texttt{T5} e \texttt{T6}: vista 3D isométrica primeiro seguida de \texttt{XY}, \texttt{YZ ($-$X)} e corte \texttt{A--A'} (\textit{AlphaBuild} \texttt{Gen 16 best} acima vs.\ \textit{BESO 3D Pareto} abaixo)}
   \label{fig:ap_d_t4_t6}
   \includegraphics[width=0.95\textwidth]{figuras/fig_ap_d_05_T4_T6.png}
-  \legend{Fonte: Elaborado pelo autor (2026), de \texttt{docs/figures/blind\_t1\_t6/fig05\_blind\_T4\_T6\_anatomical\_plate.png}. Destaque para a vitória estrita em rigidez e massa na resolução inédita \texttt{T4} ($56\times 28\times 8$) e para a falha de conexão em \texttt{T5} analisada na Seção~\ref{sec:res_limites_ood_zero}.}
+  \legend{Fonte: Elaborado pelo autor (2026), de \texttt{docs/figures/blind\_t1\_t6/fig05\_blind\_T4\_T6\_anatomical\_plate.png}. Destaque para a vitória estrita em rigidez e massa na resolução inédita \texttt{T4} ($56\times 28\times 8$) e para a falha de conexão em \texttt{T5} referenciada na Subseção~\ref{subsec:res_limites_ood_zero} e detalhada nos estudos suplementares \textbf{S1}/\textbf{S3} (Apêndice~\ref{ap:complementos}).}
 \end{figure}
 
 \section{Curadoria de projetos estruturais de destaque e autópsias morfológicas}

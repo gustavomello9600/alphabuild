@@ -1,68 +1,95 @@
-# Plano Concreto de Integração Final no Manuscrito TCC (Pós-T1–T6 & Pré-v5.8-MBB)
+# Plano Concreto de Integração Final no Manuscrito TCC (Pós-T1–T6 & Pré-v5.8b-MBB)
 
-**Manuscrito-alvo (preservado 100% intacto até o fechamento da run `v5.8-MBB`):** `docs/tcc/manuscrito/`  
+**Manuscrito-alvo (preservado 100% intacto até o fechamento da run `v5.8b-MBB`):** `docs/tcc/manuscrito/`  
 **Classe normativa (fonte da verdade ABNT/UFS-DEC):** `docs/tcc/manuscrito/ufs-dec-abntex2.cls`  
-**Skills normativas aplicadas (atualizadas com padrão OOD/AlphaBuild Zero):**
-- `.agents/skills/tcc-manuscript-style/SKILL.md`
+**Regra editorial dura (inviolável):** **MÁXIMO ABSOLUTO DE 50 PÁGINAS TEXTUAIS** (`Capítulo 1 — Introdução` até `Capítulo 5 — Considerações Finais`, **EXCLUINDO** pré-textual e pós-textual/`Referências`/`Apêndices A–D`). **A entrega é bloqueada automaticamente se o PDF final compilado exceder 50 páginas textuais.**  
+**Skills normativas aplicadas:**
+- `.agents/skills/tcc-manuscript-style/SKILL.md` (sincronizada em `~/.gemini/config/skills/tcc-manuscript-style/`)
 - `.agents/skills/technical-study-author/SKILL.md`
 
-> **Status operacional:** Os resultados da campanha `v5.7b Gen 16 best` (`S1–S6`, `G1–G4`), da **Suíte Cega Congelada `T1–T6`** (`blind_t1_t6_verdict.json`) e do **benchmark justo de 4 vias na mesma física** (`AlphaBuild` × `BESO 3D Pareto` × `SIMP 3D` × `EA-HC-64`/`UGH-13%` em `data/analysis/ood_baselines_benchmark.json`) já estão integralmente auditados e preenchidos nos templates deste kit. Nenhuma linha de `docs/tcc/manuscrito/` foi alterada nesta etapa, pois aguarda-se apenas o encerramento da última run cirúrgica no Kaggle (`v5.8-MBB` / `Gen 17-MBB`, focada na ponte `G2_bridge_mbb`). Os únicos espaços abertos nos templates correspondem aos marcadores explícitos `[[PENDENTE_V58_MBB:...]]`.
+> **Status operacional:** Os resultados da campanha `v5.7b Gen 16 best` (`S1–S6`, `G1–G4`), da **Suíte Cega Congelada `T1–T6`** (`blind_t1_t6_verdict.json`) e do **benchmark justo de 4 vias na mesma física** (`AlphaBuild` × `BESO 3D Pareto` × `SIMP 3D` × `EA-HC-64`/`UGH-13%` em `data/analysis/ood_baselines_benchmark.json`) já estão integralmente auditados nos templates deste kit e nos estudos suplementares em PDF (`docs/alphabuilder_*.pdf`). Nenhuma linha de `docs/tcc/manuscrito/` foi alterada nesta etapa, pois aguarda-se o desfecho da última run cirúrgica no Kaggle (`v5.8b-MBB`, focada na ponte `G2_bridge_mbb`). Os únicos espaços abertos nos templates correspondem aos marcadores explícitos `[[PENDENTE_V58_MBB:...]]`.
 
 ---
 
-## 1. Regra de Decisão para Incorporação da Run Final `v5.8-MBB`
+## 1. Linha de Base Medida do Manuscrito Atual e Orçamento Rígido por Capítulo (`<= 50` Páginas Textuais)
 
-Antes de aplicar o patch final em `docs/tcc/manuscrito/`, verificar o artefato oficial `v58_mbb_verdict.json` (saída do Kaggle):
+Auditoria direta de `docs/tcc/manuscrito/main.pdf` atual (**90 páginas físicas no PDF**):
 
-- **Caso A (`v5.8-MBB` vence `G2 > 0,8192` mantendo `10/10` conectados e `Combo ≥ 0,6510`, sem regredir `S1–S6`):** promover o checkpoint vencedor de `v5.8-MBB` nos quadros do regime de desenvolvimento (`S1–S6` e `G1–G4`, Seção `4.4` e Apêndice `D.1`/`D.2`), atualizando os marcadores `[[PENDENTE_V58_MBB:...]]` e gerando a nova prancha 4-vistas de `G2`. **Preservar intacto** o registro imutável da suíte cega `T1–T6` sob `v57_gen16_best` (Seção `4.5` e Apêndice `D.3`), registrando claramente a separação temporal e metodológica entre avaliação cega congelada e refinamento pós-cego no regime de desenvolvimento.
-- **Caso B (`v5.8-MBB` não supera `G2` ou degrada outros cenários):** manter `v57_gen16_best` (`Combo = +0,6510`, `8/10` vitórias, `IC 95% ALL 10 = [+0,0095; +0,0545]`) como campeão único definitivo do TCC, substituindo os marcadores `[[PENDENTE_V58_MBB:...]]` por uma breve nota factual sobre o experimento cirúrgico `v5.8-MBB` (sem omitir o resultado negativo).
+| Bloco / Capítulo | Intervalo atual (PDF) | Páginas atuais | Orçamento final pós-`v5.8b` | Conta no limite `<= 50`? |
+| :--- | :---: | :---: | :---: | :---: |
+| **Pré-textual** (capa → sumário; `Resumo`=p.8, `Abstract`=p.9) | `pp. 1–18` | `18` | `18` (`Resumo`=1 p., `Abstract`=1 p.) | **NÃO** |
+| Cap. 1 — Introdução | `pp. 19–23` | `5` | `5` (`Δ = 0,0`) | **SIM** |
+| Cap. 2 — Revisão Bibliográfica | `pp. 24–33` | `10` | `10` (`Δ = 0,0`) | **SIM** |
+| Cap. 3 — Metodologia | `pp. 34–55` | `22` | `22` (`Δ = 0,0`) | **SIM** |
+| Cap. 4 — Resultados e Discussão | `pp. 56–65` | `10` | **`9–10` (`TETO <= 10`)** | **SIM** |
+| Cap. 5 — Considerações Finais | `pp. 66–68` | `3` | `3` (`Δ = -0,1`) | **SIM** |
+| **SUBTOTAL TEXTUAL (Cap. 1 → Cap. 5)** | **`pp. 19–68` (ABNT `18–67`)** | **`50` (NO TETO!)** | **`49–50` (`<= 50` OBRIGATÓRIO)** | **LIMITE RÍGIDO `<= 50`** |
+| **Pós-textual** (`Referências` + `Apêndices A–D`) | `pp. 69–90` | `22` | `~36–40` (com `Apêndice A` `S1–S3` + `Apêndice D`) | **NÃO** |
+
+> **Implicação crítica da medição:** o manuscrito atual **já está exatamente no teto de 50 páginas textuais** (`pp. 19–68`). Portanto, a integração final em `Capítulo 4` exige **saldo líquido `<= 0,0` página** (`Cap. 4 <= 10` p.). Isso é garantido por três decisões editoriais integradas:
+> 1. **Descarregamento integral do estudo OOD longo para o Apêndice A (`S1`/`S3` + opcional `S4`):** o estudo completo de 9 páginas (`docs/alphabuilder_estudo_limites_ood_motivacao_zero.pdf`, com tabelas de 13 colunas, 3 figuras OOD e metodologia `EA-HC-64`) e o relatório da suíte cega (`S3`, 8 páginas) ficam **FORA** do corpo textual como PDFs suplementares vinculados no `Apêndice A`. No corpo, a suíte `T1–T6` (incluindo eventual reavaliação pós-abertura do modelo final) aparece apenas como **menção breve ao final absoluto do Capítulo 4** (`Subseção 4.5.3`, `0,35–0,45` p., 2–3 parágrafos objetivos, **zero tabelas ou figuras OOD pesadas no corpo**) com link direto para o `Apêndice A` e para o `Apêndice D`.
+> 2. **Substituição no lugar + migração do histórico `v5.3/v5.4` para `C4`:** em `Seção 4.3`, migram-se `tab:comparativo_v53_v54_beso` (`L184–215`) e parágrafos históricos da `v5.3/v5.4` para o Complemento `C4` (`-2,0` p.), e **substituem-se no lugar** `fig_r2_evolution`, `fig_r4_s1_s6` e `fig_r4_ood` pelas versões finais de treino/progressão e atlas 4-vistas (`0,0` p. líquido).
+> 3. **Atlas completo e catálogo de projetos no Apêndice D (pós-textual):** todas as pranchas dos 16 cenários (`S1–S6`, `G1–G4`, `T1–T6`), a autópsia de `T5` e as exportações 4K nativas do `AlphaBuilder Studio` residem no **`Apêndice D`**, fora do limite de 50 páginas. **Válvula de segurança:** se após a compilação final o corpo registrar `51` páginas (`Cap. 4 = 11` p.), mover imediatamente `fig_f5_studio_nativo_G4_4k` da Seção `4.4` para a Seção `D.4` do Apêndice D (`-0,45` p.) e/ou comprimir `tab:trajetoria_selfplay` (`-0,3` p.), trazendo o corpo garantidamente a **`<= 50` páginas**.
 
 ---
 
-## 2. Mapa Exato de Edições Linha por Linha (`docs/tcc/manuscrito/`)
+## 2. Regra de Decisão para Incorporação da Run Final `v5.8b-MBB`
 
-### 2.1 Corpo Textual (Meta Preservada: ~50 Páginas de Cap. 1 a Cap. 5)
+Antes de aplicar o patch final em `docs/tcc/manuscrito/`, verificar o artefato oficial `v58b_mbb_verdict.json` (saída do Kaggle):
 
-| Arquivo e linhas atuais | Ação de integração final | Template / Fonte | Impacto na meta de ~50 p. |
+- **Caso A (`v5.8b-MBB` vence `G2 > 0,8192` mantendo `10/10` conectados e `Combo >= 0,6510`, sem regredir `S1–S6`):**
+  1. Promover o checkpoint vencedor de `v5.8b-MBB` nos quadros do regime de desenvolvimento (`S1–S6` e `G1–G4`, Seção `4.4` e Apêndice `D.1`/`D.2`), atualizando os marcadores `[[PENDENTE_V58_MBB:...]]` e gerando a nova prancha 4-vistas de `G2`.
+  2. **Reexecutar obrigatoriamente a suíte congelada `T1–T6` sobre esse modelo final** usando `scripts/run_t1_t6_final_model_eval.py` (ou o caderno Kaggle `notebooks/alphabuilder-t1-t6-final-model-eval.ipynb`) com `--out-dir blind_t1_t6_finalmodel` (diretório próprio, mesmo protocolo `v4.5` `160` sims, `forbid_p1_remove=False`, `SHA-256` da suíte `2f5fad4f...` e `SHA-256` do novo checkpoint registrados). **Preservar 100% intacto** o registro histórico do disparo único sobre `v57_gen16_best` (sem sobrescrever nem reclassificar o veredito antigo) e **divulgar honestamente** na Subseção `4.5.3` e no Apêndice `A` (`S4`) que se trata de **reavaliação pós-abertura da mesma suíte `T1–T6` no modelo final** (não de uma nova suíte virgem).
+- **Caso B (`v5.8b-MBB` não supera `G2` ou degrada outros cenários):** manter `v57_gen16_best` (`Combo = +0,6510`, `8/10` vitórias, `IC 95% ALL 10 = [+0,0095; +0,0545]`) como campeão único definitivo do TCC — **nada a reexecutar em `T1–T6`** — substituindo os marcadores `[[PENDENTE_V58_MBB:...]]` por uma breve nota factual sobre os experimentos cirúrgicos `v5.8`/`v5.8b-MBB` (sem omitir resultados negativos).
+
+---
+
+## 3. Mapa Exato de Edições Linha por Linha (`docs/tcc/manuscrito/`)
+
+### 3.1 Corpo Textual (`Cap. 1` a `Cap. 5` — Teto Rígido `<= 50` Páginas)
+
+| Arquivo e linhas atuais | Ação de integração final | Template / Fonte | Delta líquido (p.) |
+| :--- | :--- | :--- | :---: |
+| `capitulos/04_resultados_discussao.tex` (`L4–L8`) | Remover `\begin{pendenterevisao}` inicial e atualizar abertura do capítulo para incluir `v5.7b Gen 16` (+ `v5.8b-MBB`) e síntese OOD (`T1–T6`). | Redação direta | `-0,20` |
+| `capitulos/04_resultados_discussao.tex` (`L10–L130`, Seções `4.1`–`4.2`) | Preservar integralmente (`tab:paridade_mef`, `tab:baselines_classicos`, `Super-BESO`, `tab:warmup_stage3_vs_stage5`, `fig:stage5_eval_cal`). | Intacto | `0,00` |
+| `capitulos/04_resultados_discussao.tex` (`L131–L256`, Seção `4.3`) | Atualizar `tab:trajetoria_selfplay` (`L136–162`) com `v5.5 Gen 11`, `v5.6 Gen 14`, `v5.7b Gen 16 best` (+ `v5.8b`); **substituir no lugar** `fig_r2_generation_evolution_curves.png` (`L168`) pela figura consolidada de linhagem/treino (`fig01_lineage_evolution.png`); migrar `tab:comparativo_v53_v54_beso` (`L184–215`) e parágrafos históricos `v5.3/v5.4` para Complemento `C4`; **substituir no lugar** `fig_r4_s1_s6` (`L245`) e `fig_r4_ood` (`L253`) pelas pranchas canônicas 4-vistas (**Isométrica 3D primeiro** → `XY`, `YZ (-X)`, `Corte A–A'`, `AlphaBuild` em cima / `BESO 3D Pareto` embaixo). | `docs/figures/gen16_best/` | `-2,10` |
+| `capitulos/04_resultados_discussao.tex` (`L257–L262`, Seção `4.4`) | Substituir `\begin{pendenterevisao}` por **`template_sec44_resultados_finais_t1_t6.tex`** (tabelas `ALL 10` e por cenário, mapa `C × V`, chamada ao atlas canônico substituído em `4.3` e, se couber em `<= 50` p., 1 captura 4K do Studio; caso contrário mover `fig_f5` para Apêndice D). | `docs/tcc/pos_t1_t6_kit/template_sec44_resultados_finais_t1_t6.tex` | `+1,60` (ou `+1,15` sem `fig_f5`) |
+| `capitulos/04_resultados_discussao.tex` (`L264–L281`, Seção `4.5`, sem renumerar) | Atualizar contabilidade GPU-h (`L275`), consolidar veredito empírico de H1/H2 (`L277`), remover `\begin{pendenterevisao}` (`L279–281`) e **anexar ao final absoluto do Capítulo 4** a nova **`Subseção 4.5.3`** via **`template_sec45_limites_ood_motivacao_zero.tex`** (**menção breve de `0,35–0,45` p.**, 2 parágrafos objetivos sobre `T1–T6` + eventual reavaliação pós-abertura do modelo final + ponte para `AlphaBuild Zero` + link direto ao **Apêndice A [`S1`/`S3`/`S4`]** e ao **Apêndice D**, **zero tabelas ou figuras OOD no corpo**). | `docs/tcc/pos_t1_t6_kit/template_sec45_limites_ood_motivacao_zero.tex` | `+0,20` líquido (`-0,20` caixa + `+0,40` Subsec. `4.5.3`) |
+| `capitulos/05_conclusao.tex` (`L11–L27`, `L51–L54`) | Atualizar síntese final (`L11`), remover `\begin{pendenterevisao}` (`L13–15`), ligar a Subseção `4.5.3` e o estudo `S1` à subseção `Criação do AlphaBuild Zero` (`\label{subsec:futuro_alphabuild_zero}`). | Edição pontual | `-0,10` |
+| `pre_textual/resumo.tex` e `pre_textual/abstract.tex` | Atualizar placar final mantendo **estritamente 1 página exata cada** (`~330–380` palavras). | Edição pontual | `0,00` (pré-textual) |
+
+**Saldo líquido projetado no corpo textual:** `50,0 - 0,20 - 2,10 + 1,60 + 0,20 - 0,10 = 49,4` → **`49–50` páginas textuais (`<= 50` HARD GATE GARANTIDO)**. Com a válvula de segurança (`fig_f5` no Apêndice D), cai para **`~49` páginas** com margem ainda mais confortável.
+
+---
+
+### 3.2 Elementos Pós-Textuais (`pos_textual/apendices.tex`) — Fora do Limite de 50 Páginas
+
+| Apêndice | Linhas atuais | Ação pós-`v5.8b` | Template / Artefatos |
 | :--- | :--- | :--- | :--- |
-| `capitulos/04_resultados_discussao.tex` (`L4–L8`) | Remover `\begin{pendenterevisao}` inicial e atualizar o resumo de abertura do capítulo para incluir `v5.7b Gen 16` (+ `v5.8-MBB`) e a seção de limites OOD (`T1–T6`). | Redação direta | `-0,2` p. |
-| `capitulos/04_resultados_discussao.tex` (`L10–L130`, Seções `4.1` e `4.2`) | Preservar integralmente (`tab:paridade_mef`, `tab:baselines_classicos`, `Super-BESO`, `tab:warmup_stage3_vs_stage5`, `fig:stage5_eval_cal`). | Intacto | `0,0` p. |
-| `capitulos/04_resultados_discussao.tex` (`L131–L256`, Seção `4.3`) | Atualizar `tab:trajetoria_selfplay` (`L136–L162`) acrescentando marcos `v5.5 Gen 11`, `v5.6 Gen 14`, `v5.7b Gen 16 best` (e `v5.8-MBB`); **substituir no lugar** `fig_r2_generation_evolution_curves.png` (`L168`) pela figura consolidada de linhagem/treino (`docs/figures/gen16_best/fig01_lineage_evolution.png`); enxugar `tab:comparativo_v53_v54_beso` (`L184–L215`, migrando o detalhamento histórico `v5.3/v5.4` para Complemento `C4`); **substituir no lugar** `fig_r4_s1_s6` (`L245`) e `fig_r4_ood` (`L253`) pelas pranchas anatômicas canônicas 4-vistas (**Isométrica 3D primeiro** → `XY`, `YZ (-X)`, `Corte A–A'`, `AlphaBuild` em cima / `BESO 3D Pareto` embaixo). | `docs/figures/gen16_best/` | `-2,0` p. (libera espaço exato para `4.4` + `4.5`) |
-| `capitulos/04_resultados_discussao.tex` (`L257–L262`, Seção `4.4 \label{sec:res_finais_pendente}`) | Substituir o bloco `\begin{pendenterevisao}` pelo conteúdo fechado de **`template_sec44_resultados_finais_t1_t6.tex`**: consolidação do regime de desenvolvimento (`S1–S6` e `G1–G4`, `8/10` vitórias, `Combo +0,6510`, bootstrap `IC 95%`, `cc6=1`, `cb3d=0,000%`, chamadas MEF), mapa `C × V`, atlas canônico 4-vistas e captura nativa 4K do `AlphaBuilder Studio` pós-QA (`c02fedb`/`e212bb2`). | `docs/tcc/pos_t1_t6_kit/template_sec44_resultados_finais_t1_t6.tex` | `+1,5` p. |
-| `capitulos/04_resultados_discussao.tex` (nova **Seção `4.5`**, após `L262`) | Inserir **`template_sec45_limites_ood_motivacao_zero.tex`**: análise dos limites de generalização OOD na suíte cega `T1–T6` sob o enquadramento solicitado pelo autor (**consequência natural dos limites do currículo inicial, não fracasso do método → motivação direta para o `AlphaBuild Zero`**), com confronto justo de 4 métodos na mesma física (`AlphaBuild` × `BESO 3D Pareto` × `SIMP 3D` × `EA-HC-64`/`UGH-13%`), figura de regimes (`S1–S6` → `G1–G4` → `T1–T6`) e prancha anatômica canônica de `T1–T6`. | `docs/tcc/pos_t1_t6_kit/template_sec45_limites_ood_motivacao_zero.tex` | `+2,0` p. |
-| `capitulos/04_resultados_discussao.tex` (`L264–L281`, renumerada para Seção `4.6`) | Atualizar contabilidade total de GPU-h (`L275`), consolidar veredito empírico de H1 e H2 no regime de desenvolvimento e na fronteira OOD (`L277`), e remover `\begin{pendenterevisao}` (`L279–L281`). | Edição pontual | `-0,2` p. |
-| `capitulos/05_conclusao.tex` (`L11–L27`, `L51–L54`) | Atualizar síntese de resultados (`L11`), remover `\begin{pendenterevisao}` (`L13–L15`), incluir o limite de distribuição/currículo em `L22` conectando explicitamente a Seção `4.5` à subseção já existente `Criação do AlphaBuild Zero` (`L51–L54`, `\label{subsec:futuro_alphabuild_zero}`). | Edição pontual | `-0,1` p. |
-| `pre_textual/resumo.tex` (`L8`) e `pre_textual/abstract.tex` (`L14`) | Atualizar placar final (`Gen 16 best` / `v5.8-MBB`, `8/10` ou `9/10` em desenvolvimento e análise de fronteira OOD motivando o `AlphaBuild Zero`), preservando **estritamente 1 página exata** para cada um (`~330–380` palavras). | Edição pontual | `0,0` p. (fora do corpo) |
-
-**Saldo líquido projetado no corpo textual:** `50,0 - 0,2 - 2,0 + 1,5 + 2,0 - 0,2 - 0,1 = ~51,0 páginas` (facilmente ajustável a **50 páginas exatas** calibrando largura de floats e movendo 2 parágrafos históricos da Seção `4.3.1` ao Complemento `C4`).
+| **Apêndice A** (`ap:complementos`) | `L3–L98` | Preservar `C1–C5` intactos (atualizando `C4` no Drive com o histórico `v5.3/v5.4` migrado de `4.3`) e **anexar ao final de `Apêndice A`** a nova seção de **Estudos Técnicos Suplementares (`S1–S3`)** com links no Google Drive e caminhos exatos no repositório: **`S1`** (`docs/alphabuilder_estudo_limites_ood_motivacao_zero.pdf`, 9 p., estudo OOD 4 vias + `AlphaBuild Zero`), **`S2`** (`docs/alphabuilder_stage6_v57_gen16_best_estudo_tecnico.pdf`, 19 p., estudo técnico `Gen 16 best`), **`S3`** (`docs/alphabuilder_stage6_v57_campanha_final_t1_t6_relatorio.pdf`, 8 p., relatório final `v5.7b` + pós-morte `T1–T6`) e slot opcional `S4` (`v5.8b-MBB`). | `docs/tcc/pos_t1_t6_kit/template_apendice_a_estudos_suplementares.tex` |
+| **Apêndice B** (`ap:hiperparametros`) | `L99–L227` | Preservar; acrescentar hiperparâmetros `v5.5–v5.8b` em `L104–L167` e a tabela de coordenadas exatas dos 6 cenários `T1–T6` + parâmetros `SIMP-OC`/`EA-HC-64` ao final da Seção `B.3` (`L226`). | Edição direta em `apendices.tex` |
+| **Apêndice C** (`ap:codigo`) | `L228–L394` | Preservar integralmente. | Intacto |
+| **Apêndice D (NOVO)** (`ap:atlas_projetos`) | Anexar antes de `\end{apendicesenv}` | Inserir galeria panorâmica `5×2`, pranchas 4-vistas A4 300 DPI de **TODOS os 16 cenários (`S1–S6`, `G1–G4`, `T1–T6`)**, curadoria de projetos de destaque (`S6`/`G4`/`T4`, `S4`/`S1`/`G1`, `G3`/`T3`/`T6`), autópsia de `T5` e capturas nativas 4K do `AlphaBuilder Studio`. **Não conta no limite de 50 páginas.** | `docs/tcc/pos_t1_t6_kit/template_apendice_d_atlas_projetos.tex` |
 
 ---
 
-### 2.2 Elementos Pós-Textuais (`pos_textual/apendices.tex`) — Sem Renumerar A, B e C
+## 4. Chaves BibTeX Verificadas em `docs/tcc/manuscrito/referencias.bib`
 
-| Apêndice | Linhas atuais | Ação pós-`v5.8-MBB` |
-| :--- | :--- | :--- |
-| **Apêndice A** (`ap:complementos`) | `L3–L98` | Preservar; atualizar `C4_Resultados_Discussao_Complementos.pdf` no Drive com o histórico estendido `v5.3–v5.4` migrado de `4.3.2`. |
-| **Apêndice B** (`ap:hiperparametros`) | `L99–L227` | Preservar; acrescentar hiperparâmetros `v5.5–v5.8` em `L104–L167` e a tabela de coordenadas exatas dos 6 cenários `T1–T6` + parâmetros `SIMP-OC`/`EA-HC-64` ao final da Seção `B.3` (`L226`). |
-| **Apêndice C** (`ap:codigo`) | `L228+` | Preservar integralmente. |
-| **Apêndice D (NOVO)** (`ap:atlas_projetos`) | Anexar antes de `\end{apendicesenv}` | Inserir `template_apendice_d_atlas_projetos.tex`: galeria panorâmica `5×2` + pranchas 4-vistas A4 300 DPI de **TODOS os 16 cenários (`S1–S6`, `G1–G4`, `T1–T6`)** + destaques selecionados (dominância estrita em rigidez `S6`/`G4`/`T4`, baixa `IoU` vencedora `S4`/`S1`/`G1`, 3D não canônico `G3`/`T2`/`T3`/`T6`, autópsias `G2`/`T5`, capturas nativas 4K do `AlphaBuilder Studio`). |
-
----
-
-## 3. Chaves BibTeX Verificadas em `docs/tcc/manuscrito/referencias.bib`
-
-Todas as citações usadas nos templates `template_sec44`, `template_sec45` e `template_apendice_d` foram auditadas contra `referencias.bib` (zero chaves inexistentes):
-- Clássicos SIMP/BESO & benchmarking: `bendsoe1988generating`, `bendsoe2003topology`, `sigmund200199line`, `sigmund2011usefulness`, `sigmund2013topology`, `sigmund2022benchmarking`, `huang2007convergent`, `huang2010evolutionary`, `woldseth2022use`, `jia2024fenitop`.
+Todas as citações usadas nos templates `template_sec44`, `template_sec45`, `template_apendice_a_estudos_suplementares` e `template_apendice_d` foram auditadas contra `referencias.bib` (zero chaves inexistentes):
+- Clássicos SIMP/BESO & benchmarking: `bendsoe1988generating`, `bendsoe2003topology`, `sigmund200199line`, `sigmund2011usefulness`, `sigmund2013topology`, `sigmund2022benchmarking`, `huang2007convergent`, `huang2010evolutionary`, `woldseth2022use`, `jia2024fenitop`, `kane1996topological`.
 - Família Alpha / RL / mascaramento / generalização OOD: `silver2016mastering`, `silver2017mastering`, `silver2018general`, `schrittwieser2020mastering`, `fawzi2022discovering`, `trinh2024solving`, `huang2022closer`, `behzadi2023taming`, `zhao2026variable`, `nakamoto2023calql`, `wang2020warmstart`.
 - Repositório do projeto: `mello2026alphabuild`.
 
 ---
 
-## 4. Checklist de Execução Rápida Pós-`v5.8-MBB`
+## 5. Checklist de Execução Rápida Pós-`v5.8b` (com Gate Bloqueante `<= 50` Páginas)
 
 1. Conferir `git status` limpo em `docs/tcc/manuscrito/`.
-2. Preencher os marcadores `[[PENDENTE_V58_MBB:...]]` nos 3 templates com os números oficiais de `v58_mbb_verdict.json`.
-3. Copiar/sincronizar as figuras 300 DPI auditadas (`docs/figures/gen16_best/`, `docs/figures/blind_t1_t6/`, `docs/figures/ood_generalization/`, `qa/studio_prints_tcc/export_4k/`) para `docs/tcc/manuscrito/figuras/`.
-4. Aplicar as edições mapeadas na Seção 2 em `04_resultados_discussao.tex`, `05_conclusao.tex`, `resumo.tex`, `abstract.tex` e `apendices.tex`.
-5. Compilar `pdflatex` → `bibtex` → `pdflatex` ×2 em `docs/tcc/manuscrito/main.tex` com `0` erros e `0` referências `??`.
-6. Conferir `pdfinfo` e contagem por capítulo (`Resumo` = 1 p., `Abstract` = 1 p., corpo textual ≈ 50 p., Apêndices A–D íntegros) e inspecionar visualmente páginas-chave via `pdftoppm` + `read_file`.
+2. Se o modelo final diferir de `v57_gen16_best`, executar `scripts/run_t1_t6_final_model_eval.py` (ou o caderno Kaggle `notebooks/alphabuilder-t1-t6-final-model-eval.ipynb`) com `--out-dir blind_t1_t6_finalmodel` e arquivar `final_model_t1_t6_reeval_record.json` + `blind_t1_t6_verdict.json` sem tocar no registro histórico de `v57_gen16_best`.
+3. Preencher os marcadores `[[PENDENTE_V58_MBB:...]]` e `[[PENDENTE_FINALMODEL_T1_T6:...]]` nos 4 templates com os números oficiais auditados.
+4. Subir os PDFs suplementares `S1–S3` (e `S4` se houver reavaliação final) para a pasta do Google Drive (`1mZtpw0sjzm6m9inV114TYqdd742qdGiA`) e preencher `% GDRIVE_SLOT:S1..S3` em `template_apendice_a_estudos_suplementares.tex`.
+5. Copiar as figuras 300 DPI auditadas (`docs/figures/gen16_best/`, `docs/figures/blind_t1_t6/`, `qa/studio_prints_tcc/export_4k/`) para `docs/tcc/manuscrito/figuras/` (observação: `docs/figures/ood_generalization/` permanece no PDF suplementar `S1`, sem inflar o corpo do TCC).
+6. Aplicar as edições mapeadas na Seção 3 em `04_resultados_discussao.tex`, `05_conclusao.tex`, `resumo.tex`, `abstract.tex` e `apendices.tex`.
+7. Compilar `pdflatex` → `bibtex` → `pdflatex` ×2 em `docs/tcc/manuscrito/main.tex` com `0` erros e `0` referências `??`.
+8. **Executar o gate bloqueante de contagem textual (`<= 50` páginas)** da Seção 1.1 de `.agents/skills/tcc-manuscript-style/references/abnt_ufs_dec_and_visual_standards.md`, registrando explicitamente os intervalos `Pré-textual`, `Textual (Cap. 1..5)` e `Pós-textual`. **Se `textual_pages > 50`, bloquear entrega e acionar a válvula de segurança (`fig_f5` → Apêndice D / enxugamento `4.3`) antes de finalizar.**
+9. Confirmar `Resumo` = 1 p., `Abstract` = 1 p., Apêndices A–D íntegros no Sumário, e inspecionar visualmente páginas-chave via `pdftoppm` + `read_file`.
