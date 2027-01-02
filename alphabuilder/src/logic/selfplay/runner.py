@@ -1958,25 +1958,47 @@ def _run_episode_loop(
                 config.v58_mbb_tie_tournament
                 and bc_type == "BRIDGE_MBB"
                 and int(state.load_config.get("y", 0)) > (state.density.shape[1] // 2)
-                and bp_p1_valid
-                and bp_p1_target is not None
                 and phase2_steps_run < 30
             ):
-                v58_tie_open, v58_tie_acts = _build_v58_mbb_tie_add_batch(
-                    state.density,
-                    bc_tuple,
-                    bp_p1_target,
-                    bp_p1_core_void,
-                    k_target=int(current_config.action_batch_size),
-                    domain_mask=state.domain_mask,
-                )
-                if v58_tie_open:
-                    ny_t = state.density.shape[1]
-                    tie_y_lim = min(ny_t - 1, max(5, ny_t // 5))
-                    tie_shield = (bp_p1_target > 0.25) & (np.arange(ny_t)[None, :, None] <= tie_y_lim)
-                    v55_protect_mask = tie_shield if v55_protect_mask is None else (v55_protect_mask | tie_shield)
-                    if v58_tie_acts:
-                        _try_candidate("v58_mbb_tie_add", v58_tie_acts)
+                # Support pure on-policy Phase 1 (v5.8d --collect-open-tie-mbb without --v51-bp-p1-guide):
+                # compute the Euler-Bernoulli tied-arch reference lazily upon entering Phase 2 so
+                # Phase 1 remains 100% pure v4.5 while Phase 2 still fires the bottom-tie tournament.
+                if (not bp_p1_valid) or (bp_p1_target is None):
+                    try:
+                        bp_p2_raw = build_euler_bernoulli_blueprint(
+                            bc_tuple,
+                            force_tuple,
+                            state.load_config,
+                            domain_mask=state.domain_mask,
+                            bridge_core_repulsion=2.2,
+                        )
+                        if bp_p2_raw is not None:
+                            bp_p1_valid, bp_p1_target, bp_p1_core_void, _ = compute_blueprint_growth_fields(
+                                bp_p2_raw,
+                                bc_tuple,
+                                force_tuple,
+                                state.load_config,
+                                domain_mask=state.domain_mask,
+                                adaptive_lean=True,
+                            )
+                    except Exception:
+                        pass
+                if bp_p1_valid and bp_p1_target is not None:
+                    v58_tie_open, v58_tie_acts = _build_v58_mbb_tie_add_batch(
+                        state.density,
+                        bc_tuple,
+                        bp_p1_target,
+                        bp_p1_core_void,
+                        k_target=int(current_config.action_batch_size),
+                        domain_mask=state.domain_mask,
+                    )
+                    if v58_tie_open:
+                        ny_t = state.density.shape[1]
+                        tie_y_lim = min(ny_t - 1, max(5, ny_t // 5))
+                        tie_shield = (bp_p1_target > 0.25) & (np.arange(ny_t)[None, :, None] <= tie_y_lim)
+                        v55_protect_mask = tie_shield if v55_protect_mask is None else (v55_protect_mask | tie_shield)
+                        if v58_tie_acts:
+                            _try_candidate("v58_mbb_tie_add", v58_tie_acts)
 
             thick_thresh = 0.115 if (config.v55_close_truss_tournament and not v55_needs_closure) else 0.140
             rem_acts_main = _build_beso_filtered_rem_batch(

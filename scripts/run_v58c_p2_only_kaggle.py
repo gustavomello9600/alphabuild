@@ -174,7 +174,7 @@ def main() -> None:
                 ]
                 jobs.append((f"open_tie_w{wi}", cmd_col, wi))
             _run_parallel_subprocesses(jobs)
-            from scripts.run_selfplay_pipeline import merge_selfplay_dbs
+            from alphabuilder.src.logic.selfplay.storage import merge_selfplay_dbs
 
             merge_selfplay_dbs(shard_dbs, open_tie_db)
         found_dbs.append(("selfplay_v58c_open_tie_mbb.db", open_tie_db))
@@ -245,6 +245,8 @@ def main() -> None:
     subprocess.run(cmd_c1, check=True)
 
     # Arm C2: P2-exact adapters + frozen-trunk scalar Value/logC tail with pairwise distillation
+    # Exclude ONLY heuristic-P1 `selfplay_v58_mbb.db` by name (keep pure on-policy `open_tie_mbb.db` P1 intact!)
+    v58_mbb_idx = next(i for i, (nm, _) in enumerate(found_dbs) if nm == "selfplay_v58_mbb.db")
     cmd_c2 = _base_cmd(arm_c2_dir, "p2_adapters_and_value", args.arm_c2_lr, args.arm_c2_anchor_l2, args.seed + 100) + [
         "--value-head-lr-mult", str(args.arm_c2_value_lr_mult),
         "--lambda-value", "2.0",
@@ -252,7 +254,7 @@ def main() -> None:
         "--huber-beta", "0.05",
         "--lambda-pair", "3.5",
         "--pair-batch-size", "16",
-        "--p1-policy-exclude-db-indices", str(len(found_dbs) - 1),
+        "--p1-policy-exclude-db-indices", str(v58_mbb_idx),
     ]
     print("[ARM C2 — P2-ADAPTERS + SCALAR VALUE TAIL (12,613 params)]", " ".join(cmd_c2), flush=True)
     subprocess.run(cmd_c2, check=True)

@@ -229,11 +229,13 @@ def test_v58b_scripts_compile_cleanly() -> None:
 
     for rel in [
         "alphabuilder/src/neural/selfplay_dataset.py",
+        "alphabuilder/src/logic/selfplay/runner.py",
         "scripts/train_selfplay_step.py",
         "scripts/run_v58b_mbb_kaggle.py",
         "scripts/build_v58b_mbb_kaggle_notebook.py",
         "scripts/run_v58c_p2_only_kaggle.py",
         "scripts/build_v58c_p2_only_kaggle_notebook.py",
+        "scripts/build_v58d_open_tie_kaggle_notebook.py",
     ]:
         py_compile.compile(str(Path(rel)), doraise=True)
 
@@ -246,3 +248,12 @@ def test_v58b_scripts_compile_cleanly() -> None:
     assert "'--epochs', '3'" in full_src
     assert "'--min-epoch-samples', '6000'" in full_src
     assert "'--seed', '5837'" in full_src
+
+    nb_v58d = Path("notebooks/alphabuilder-v5-8d-open-tie-gen17.ipynb")
+    assert nb_v58d.is_file()
+    nb_d = json.loads(nb_v58d.read_text(encoding="utf-8"))
+    assert nb_d["nbformat"] == 4 and len(nb_d["cells"]) == 5
+    src_d = "".join("".join(c.get("source", [])) for c in nb_d["cells"])
+    assert "scripts/run_v58c_p2_only_kaggle.py" in src_d
+    assert "'--collect-open-tie-mbb', '6'" in src_d
+    assert "'--work-dir', '/kaggle/working/v58d_opentie_work'" in src_d
