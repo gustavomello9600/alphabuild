@@ -174,11 +174,39 @@ def resolve_checkpoint_from_v58b_verdict(
 
     raw_path = Path(ckpt_str)
     if raw_path.is_file():
-        return raw_path, f"v58b_{cand_name}", info
-    # Handle relocation across Kaggle input mounts by searching by filename
-    relocated = find_first(search_roots, raw_path.name)
-    if relocated is not None:
-        return relocated, f"v58b_{cand_name}", info
+        return raw_path, f"v58_final_{cand_name}", info
+    # Handle relocation across Kaggle input mounts cleanly:
+    # 1) Match exact parent_dir/filename FIRST (disambiguates train_armC1_p2_exact/epoch_3.pt vs train_armC2_p2_val/epoch_3.pt!)
+    parent_tail = f"{raw_path.parent.name}/{raw_path.name}" if raw_path.parent.name else raw_path.name
+    tail_hits: List[Path] = []
+    for root in search_roots:
+        if not root.exists():
+            continue
+        for h in sorted(root.rglob(raw_path.name)):
+            if h.is_file() and f"{h.parent.name}/{h.name}" == parent_tail:
+                tail_hits.append(h)
+    if len(tail_hits) == 1:
+        return tail_hits[0], f"v58_final_{cand_name}", info
+    if len(tail_hits) > 1:
+        raise RuntimeError(
+            f"Ambiguous checkpoint match for '{parent_tail}' under {search_roots}: {tail_hits}. "
+            "Pass --checkpoint explicitly."
+        )
+    # 2) Fallback to unique basename match ONLY if unambiguous
+    base_hits: List[Path] = []
+    for root in search_roots:
+        if not root.exists():
+            continue
+        for h in sorted(root.rglob(raw_path.name)):
+            if h.is_file():
+                base_hits.append(h)
+    if len(base_hits) == 1:
+        return base_hits[0], f"v58_final_{cand_name}", info
+    if len(base_hits) > 1:
+        raise RuntimeError(
+            f"Ambiguous basename '{raw_path.name}' matched multiple files {base_hits} (expected parent '{raw_path.parent.name}'). "
+            "Pass --checkpoint explicitly."
+        )
     raise FileNotFoundError(
         f"Promoted checkpoint '{raw_path}' not found locally or under search roots {search_roots}"
     )

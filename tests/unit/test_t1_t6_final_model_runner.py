@@ -97,21 +97,30 @@ def test_resolve_checkpoint_from_v58b_verdict_handles_win_and_skip(tmp_path: Pat
     assert res_ckpt is None and res_lbl is None
     assert info["eligible_for_manuscript_promotion"] is False
 
-    # Case 2: Beat G2 & preserved Combo >= Gen16 -> locates relocated checkpoint cleanly
+    # Case 2: Beat G2 & preserved Combo >= Gen16 -> disambiguates identical basenames (epoch_3.pt) via parent dir!
+    c1_ckpt = tmp_path / "kaggle_in" / "train_armC1_p2_exact" / "epoch_3.pt"
+    c2_ckpt = tmp_path / "kaggle_in" / "train_armC2_p2_val" / "epoch_3.pt"
+    c1_ckpt.parent.mkdir(parents=True)
+    c2_ckpt.parent.mkdir(parents=True)
+    c1_ckpt.write_bytes(b"fake-armC1-ep3")
+    c2_ckpt.write_bytes(b"fake-armC2-ep3")
     v_win = tmp_path / "v_win.json"
     v_win.write_text(
         json.dumps({
-            "promoted_candidate": "armA_ep1_5",
+            "promoted_candidate": "armC1_ep3p0",
             "g2_direct_victory": True,
             "gen16_best_combo": 0.650979,
             "full_dev_summary": {"ab_combo": 0.662, "gates": {"all_connected_10_10": True}},
-            "g2_screening": [{"name": "armA_ep1_5", "checkpoint": "/kaggle/old_mount/armA_ep1_5.pt"}],
+            "g2_screening": [
+                {"name": "armC1_ep3p0", "checkpoint": "/kaggle/working/v58c_p2only_work/train_armC1_p2_exact/epoch_3.pt"},
+                {"name": "armC2_ep3p0", "checkpoint": "/kaggle/working/v58c_p2only_work/train_armC2_p2_val/epoch_3.pt"},
+            ],
         }),
         encoding="utf-8",
     )
-    res_ckpt, res_lbl, info = resolve_checkpoint_from_v58b_verdict(v_win, [tmp_path])
-    assert res_ckpt == ckpt
-    assert res_lbl == "v58b_armA_ep1_5"
+    res_ckpt, res_lbl, info = resolve_checkpoint_from_v58b_verdict(v_win, [tmp_path / "kaggle_in"])
+    assert res_ckpt == c1_ckpt
+    assert res_lbl == "v58_final_armC1_ep3p0"
     assert info["eligible_for_manuscript_promotion"] is True
 
 
