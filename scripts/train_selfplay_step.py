@@ -252,6 +252,97 @@ def _run_pair_eval(
     }
 
 
+FREEZE_MODES = ("none", "encoder", "p2_adapters_exact", "p2_adapters_and_value")
+P2_EXACT_ADAPTER_PREFIXES = ("sed_enc_adapter.", "sed_dec_adapter.", "op_head.")
+P2_VALUE_TAIL_PREFIXES = (
+    "factored_value_head.log_compliance_head.",
+    "factored_value_head.value_head.",
+)
+ENCODER_FREEZE_PREFIXES = ("encoder.", "load_encoder.", "phys_mlp.", "blocks.", "final_norm.")
+
+
+def apply_freeze_policy(model: nn.Module, freeze_mode: str) -> Tuple[int, int, List[str]]:
+    """
+    Apply surgical module freezing policy to `PhysUViT3D`.
+
+    Modes:
+      - `none`: all parameters trainable.
+      - `encoder`: freeze encoder + load_encoder + phys_mlp + Transformer blocks + final_norm.
+      - `p2_adapters_exact`: freeze ALL 4.91M Phase-1-shared weights; train ONLY
+        `sed_enc_adapter.*`, `sed_dec_adapter.*`, and `op_head.*` (4,035 params).
+        Mathematically guarantees 100% BIT-EXACT Phase-1 invariance under pure v4.5 inference
+        because `sed_input=None` and `factored_policy=False`/`allow_stop_action=False` in Phase 1.
+      - `p2_adapters_and_value`: same 3 Phase-2-exact modules PLUS ONLY the scalar tail
+        (`factored_value_head.log_compliance_head.*`, `factored_value_head.value_head.*`;
+        keeps `trunk`, `attn_score`, `conn_head`, `encoder`, `blocks`, `decoder`, `policy_head` frozen).
+    """
+    if freeze_mode not in FREEZE_MODES:
+        raise ValueError(f"Unknown freeze_mode '{freeze_mode}'; expected one of {FREEZE_MODES}")
+    raw_m = model.module if hasattr(model, "module") else model
+    trainable_names: List[str] = []
+    n_frozen = 0
+    n_trainable = 0
+
+    for pname, p in raw_m.named_parameters():
+        if freeze_mode == "none":
+            req = True
+        elif freeze_mode == "encoder":
+            req = not pname.startswith(ENCODER_FREEZE_PREFIXES)
+        elif freeze_mode == "p2_adapters_exact":
+            req = pname.startswith(P2_EXACT_ADAPTER_PREFIXES)
+        else:  # p2_adapters_and_value
+            req = pname.startswith(P2_EXACT_ADAPTER_PREFIXES) or pname.startswith(P2_VALUE_TAIL_PREFIXES)
+        p.requires_grad_(req)
+        if req:
+            n_trainable += p.numel()
+            trainable_names.append(pname)
+        else:
+            n_frozen += p.numel()
+    return n_frozen, n_trainable, trainable_names
+
+
+def apply_decoupled_anchor_l2(
+    model: nn.Module,
+    optimizer: torch.optim.Optimizer,
+    anchor_params: Optional[Dict[str, torch.Tensor]],
+    anchor_l2_lambda: float,
+) -> float:
+    """
+    Decoupled AdamW-style proximal L2-SP pull toward `anchor_params` (outside autograd):
+        p <- p + min(0.05, group_lr * anchor_l2_lambda) * (p_ref - p)
+
+    Scaling by each parameter group's live scheduled `lr` matches exact decoupled weight decay
+    centered at `theta_0` (fixing the unscaled raw-lambda decay bug in commit 71a6486, where
+    raw alpha=3e-3/step decayed updates by exp(-3.3)=3.6% over 1100 steps).
+    100% DDP-safe with `find_unused_parameters=True`.
+    """
+    if not (anchor_params and anchor_l2_lambda > 0.0):
+        return 0.0
+    raw_m = model.module if hasattr(model, "module") else model
+    param_to_lr: Dict[int, float] = {}
+    for grp in optimizer.param_groups:
+        glr = float(grp.get("lr", 0.0))
+        for gp in grp["params"]:
+            param_to_lr[id(gp)] = glr
+    fallback_lr = float(optimizer.param_groups[0].get("lr", 0.0)) if optimizer.param_groups else 0.0
+    max_pull = 0.0
+    with torch.no_grad():
+        for pname, p in raw_m.named_parameters():
+            if not p.requires_grad:
+                continue
+            ref = anchor_params.get(pname)
+            if ref is None:
+                continue
+            glr = param_to_lr.get(id(p), fallback_lr)
+            pull = min(0.05, glr * float(anchor_l2_lambda))
+            if pull <= 0.0:
+                continue
+            if pull > max_pull:
+                max_pull = pull
+            p.data.add_(ref.to(device=p.device, dtype=p.dtype) - p.data, alpha=pull)
+    return max_pull
+
+
 def _run_epoch(
     model: nn.Module,
     loader: DataLoader,
@@ -321,24 +412,8 @@ def _run_epoch(
     pair_done = 0
 
     def _apply_decoupled_anchor_l2() -> None:
-        """
-        Decoupled proximal L2-SP pull toward `anchor_params` (AdamW-style, outside autograd).
-        100% DDP-safe with `find_unused_parameters=True` because it never attaches an extra
-        autograd graph edge onto parameters that were unused in the current forward pass
-        (e.g., `sed_head` when `compute_sed=False` or `sed_*_adapter` when `sed_input=None`).
-        """
-        if not (is_train and anchor_params and anchor_l2_lambda > 0.0):
-            return
-        raw_m = model.module if hasattr(model, "module") else model
-        pull = min(0.05, float(anchor_l2_lambda))
-        with torch.no_grad():
-            for pname, p in raw_m.named_parameters():
-                if not p.requires_grad:
-                    continue
-                ref = anchor_params.get(pname)
-                if ref is None:
-                    continue
-                p.data.add_(ref.to(device=p.device, dtype=p.dtype) - p.data, alpha=pull)
+        if is_train and optimizer is not None and anchor_params and anchor_l2_lambda > 0.0:
+            apply_decoupled_anchor_l2(model, optimizer, anchor_params, anchor_l2_lambda)
 
     ctx = torch.enable_grad() if is_train else torch.no_grad()
     with ctx:
@@ -368,8 +443,10 @@ def _run_epoch(
 
             sed_in_batch: Optional[torch.Tensor] = None
             eff_sed_mask = sed_mask
-            if is_train and sed_input_prob > 0.0:
-                sed_in_batch, eff_sed_mask = _build_sed_input_batch(t_sed, sed_mask, sed_input_prob)
+            if sed_input_prob > 0.0:
+                sed_in_batch, eff_sed_mask = _build_sed_input_batch(
+                    t_sed, sed_mask, 1.0 if (not is_train) else sed_input_prob
+                )
 
             with torch.amp.autocast("cuda", enabled=use_amp):
                 fwd_kwargs = dict(domain_mask=dm, return_aux=True, compute_sed=want_sed)
@@ -659,8 +736,28 @@ def main() -> None:
     parser.add_argument("--bc-policy-weights", type=str, default="", help="Optional comma-separated BC_TYPE:WEIGHT policy/op multipliers (e.g. 'BRIDGE_MBB:3.0') applied to Phase 2 (and Phase 1 unless --bc-policy-p2-only)")
     parser.add_argument("--bc-policy-p2-only", action="store_true", default=False, help="Apply --bc-policy-weights strictly to Phase-2 REFINEMENT (prevents Phase-1 gradient explosion, v5.8b)")
     parser.add_argument("--p1-policy-exclude-db-indices", type=str, default="", help="Optional comma-separated 0-based DB indices whose Phase-1 GROWTH policy targets are masked (keeps Phase 2, Value, Probes & BP intact, v5.8b)")
-    parser.add_argument("--anchor-l2-lambda", type=float, default=0.0, help="L2-SP continual-learning anchor penalty toward --init-checkpoint weights (prevents catastrophic forgetting, v5.8b)")
-    parser.add_argument("--freeze-encoder", action="store_true", default=False, help="Freeze shared encoder/Transformer backbone (train decoder + value/policy/op/blueprint heads only, v5.8b)")
+    parser.add_argument("--anchor-l2-lambda", type=float, default=0.0, help="Decoupled AdamW-style L2-SP anchor penalty (effective per-step pull = group_lr * lambda; e.g. 50.0 at lr=2e-6 -> 1e-4/step)")
+    parser.add_argument("--freeze-encoder", action="store_true", default=False, help="Legacy alias for --freeze-mode encoder")
+    parser.add_argument(
+        "--freeze-mode",
+        type=str,
+        default="none",
+        choices=list(FREEZE_MODES),
+        help="Surgical freeze policy: none | encoder | p2_adapters_exact (4,035 P2-only params, bit-exact P1!) | p2_adapters_and_value (12,613 params)",
+    )
+    parser.add_argument(
+        "--value-head-lr-mult",
+        type=float,
+        default=1.0,
+        help="LR multiplier for trainable factored_value_head tail parameters (useful in p2_adapters_and_value, e.g. 0.01)",
+    )
+    parser.add_argument(
+        "--phase-filter",
+        type=str,
+        default="",
+        choices=["", "GROWTH", "REFINEMENT"],
+        help="Optional phase filter for SelfPlayDataset ('REFINEMENT' trains strictly on Phase-2 steps)",
+    )
     parser.add_argument("--save-half-epoch", action="store_true", default=False, help="Save mid-epoch checkpoint epoch_{N}_half.pt at 50%% of batches per epoch (v5.8b)")
     parser.add_argument("--strict-stop-filter", action="store_true", default=False, help="Block STOP op_target supervision on overweight/MAX_PHASE2_STEPS/low-hollow trajectories (v5.7)")
     parser.add_argument("--stop-max-volume", type=float, default=0.140)
@@ -731,11 +828,46 @@ def main() -> None:
         k_bc, v_bc = item_s.split(":", 1)
         bc_pol_weights[k_bc.strip().upper()] = float(v_bc.strip())
 
+    resolved_freeze_mode = "encoder" if (args.freeze_encoder and args.freeze_mode == "none") else args.freeze_mode
+    resolved_phase_filter = args.phase_filter.strip() or None
+    if resolved_freeze_mode == "p2_adapters_exact":
+        # Guard: in p2_adapters_exact ONLY sed_enc_adapter, sed_dec_adapter, and op_head are trainable.
+        # Disable losses whose outputs don't flow through those modules so DDP/autograd never touch frozen-only branches.
+        if is_main:
+            print(
+                "  [P2-ADAPTERS-EXACT] Bit-exact Phase-1 invariance active: forcing lambda_value/log_c/conn/bp/bp_empty/pair/sed = 0.0 "
+                "and sed_input_prob >= 1.0 (only policy + op losses train sed_enc_adapter, sed_dec_adapter, op_head).",
+                flush=True,
+            )
+        args.lambda_value = 0.0
+        args.lambda_log_c = 0.0
+        args.lambda_conn = 0.0
+        args.lambda_bp = 0.0
+        args.lambda_bp_empty = 0.0
+        args.lambda_pair = 0.0
+        args.lambda_sed = 0.0
+        if args.sed_input_prob <= 0.0:
+            args.sed_input_prob = 1.0
+    elif resolved_freeze_mode == "p2_adapters_and_value":
+        if is_main:
+            print(
+                "  [P2-ADAPTERS+VALUE] Keeping encoder/Transformer/decoder/policy_head/conn_head/trunk FROZEN; "
+                "disabling bp/bp_empty/conn/sed losses.",
+                flush=True,
+            )
+        args.lambda_bp = 0.0
+        args.lambda_bp_empty = 0.0
+        args.lambda_conn = 0.0
+        args.lambda_sed = 0.0
+        if args.sed_input_prob <= 0.0:
+            args.sed_input_prob = 1.0
+
     sp_train = SelfPlayDataset(
         sp_paths,
         allowed_game_ids=train_games,
         augment=True,
         include_probes=True,
+        phase_filter=resolved_phase_filter,
         zero_growth_remove=not args.allow_p1_remove,
         enable_selfplay_blueprint=args.enable_sp_blueprint,
         bp_top_quantile=args.sp_bp_top_quantile,
@@ -772,6 +904,7 @@ def main() -> None:
             allowed_game_ids=val_games,
             augment=False,
             include_probes=True,
+            phase_filter=resolved_phase_filter,
             zero_growth_remove=not args.allow_p1_remove,
             enable_selfplay_blueprint=args.enable_sp_blueprint,
             bp_top_quantile=1.0,
@@ -908,16 +1041,14 @@ def main() -> None:
     if args.lambda_sed > 0.0 and hasattr(model, "sed_head"):
         for p in model.sed_head.parameters():
             p.requires_grad_(True)
-    if args.freeze_encoder:
-        freeze_prefixes = ("encoder.", "load_encoder.", "phys_mlp.", "blocks.", "final_norm.")
-        n_frozen = 0
-        for pname, p in model.named_parameters():
-            if pname.startswith(freeze_prefixes):
-                p.requires_grad_(False)
-                n_frozen += p.numel()
+    if resolved_freeze_mode != "none":
+        n_frozen, n_tr, tr_names = apply_freeze_policy(model, resolved_freeze_mode)
         if is_main:
-            n_tr = sum(p.numel() for p in model.parameters() if p.requires_grad)
-            print(f"  [FREEZE-ENCODER] frozen={n_frozen:,} params | trainable={n_tr:,} params (decoder + heads)", flush=True)
+            print(
+                f"  [FREEZE-MODE={resolved_freeze_mode}] frozen={n_frozen:,} params | "
+                f"trainable={n_tr:,} params ({len(tr_names)} tensors)",
+                flush=True,
+            )
     model = model.to(device)
 
     anchor_params: Optional[Dict[str, torch.Tensor]] = None
@@ -928,36 +1059,48 @@ def main() -> None:
             if p.requires_grad
         }
         if is_main:
-            print(f"  [ANCHOR L2-SP] lambda={args.anchor_l2_lambda:.2e} across {len(anchor_params)} trainable tensors", flush=True)
+            eff_pull = min(0.05, float(args.lr) * float(args.anchor_l2_lambda))
+            print(
+                f"  [ANCHOR L2-SP (decoupled lr*lambda)] lambda={args.anchor_l2_lambda:.3g} | "
+                f"init_eff_pull={eff_pull:.2e}/step | tensors={len(anchor_params)}",
+                flush=True,
+            )
 
     if is_distributed:
         dev_ids = [local_rank] if device.type == "cuda" else None
         out_dev = local_rank if device.type == "cuda" else None
         model = DDP(model, device_ids=dev_ids, output_device=out_dev, find_unused_parameters=True)
 
-    if float(args.bp_head_lr_mult) != 1.0:
-        bp_params = []
-        base_params = []
-        for pname, p in model.named_parameters():
-            if not p.requires_grad:
-                continue
-            if "blueprint_head." in pname:
-                bp_params.append(p)
-            else:
-                base_params.append(p)
-        param_groups = [{"params": base_params, "lr": args.lr}]
-        if bp_params:
-            param_groups.append({"params": bp_params, "lr": args.lr * float(args.bp_head_lr_mult)})
-        optimizer = torch.optim.AdamW(param_groups, lr=args.lr, weight_decay=args.weight_decay)
-    else:
-        trainable_params = [p for p in model.parameters() if p.requires_grad]
-        optimizer = torch.optim.AdamW(trainable_params, lr=args.lr, weight_decay=args.weight_decay)
+    bp_params = []
+    val_params = []
+    base_params = []
+    for pname, p in model.named_parameters():
+        if not p.requires_grad:
+            continue
+        clean_n = pname[7:] if pname.startswith("module.") else pname
+        if float(args.bp_head_lr_mult) != 1.0 and "blueprint_head." in clean_n:
+            bp_params.append(p)
+        elif float(args.value_head_lr_mult) != 1.0 and clean_n.startswith("factored_value_head."):
+            val_params.append(p)
+        else:
+            base_params.append(p)
+    param_groups = []
+    if base_params:
+        param_groups.append({"params": base_params, "lr": args.lr})
+    if bp_params:
+        param_groups.append({"params": bp_params, "lr": args.lr * float(args.bp_head_lr_mult)})
+    if val_params:
+        param_groups.append({"params": val_params, "lr": args.lr * float(args.value_head_lr_mult)})
+    if not param_groups:
+        raise RuntimeError(f"No trainable parameters selected under freeze_mode={resolved_freeze_mode}")
+    optimizer = torch.optim.AdamW(param_groups, lr=args.lr, weight_decay=args.weight_decay)
+    min_group_lr = min(float(g["lr"]) for g in optimizer.param_groups)
     if args.epochs > 1:
         warmup_sch = LinearLR(optimizer, start_factor=0.2, total_iters=1)
-        cos_sch = CosineAnnealingLR(optimizer, T_max=args.epochs - 1, eta_min=args.lr * 0.1)
+        cos_sch = CosineAnnealingLR(optimizer, T_max=args.epochs - 1, eta_min=min_group_lr * 0.1)
         scheduler = SequentialLR(optimizer, schedulers=[warmup_sch, cos_sch], milestones=[1])
     else:
-        scheduler = CosineAnnealingLR(optimizer, T_max=1, eta_min=args.lr * 0.1)
+        scheduler = CosineAnnealingLR(optimizer, T_max=1, eta_min=min_group_lr * 0.1)
     scaler = torch.amp.GradScaler("cuda", enabled=use_amp) if use_amp else None
 
     train_ds = MixedReplayDataset(
@@ -1118,6 +1261,7 @@ def main() -> None:
                     args.lambda_bp if args.enable_sp_blueprint else 0.0,
                     args.lambda_log_c, args.lambda_conn, args.lambda_sed, args.lambda_op,
                     0.0, "Val-SP",
+                    sed_input_prob=(1.0 if resolved_freeze_mode in ("p2_adapters_exact", "p2_adapters_and_value") else 0.0),
                     huber_beta=args.huber_beta,
                     eval_bp_empty=bool(args.eval_bp_empty and args.enable_sp_blueprint),
                 )

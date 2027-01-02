@@ -171,6 +171,59 @@ def test_selfplay_dataset_bc_policy_weights_boosts_mbb(tmp_path: Path) -> None:
     assert int(p2_flags.sum()) == len(p2_flags)
 
 
+def test_decoupled_anchor_l2_scales_by_group_lr() -> None:
+    torch = pytest.importorskip("torch")
+    from scripts.train_selfplay_step import apply_decoupled_anchor_l2
+
+    m = torch.nn.Sequential(torch.nn.Linear(4, 2, bias=False), torch.nn.Linear(2, 1, bias=False))
+    with torch.no_grad():
+        m[0].weight.fill_(1.0)
+        m[1].weight.fill_(2.0)
+    anchor = {k: v.detach().float().clone() for k, v in m.named_parameters()}
+    with torch.no_grad():
+        m[0].weight.fill_(0.0)
+        m[1].weight.fill_(0.0)
+
+    opt = torch.optim.AdamW(
+        [{"params": [m[0].weight], "lr": 2e-6}, {"params": [m[1].weight], "lr": 2e-4}],
+        weight_decay=0.0,
+    )
+    max_pull = apply_decoupled_anchor_l2(m, opt, anchor, anchor_l2_lambda=50.0)
+    # Group 0: alpha = 2e-6 * 50 = 1e-4 -> w0 = 0 + 1e-4 * (1 - 0) = 1e-4
+    # Group 1: alpha = 2e-4 * 50 = 1e-2 -> w1 = 0 + 1e-2 * (2 - 0) = 2e-2
+    assert abs(max_pull - 1e-2) < 1e-9
+    assert abs(float(m[0].weight[0, 0].item()) - 1e-4) < 1e-8
+    assert abs(float(m[1].weight[0, 0].item()) - 2e-2) < 1e-6
+
+
+def test_p2_adapters_exact_freeze_is_bit_exact_phase1_invariant() -> None:
+    torch = pytest.importorskip("torch")
+    from alphabuilder.src.neural.phys_uvit import PhysUViT3D
+    from scripts.train_selfplay_step import apply_freeze_policy
+
+    model = PhysUViT3D(in_channels=7, out_channels=2, feature_size=32, embed_dim=192, transformer_depth=5, num_heads=6)
+    model.eval()
+    n_frozen, n_tr, tr_names = apply_freeze_policy(model, "p2_adapters_exact")
+    assert n_tr == 4035  # 1440 (sed_enc) + 1440 (sed_dec) + 1155 (op_head)
+    assert all(n.startswith(("sed_enc_adapter.", "sed_dec_adapter.", "op_head.")) for n in tr_names)
+
+    # Phase-1 forward (sed_input=None) BEFORE and AFTER large perturbations to all trainable params
+    x = torch.randn(1, 7, 16, 8, 4)
+    with torch.no_grad():
+        pol0, val0 = model(x)
+        for pname, p in model.named_parameters():
+            if p.requires_grad:
+                p.add_(torch.randn_like(p) * 5.0)
+        pol1, val1 = model(x)
+    assert torch.equal(pol0, pol1)
+    assert torch.equal(val0, val1)
+
+    # Tier 2: p2_adapters_and_value must keep conn_head, trunk, attn_score, encoder, blocks, decoder, policy_head frozen
+    _, n_tr2, tr_names2 = apply_freeze_policy(model, "p2_adapters_and_value")
+    assert n_tr2 == 4035 + 129 + 8449
+    assert not any("conn_head" in n or "trunk" in n or "policy_head" in n or "encoder." in n for n in tr_names2)
+
+
 def test_v58b_scripts_compile_cleanly() -> None:
     import py_compile
 
@@ -179,5 +232,6 @@ def test_v58b_scripts_compile_cleanly() -> None:
         "scripts/train_selfplay_step.py",
         "scripts/run_v58b_mbb_kaggle.py",
         "scripts/build_v58b_mbb_kaggle_notebook.py",
+        "scripts/run_v58c_p2_only_kaggle.py",
     ]:
         py_compile.compile(str(Path(rel)), doraise=True)
