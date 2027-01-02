@@ -563,14 +563,15 @@ body.mobile-mold .floating-caption { bottom: 28px; }
 }
 .cad-pin {
   position: absolute;
-  transform: translate(-50%, -100%);
+  top: 0;
+  left: 0;
+  will-change: transform;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   padding: 4px 10px;
   border-radius: 4px;
-  background: rgba(7, 11, 20, 0.84);
-  backdrop-filter: blur(10px);
+  background: rgba(7, 11, 20, 0.88);
   border: 1px solid rgba(255, 255, 255, 0.18);
   font-family: var(--font-mono);
   font-size: 11px;
@@ -1027,80 +1028,66 @@ body.mobile-mold .floating-caption { bottom: 28px; }
   justify-content: center;
   transform-style: preserve-3d;
 }
-.cf-card {
+.cf-slide {
   position: absolute;
-  width: min(700px, 56cqw);
-  height: min(444px, 58cqh);
+  width: min(690px, 55cqw);
+  height: min(440px, 57cqh);
   border-radius: 18px;
-  background: linear-gradient(165deg, rgba(14, 23, 39, 0.92) 0%, rgba(7, 11, 20, 0.96) 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(0, 240, 255, 0.32),
-    0 38px 95px rgba(2, 6, 16, 0.74),
-    0 12px 38px rgba(0, 240, 255, 0.12);
+  background: linear-gradient(165deg, #0d1626 0%, #060a13 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 34px 85px rgba(2, 6, 16, 0.72);
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  will-change: transform, opacity, filter;
-}
-.cf-card.is-flank {
+  will-change: transform, opacity;
   cursor: pointer;
-  width: min(480px, 38cqw);
-  height: min(350px, 46cqh);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    0 28px 70px rgba(2, 6, 16, 0.65);
+  transform-style: preserve-3d;
 }
-.cf-center-top-hud {
+.cf-slide.is-active {
+  cursor: default;
+  border-color: rgba(0, 240, 255, 0.40);
+  box-shadow: 0 38px 96px rgba(2, 6, 16, 0.80), 0 8px 34px rgba(0, 240, 255, 0.12);
+}
+.cf-slide-top {
   position: absolute;
   top: 14px;
   left: 18px;
   right: 18px;
-  z-index: 6;
+  z-index: 7;
   display: flex;
   justify-content: space-between;
   align-items: center;
   pointer-events: none;
 }
-.cf-center-top-hud > * { pointer-events: auto; }
+.cf-slide-top > * { pointer-events: auto; }
 .cf-telem {
   font-family: var(--font-mono);
-  font-size: 11px;
-  color: rgba(238, 242, 248, 0.68);
+  font-size: 10.5px;
+  color: rgba(238, 242, 248, 0.72);
   font-variant-numeric: tabular-nums;
 }
-.cf-flank-canvas {
+.cf-lens-wrap { opacity: 0; pointer-events: none; transition: opacity 220ms ease; }
+.cf-slide.is-active .cf-lens-wrap { opacity: 1; pointer-events: auto; }
+.cf-slide-stage { position: relative; flex: 1; width: 100%; height: 100%; }
+.cf-preview-2d {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   display: block;
+  transition: opacity 260ms ease;
 }
-.cf-flank-scrim {
-  position: relative;
+.cf-slide.is-active.has-3d .cf-preview-2d { opacity: 0; pointer-events: none; }
+.cf-3d-host {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   z-index: 3;
-  margin-top: auto;
-  padding: 22px 26px;
-  background: linear-gradient(180deg, transparent 0%, rgba(5, 9, 18, 0.88) 60%);
+  pointer-events: none;
 }
-.cf-flank-scrim small {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--cyan);
-  display: block;
-  margin-bottom: 4px;
-}
-.cf-flank-scrim strong {
-  font-family: var(--font-ui);
-  font-weight: 600;
-  font-size: 18px;
-  color: #fff;
-  display: block;
-}
-.cf-flank-scrim p {
-  font-size: 12.5px;
-  color: rgba(226, 232, 240, 0.78);
-  margin-top: 4px;
-}
+.cf-slide.is-active .cf-3d-host { pointer-events: auto; }
+.cf-3d-host canvas { width: 100% !important; height: 100% !important; display: block; }
 
 .cf-card-meta {
   position: absolute;
@@ -1597,51 +1584,15 @@ body.mobile-mold .floating-caption { bottom: 28px; }
     <div class="cf-top">
       <h2 id="cf-main-title">A estrutura aprende a abrir a alma ao longo das gerações</h2>
       <div class="cf-crumbs" id="cf-crumbs">
-        <button class="cf-crumb" data-cf="0">01 SIMPLEBACKBONE</button>
+        <button class="cf-crumb active" data-cf="0">01 SIMPLEBACKBONE</button>
         <button class="cf-crumb" data-cf="1">02 V4.4 (VENCE SIMP)</button>
         <button class="cf-crumb" data-cf="2">03 V5.3 / GEN 10</button>
-        <button class="cf-crumb active" data-cf="3">04 GEN 16 BEST</button>
+        <button class="cf-crumb" data-cf="3">04 GEN 16 BEST</button>
       </div>
     </div>
 
     <div class="cf-track-wrap" id="cf-track">
-      <div class="cf-stage-tilt" id="cf-stage-tilt">
-        <div class="cf-card is-flank" id="cf-left" role="button" tabindex="0" aria-label="Geração anterior">
-          <canvas id="canvas-cf-left" class="cf-flank-canvas"></canvas>
-          <div class="cf-flank-scrim">
-            <small id="cf-left-score">+0,8290</small>
-            <strong id="cf-left-name">v5.3 / Gen 10</strong>
-            <p id="cf-left-desc">Rompe a alma maciça com guia analítico na Fase 1.</p>
-          </div>
-        </div>
-
-        <div class="cf-card" id="cf-center">
-          <div class="cf-center-top-hud">
-            <span class="cf-telem" id="cf-center-telem">CENÁRIO S1  |  CONECTIVIDADE 10/10  |  8/10 VITÓRIAS SOBRE BESO</span>
-            <div class="hud-controls" style="padding:3px">
-              <button class="hud-tab active" data-cflens="sed" style="padding:4px 10px;font-size:11px">Energia SED</button>
-              <button class="hud-tab" data-cflens="structure" style="padding:4px 10px;font-size:11px">Estrutura</button>
-            </div>
-          </div>
-          <canvas id="canvas-cf" style="width:100%;height:100%;display:block"></canvas>
-          <div class="cf-card-meta">
-            <div>
-              <strong id="cf-center-name">v5.7b Gen 16 best</strong>
-              <span id="cf-center-desc">10 de 10 cenários conectados sob inferência limpa, superando o BESO 3D Pareto (+0,6181) no Combo com Δ = +0,0328.</span>
-            </div>
-            <div class="cf-score-num" id="cf-center-score">+0,6510</div>
-          </div>
-        </div>
-
-        <div class="cf-card is-flank" id="cf-right" role="button" tabindex="0" aria-label="Próxima geração">
-          <canvas id="canvas-cf-right" class="cf-flank-canvas"></canvas>
-          <div class="cf-flank-scrim">
-            <small id="cf-right-score">+0,0570</small>
-            <strong id="cf-right-name">SimpleBackbone v3.3</strong>
-            <p id="cf-right-desc">Validação inicial no Ciclo II.</p>
-          </div>
-        </div>
-      </div>
+      <div class="cf-stage-tilt" id="cf-stage-tilt"></div>
     </div>
   </section>
 
@@ -1825,15 +1776,15 @@ function turboRgb(t) {
     clamp01(0.1066733 + 12.64194608*x - 60.58204836*x2 + 110.36276771*x3 - 89.90310912*x4 + 27.34824973*x5)
   ];
 }
+const _pinV = new THREE.Vector3();
 function projectPin(el, worldPos, camera, canvas, yOffsetPx = -12) {
-  const v = worldPos.clone().project(camera);
-  if (v.z > 1) { el.style.opacity = '0'; return; }
+  _pinV.copy(worldPos).project(camera);
+  if (_pinV.z > 1) { el.style.opacity = '0'; return; }
   const w = canvas.clientWidth || window.innerWidth;
   const h = canvas.clientHeight || window.innerHeight;
-  const sx = (v.x * 0.5 + 0.5) * w;
-  const sy = (-v.y * 0.5 + 0.5) * h + yOffsetPx;
-  el.style.left = `${sx.toFixed(1)}px`;
-  el.style.top = `${sy.toFixed(1)}px`;
+  const sx = (_pinV.x * 0.5 + 0.5) * w;
+  const sy = (-_pinV.y * 0.5 + 0.5) * h + yOffsetPx;
+  el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -100%)`;
 }
 function decodeBits(b64, dims) {
   const bin = atob(b64);
@@ -2061,7 +2012,7 @@ const sceneSubSelectors = [
   '#s2-tab-h1, #s2-tab-h2, #s2-action-btn',
   '[data-chess]',
   '[data-arch], #btn-swin',
-  '#cf-crumbs button, [data-cflens]',
+  '#cf-crumbs button',
   '#st-lens-bar button, #st-compare-btn, #st-play',
   ''
 ];
@@ -2339,7 +2290,7 @@ sceneBeats[0] = {
 (function initS1() {
   const canvas = document.getElementById('canvas-s1');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   renderer.shadowMap.enabled = true;
   const scene = new THREE.Scene();
   applyStudioHDRI(renderer, scene, 0.9);
@@ -2588,7 +2539,7 @@ sceneLifecycle[1] = {
 (function initS2H2() {
   const canvas = s2H2Canvas;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   renderer.setClearColor('#050608', 1);
   const scene = new THREE.Scene();
   applyStudioHDRI(renderer, scene, 0.8);
@@ -2665,11 +2616,14 @@ sceneLifecycle[1] = {
   }
   window.addEventListener('resize', resize);
   resize();
+  const pinLocalV = new THREE.Vector3(), pinDeepV = new THREE.Vector3();
   (function loop() {
     requestAnimationFrame(loop);
     if (currentScene !== 1 || s2Sub !== 'h2') return;
-    blend += (h2Target - blend) * 0.06;
-    updateSurf(blend);
+    if (Math.abs(h2Target - blend) > 0.0008) {
+      blend += (h2Target - blend) * 0.08;
+      updateSurf(blend);
+    }
     t = (t + 0.0065) % 1;
     const isNN = h2Target >= 0.5;
     const [bx, bz] = ballCoord(t, isNN);
@@ -2691,8 +2645,10 @@ sceneLifecycle[1] = {
     // Update live Heron AI 3D CAD pins
     pinLocal.style.opacity = isNN ? '0.35' : '1';
     pinDeep.style.opacity = isNN ? '1' : '0.45';
-    projectPin(pinLocal, new THREE.Vector3(-3.5, surfaceY(-3.5, -2.4, blend) + 1.0, -2.4), camera, canvas, -18);
-    projectPin(pinDeep, new THREE.Vector3(3.8, surfaceY(3.8, 2.8, blend) + 1.0, 2.8), camera, canvas, -18);
+    pinLocalV.set(-3.5, surfaceY(-3.5, -2.4, blend) + 1.0, -2.4);
+    pinDeepV.set(3.8, surfaceY(3.8, 2.8, blend) + 1.0, 2.8);
+    projectPin(pinLocal, pinLocalV, camera, canvas, -18);
+    projectPin(pinDeep, pinDeepV, camera, canvas, -18);
   })();
 })();
 
@@ -2702,8 +2658,10 @@ sceneLifecycle[1] = {
 (function initRealChess() {
   const canvas = document.getElementById('canvas-chess');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   renderer.shadowMap.enabled = true;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
   renderer.setClearColor('#050608', 1);
 
   const scene = new THREE.Scene();
@@ -2811,6 +2769,7 @@ sceneLifecycle[1] = {
     }
 
     chessRoot.add(model);
+    renderer.shadowMap.needsUpdate = true;
     loaderBadge.textContent = 'Modelo 3D PBR real (Poly Haven CC0)';
     gsap.to(loaderBadge, { opacity: 0.68, duration: 1.0, delay: 1.4 });
 
@@ -3016,7 +2975,7 @@ sceneLifecycle[1] = {
 (function initArch() {
   const canvas = document.getElementById('canvas-arch');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   renderer.setClearColor('#050608', 1);
   const scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2('#050608', 0.032);
@@ -3184,7 +3143,7 @@ sceneLifecycle[1] = {
 })();
 
 /* ============================================================
-   SCENE 5: ACT II TRUE DEPTH COVERFLOW + LIVE LENS TOGGLE
+   SCENE 5: TRUE 3D SLIDING COVERFLOW (4 REAL PERSISTENT CARDS ON RAIL)
    ============================================================ */
 (function initCoverflow() {
   const cfData = [
@@ -3194,19 +3153,64 @@ sceneLifecycle[1] = {
     { name: 'v5.7b Gen 16 best', scen: 'S1', solid: false, step: 1.0,  score: '+0,6510', telem: 'CENÁRIO S1  |  CONECTIVIDADE 10/10  |  8/10 VITÓRIAS SOBRE BESO', desc: '10 de 10 cenários conectados sob inferência limpa, superando o BESO 3D Pareto (+0,6181) no Combo com Δ = +0,0328.' },
   ];
 
-  const canvas = document.getElementById('canvas-cf');
-  const canvasL = document.getElementById('canvas-cf-left');
-  const canvasR = document.getElementById('canvas-cf-right');
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  const stageTilt = document.getElementById('cf-stage-tilt');
+  let idx = 0;
+  let cfLens = 'sed';
+
+  const cards = cfData.map((d, i) => {
+    const el = document.createElement('div');
+    el.className = 'cf-slide';
+    el.dataset.cfIdx = String(i);
+    el.setAttribute('role', 'button');
+    el.setAttribute('tabindex', '0');
+    el.innerHTML = `
+      <div class="cf-slide-top">
+        <span class="cf-telem">${d.telem}</span>
+        <div class="hud-controls cf-lens-wrap" style="padding:3px">
+          <button class="hud-tab active" data-cflens="sed" style="padding:4px 10px;font-size:11px">Energia SED</button>
+          <button class="hud-tab" data-cflens="structure" style="padding:4px 10px;font-size:11px">Estrutura</button>
+        </div>
+      </div>
+      <div class="cf-slide-stage">
+        <canvas class="cf-preview-2d"></canvas>
+        <div class="cf-3d-host"></div>
+      </div>
+      <div class="cf-card-meta">
+        <div><strong>${d.name}</strong><span>${d.desc}</span></div>
+        <div class="cf-score-num">${d.score}</div>
+      </div>
+    `;
+    el.addEventListener('click', (e) => {
+      if (e.target.closest('[data-cflens]')) return;
+      if (idx !== i) {
+        goCoverflow(i);
+        if (currentScene === 4) { currentBeat = i; updateBarReadout(); }
+      }
+    });
+    el.querySelectorAll('[data-cflens]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        cfLens = btn.dataset.cflens;
+        stageTilt.querySelectorAll('[data-cflens]').forEach((x) => x.classList.toggle('active', x.dataset.cflens === cfLens));
+        rebuildFocusedMesh();
+      });
+    });
+    stageTilt.appendChild(el);
+    return el;
+  });
+
+  const liveCanvas = document.createElement('canvas');
+  liveCanvas.id = 'canvas-cf';
+  const renderer = new THREE.WebGLRenderer({ canvas: liveCanvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   const scene = new THREE.Scene();
   applyStudioHDRI(renderer, scene, 0.68);
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 400);
   camera.position.set(52, 24, 58);
-  const controls = new OrbitControls(camera, canvas);
+  const controls = new OrbitControls(camera, liveCanvas);
   controls.enableDamping = true;
   controls.autoRotate = true;
-  controls.autoRotateSpeed = 0.85;
+  controls.autoRotateSpeed = 0.75;
 
   const dl = new THREE.DirectionalLight('#ffffff', 1.15);
   dl.position.set(30, 50, 40);
@@ -3214,32 +3218,16 @@ sceneLifecycle[1] = {
   const group = new THREE.Group();
   scene.add(group);
 
-  const elLeft = document.getElementById('cf-left');
-  const elCenter = document.getElementById('cf-center');
-  const elRight = document.getElementById('cf-right');
-  const stageTilt = document.getElementById('cf-stage-tilt');
-
-  const qRotY = gsap.quickTo(stageTilt, 'rotateY', { duration: 0.55, ease: 'power3.out' });
-  const qRotX = gsap.quickTo(stageTilt, 'rotateX', { duration: 0.55, ease: 'power3.out' });
-  document.getElementById('cf-track').addEventListener('pointermove', (e) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    const nx = ((e.clientX - r.left) / Math.max(1, r.width) - 0.5) * 2;
-    const ny = ((e.clientY - r.top) / Math.max(1, r.height) - 0.5) * 2;
-    qRotY(nx * 3.8);
-    qRotX(-ny * 2.2);
-  });
-
-  function layoutFlanks() {
-    gsap.set(elLeft,   { x: '-104%', z: -170, rotateY: 26, scale: 0.86, opacity: 0.72, filter: 'blur(0.7px)' });
-    gsap.set(elCenter, { x: '0%',    z: 0,    rotateY: 0,  scale: 1,    opacity: 1,    filter: 'blur(0px)' });
-    gsap.set(elRight,  { x: '104%',  z: -170, rotateY: -26, scale: 0.86, opacity: 0.72, filter: 'blur(0.7px)' });
+  function drawAllStaticPreviews() {
+    cards.forEach((card, i) => {
+      const d = cfData[i];
+      drawTopologyPreview2D(card.querySelector('.cf-preview-2d'), d.solid ? solidWebs[d.scen] : decoded[d.scen], REAL_GEOMETRIES[d.scen].dims, {
+        turbo: !d.solid, solidMock: d.solid, stepFrac: d.step
+      });
+    });
   }
-  layoutFlanks();
 
-  let idx = 3;
-  let cfLens = 'sed';
-
-  function rebuildCenterMesh() {
+  function rebuildFocusedMesh() {
     const d = cfData[idx];
     while (group.children.length) {
       const c = group.children.pop(); c.geometry?.dispose(); c.material?.dispose();
@@ -3250,95 +3238,73 @@ sceneLifecycle[1] = {
     group.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, metalness: 0.2 })));
   }
 
-  function drawFlanks(prevIdx, nextIdx) {
-    const dL = cfData[prevIdx], dR = cfData[nextIdx];
-    drawTopologyPreview2D(canvasL, dL.solid ? solidWebs[dL.scen] : decoded[dL.scen], REAL_GEOMETRIES[dL.scen].dims, {
-      turbo: !dL.solid, solidMock: dL.solid, stepFrac: dL.step
-    });
-    drawTopologyPreview2D(canvasR, dR.solid ? solidWebs[dR.scen] : decoded[dR.scen], REAL_GEOMETRIES[dR.scen].dims, {
-      turbo: !dR.solid, solidMock: dR.solid, stepFrac: dR.step
-    });
-  }
-
-  function renderCf(next, dir = 1) {
-    idx = (next + cfData.length) % cfData.length;
-    const prev = (idx - 1 + cfData.length) % cfData.length;
-    const nxt = (idx + 1) % cfData.length;
-    const d = cfData[idx];
-
-    document.querySelectorAll('#cf-crumbs button').forEach((b, i) => b.classList.toggle('active', i === idx));
-    document.getElementById('cf-center-telem').textContent = d.telem;
-    document.getElementById('cf-center-name').textContent = d.name;
-    document.getElementById('cf-center-desc').textContent = d.desc;
-    document.getElementById('cf-center-score').textContent = d.score;
-    document.getElementById('cf-left-score').textContent = cfData[prev].score;
-    document.getElementById('cf-left-name').textContent = cfData[prev].name;
-    document.getElementById('cf-left-desc').textContent = cfData[prev].desc;
-    document.getElementById('cf-right-score').textContent = cfData[nxt].score;
-    document.getElementById('cf-right-name').textContent = cfData[nxt].name;
-    document.getElementById('cf-right-desc').textContent = cfData[nxt].desc;
-
-    gsap.killTweensOf(elCenter);
-    gsap.fromTo(elCenter,
-      { x: dir > 0 ? '24%' : '-24%', rotateY: dir > 0 ? -12 : 12, opacity: 0.42, scale: 0.92 },
-      { x: '0%', rotateY: 0, opacity: 1, scale: 1, duration: 0.52, ease: 'power3.out' }
-    );
-    rebuildCenterMesh();
-    drawFlanks(prev, nxt);
-  }
-
-  document.querySelectorAll('[data-cflens]').forEach((b) => {
-    b.addEventListener('click', () => {
-      cfLens = b.dataset.cflens;
-      document.querySelectorAll('[data-cflens]').forEach((x) => x.classList.toggle('active', x === b));
-      rebuildCenterMesh();
-    });
-  });
-  document.querySelectorAll('#cf-crumbs button').forEach((b) => {
-    b.addEventListener('click', () => {
-      const n = Number(b.dataset.cf);
-      renderCf(n, n >= idx ? 1 : -1);
-      if (currentScene === 4) { currentBeat = n; updateBarReadout(); }
-    });
-  });
-  elLeft.addEventListener('click', () => {
-    const n = (idx - 1 + cfData.length) % cfData.length;
-    renderCf(n, -1);
-    if (currentScene === 4) { currentBeat = n; updateBarReadout(); }
-  });
-  elRight.addEventListener('click', () => {
-    const n = (idx + 1) % cfData.length;
-    renderCf(n, 1);
-    if (currentScene === 4) { currentBeat = n; updateBarReadout(); }
-  });
-  renderCf(0, 1);
-
-  sceneBeats[4] = {
-    count: cfData.length,
-    apply(b) {
-      if (b !== idx) renderCf(b, b >= idx ? 1 : -1);
-    }
-  };
-
-  sceneLifecycle[4] = {
-    onEnter: () => {
-      const prev = (idx - 1 + cfData.length) % cfData.length;
-      const nxt = (idx + 1) % cfData.length;
-      requestAnimationFrame(() => drawFlanks(prev, nxt));
-    }
-  };
-
   function resize() {
-    const w = canvas.clientWidth || 640, h = canvas.clientHeight || 400;
+    const host = cards[idx]?.querySelector('.cf-3d-host');
+    const w = host?.clientWidth || 680, h = host?.clientHeight || 430;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    if (currentScene === 4) {
-      drawFlanks((idx - 1 + cfData.length) % cfData.length, (idx + 1) % cfData.length);
-    }
   }
-  window.addEventListener('resize', resize);
-  resize();
+
+  function goCoverflow(next, instant = false) {
+    idx = (next + cfData.length) % cfData.length;
+    document.querySelectorAll('#cf-crumbs button').forEach((b, i) => b.classList.toggle('active', i === idx));
+
+    cards.forEach((card, i) => {
+      const rel = i - idx;
+      const abs = Math.abs(rel);
+      const isFocus = rel === 0;
+      card.classList.toggle('is-active', isFocus);
+      card.classList.toggle('has-3d', isFocus);
+
+      let xPct = 0, zPx = 0, rotY = 0, sc = 1, op = 1, zi = 10;
+      if (abs === 1) {
+        xPct = rel * 76; zPx = -210; rotY = -rel * 30; sc = 0.74; op = 0.66; zi = 6;
+      } else if (abs >= 2) {
+        xPct = Math.sign(rel) * (126 + (abs - 2) * 32);
+        zPx = -360 - (abs - 2) * 90;
+        rotY = -Math.sign(rel) * 42;
+        sc = 0.56; op = abs === 2 ? 0.26 : 0.08; zi = 3 - abs;
+      }
+      card.style.zIndex = String(zi);
+      const props = { xPercent: xPct, z: zPx, rotationY: rotY, scale: sc, opacity: op, overwrite: 'auto' };
+      if (instant) gsap.set(card, props);
+      else gsap.to(card, { ...props, duration: 0.62, ease: 'expo.out' });
+    });
+
+    const host = cards[idx].querySelector('.cf-3d-host');
+    if (liveCanvas.parentElement !== host) host.appendChild(liveCanvas);
+    rebuildFocusedMesh();
+    resize();
+    if (!instant) gsap.fromTo(liveCanvas, { opacity: 0 }, { opacity: 1, duration: 0.30, ease: 'power2.out', overwrite: 'auto' });
+    else liveCanvas.style.opacity = '1';
+  }
+
+  const qRotY = gsap.quickTo(stageTilt, 'rotationY', { duration: 0.45, ease: 'power3.out' });
+  const qRotX = gsap.quickTo(stageTilt, 'rotationX', { duration: 0.45, ease: 'power3.out' });
+  document.getElementById('cf-track').addEventListener('pointermove', (e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    qRotY(((e.clientX - r.left) / Math.max(1, r.width) - 0.5) * 5.0);
+    qRotX(-((e.clientY - r.top) / Math.max(1, r.height) - 0.5) * 3.0);
+  });
+
+  document.querySelectorAll('#cf-crumbs button').forEach((b) => {
+    b.addEventListener('click', () => {
+      const n = Number(b.dataset.cf);
+      goCoverflow(n);
+      if (currentScene === 4) { currentBeat = n; updateBarReadout(); }
+    });
+  });
+
+  goCoverflow(0, true);
+  sceneBeats[4] = {
+    count: cfData.length,
+    apply(b) { if (b !== idx) goCoverflow(b, false); }
+  };
+  sceneLifecycle[4] = {
+    onEnter: () => { drawAllStaticPreviews(); resize(); }
+  };
+  window.addEventListener('resize', () => { if (currentScene === 4) { resize(); drawAllStaticPreviews(); } });
   (function loop() {
     requestAnimationFrame(loop);
     if (currentScene !== 4) return;
@@ -3353,8 +3319,10 @@ sceneLifecycle[1] = {
 (function initStudio() {
   const canvas = document.getElementById('canvas-studio');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   renderer.shadowMap.enabled = true;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
   renderer.setClearColor('#050608', 1);
   const scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2('#050608', 0.0045);
@@ -3462,6 +3430,7 @@ sceneLifecycle[1] = {
     document.getElementById('st-corner-telem').innerHTML = st.compare
       ? `DOMÍNIO ${dims.join('×')} | FRENTE: GEN 16 (${info.score})<br />FUNDO: BESO 3D PARETO (${info.beso_score}) | Δ ${info.delta}<br />PARIDADE MEF 5,94×10⁻¹¹`
       : `DOMÍNIO ${dims.join('×')} | GEN 16 BEST<br />PARIDADE MEF 5,94×10⁻¹¹<br />ARRASTE PARA ORBITAR`;
+    renderer.shadowMap.needsUpdate = true;
   }
 
   const list = document.getElementById('st-scen-list');
