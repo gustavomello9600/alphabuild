@@ -320,21 +320,25 @@ def _run_epoch(
     n_pair_batches = len(pair_loader) if (use_pairs and pair_loader is not None) else 0
     pair_done = 0
 
-    def _compute_anchor_l2() -> Optional[torch.Tensor]:
+    def _apply_decoupled_anchor_l2() -> None:
+        """
+        Decoupled proximal L2-SP pull toward `anchor_params` (AdamW-style, outside autograd).
+        100% DDP-safe with `find_unused_parameters=True` because it never attaches an extra
+        autograd graph edge onto parameters that were unused in the current forward pass
+        (e.g., `sed_head` when `compute_sed=False` or `sed_*_adapter` when `sed_input=None`).
+        """
         if not (is_train and anchor_params and anchor_l2_lambda > 0.0):
-            return None
+            return
         raw_m = model.module if hasattr(model, "module") else model
-        acc_l2 = None
-        for pname, p in raw_m.named_parameters():
-            if not p.requires_grad:
-                continue
-            ref = anchor_params.get(pname)
-            if ref is None:
-                continue
-            diff = p.float() - ref
-            term = (diff * diff).sum()
-            acc_l2 = term if acc_l2 is None else (acc_l2 + term)
-        return (float(anchor_l2_lambda) * acc_l2) if acc_l2 is not None else None
+        pull = min(0.05, float(anchor_l2_lambda))
+        with torch.no_grad():
+            for pname, p in raw_m.named_parameters():
+                if not p.requires_grad:
+                    continue
+                ref = anchor_params.get(pname)
+                if ref is None:
+                    continue
+                p.data.add_(ref.to(device=p.device, dtype=p.dtype) - p.data, alpha=pull)
 
     ctx = torch.enable_grad() if is_train else torch.no_grad()
     with ctx:
@@ -405,9 +409,6 @@ def _run_epoch(
                     lambda_op=lambda_op,
                     huber_beta=huber_beta,
                 )
-                l2_anc = _compute_anchor_l2()
-                if l2_anc is not None:
-                    loss = loss + l2_anc
 
             if is_train and optimizer is not None:
                 if scaler is not None and use_amp:
@@ -422,6 +423,7 @@ def _run_epoch(
                     if grad_clip_norm > 0.0:
                         torch.nn.utils.clip_grad_norm_(model.parameters(), grad_clip_norm)
                     optimizer.step()
+                _apply_decoupled_anchor_l2()
 
             sum_loss += m["loss"] * bs
             sum_pol += m["policy_loss"] * bs
