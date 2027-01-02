@@ -7,8 +7,9 @@ Scientific & Editorial Policy (per `.agents/skills/tcc-manuscript-style/SKILL.md
     (SHA-256 `6c94db726271...`) on the frozen T1-T6 suite (`2f5fad4fc64c...`)
     is immutable and MUST NEVER be overwritten or reclassified.
   - If the final model chosen for the TCC manuscript is DIFFERENT from
-    `v57_gen16_best` (for example, a promoted `v5.8b-MBB` candidate that defeats
-    BESO 3D on `G2_bridge_mbb` without regressing the remaining 9 scenarios),
+    `v57_gen16_best` (for example, a promoted `v5.8c P2-only` / WiSE-FT `soup`
+    candidate such as `soup_C1_50` or `armC1_ep3p0` that defeats BESO 3D on
+    `G2_bridge_mbb` without regressing the remaining 9 scenarios),
     this script re-runs the exact same frozen T1-T6 suite via the official
     `scripts/evaluate_blind_suite_t1_t6.py --mode run-blind` protocol in an
     isolated output directory (default `blind_t1_t6_finalmodel`).
@@ -133,7 +134,7 @@ def resolve_checkpoint_from_v58b_verdict(
     require_g2_victory: bool = True,
     min_combo: Optional[float] = None,
 ) -> Tuple[Optional[Path], Optional[str], Dict[str, Any]]:
-    """Inspect `v58b_mbb_final_verdict.json` and locate the promoted checkpoint if eligible."""
+    """Inspect a `v58c_p2only_final_verdict.json` / `v58b_mbb_final_verdict.json` and locate the promoted checkpoint (epoch or WiSE-FT soup) if eligible."""
     data = json.loads(verdict_path.read_text(encoding="utf-8"))
     cand_name = data.get("promoted_candidate")
     g2_win = bool(data.get("g2_direct_victory", False))
@@ -162,11 +163,19 @@ def resolve_checkpoint_from_v58b_verdict(
     if not eligible:
         return None, None, info
 
+    lbl_prefix = "v58c_final" if "v58c" in verdict_path.name.lower() else "v58_final"
+    auto_label = f"{lbl_prefix}_{cand_name}"
+
     ckpt_str = None
     for row in data.get("g2_screening", []):
         if row.get("name") == cand_name:
             ckpt_str = row.get("checkpoint")
             break
+    if not ckpt_str:
+        fr_entry = (data.get("full_reports") or {}).get(str(cand_name)) or {}
+        ckpt_str = fr_entry.get("checkpoint")
+    if not ckpt_str and str(cand_name).startswith("soup_"):
+        ckpt_str = f"soups/{cand_name}.pt"
     if not ckpt_str:
         raise FileNotFoundError(
             f"Promoted candidate '{cand_name}' not found in g2_screening of {verdict_path}"
@@ -174,9 +183,10 @@ def resolve_checkpoint_from_v58b_verdict(
 
     raw_path = Path(ckpt_str)
     if raw_path.is_file():
-        return raw_path, f"v58_final_{cand_name}", info
+        return raw_path, auto_label, info
     # Handle relocation across Kaggle input mounts cleanly:
-    # 1) Match exact parent_dir/filename FIRST (disambiguates train_armC1_p2_exact/epoch_3.pt vs train_armC2_p2_val/epoch_3.pt!)
+    # 1) Match exact parent_dir/filename FIRST (handles both soups/soup_C1_50.pt and disambiguates
+    #    train_armC1_p2_exact/epoch_3.pt vs train_armC2_p2_val/epoch_3.pt!)
     parent_tail = f"{raw_path.parent.name}/{raw_path.name}" if raw_path.parent.name else raw_path.name
     tail_hits: List[Path] = []
     for root in search_roots:
@@ -186,7 +196,7 @@ def resolve_checkpoint_from_v58b_verdict(
             if h.is_file() and f"{h.parent.name}/{h.name}" == parent_tail:
                 tail_hits.append(h)
     if len(tail_hits) == 1:
-        return tail_hits[0], f"v58_final_{cand_name}", info
+        return tail_hits[0], auto_label, info
     if len(tail_hits) > 1:
         raise RuntimeError(
             f"Ambiguous checkpoint match for '{parent_tail}' under {search_roots}: {tail_hits}. "
@@ -201,7 +211,7 @@ def resolve_checkpoint_from_v58b_verdict(
             if h.is_file():
                 base_hits.append(h)
     if len(base_hits) == 1:
-        return base_hits[0], f"v58_final_{cand_name}", info
+        return base_hits[0], auto_label, info
     if len(base_hits) > 1:
         raise RuntimeError(
             f"Ambiguous basename '{raw_path.name}' matched multiple files {base_hits} (expected parent '{raw_path.parent.name}'). "
@@ -431,9 +441,17 @@ def main() -> None:
     )
     parser.add_argument(
         "--from-v58b-verdict",
+        "--verdict-json",
+        dest="from_v58b_verdict",
         type=Path,
         default=None,
-        help="Path to v58b_mbb_final_verdict.json; auto-selects promoted winner if it beat G2 & Gen16 Combo",
+        help="Path or filename of v58c_p2only_final_verdict.json / v58b_mbb_final_verdict.json; auto-selects promoted winner (epoch or soup_C1_50) if eligible",
+    )
+    parser.add_argument(
+        "--min-combo",
+        type=float,
+        default=None,
+        help="Optional override for Combo promotion floor when using --from-v58b-verdict (default: gen16_best_combo from verdict)",
     )
     parser.add_argument(
         "--model-label",
@@ -512,14 +530,16 @@ def main() -> None:
             if found_v is None:
                 raise FileNotFoundError(f"v58b verdict JSON not found: {v_path}")
             v_path = found_v
-        ckpt, auto_lbl, info = resolve_checkpoint_from_v58b_verdict(v_path, search_roots)
-        print("[V58B VERDICT CHECK]", json.dumps(info, indent=2), flush=True)
+        ckpt, auto_lbl, info = resolve_checkpoint_from_v58b_verdict(
+            v_path, search_roots, min_combo=args.min_combo
+        )
+        print("[V58 VERDICT CHECK]", json.dumps(info, indent=2), flush=True)
         if ckpt is None:
             args.out_dir.mkdir(parents=True, exist_ok=True)
             skip_rec = {
                 "status": "SKIPPED_NO_NEW_CHAMPION",
                 "reason": (
-                    "v5.8b-MBB did not promote a new manuscript champion over v57_gen16_best; "
+                    "Verdict did not promote a new manuscript champion over v57_gen16_best; "
                     "per editorial policy, T1-T6 does NOT need to be re-run."
                 ),
                 "v58b_check": info,

@@ -124,6 +124,76 @@ def test_resolve_checkpoint_from_v58b_verdict_handles_win_and_skip(tmp_path: Pat
     assert info["eligible_for_manuscript_promotion"] is True
 
 
+def test_resolve_checkpoint_from_v58c_verdict_resolves_soup_c1_50(tmp_path: Path) -> None:
+    """Verify exact Kaggle mount resolution for promoted_candidate = 'soup_C1_50'."""
+    mount_work = (
+        tmp_path
+        / "kaggle_input"
+        / "alphabuilder-v5-8c-p2-only-gen17"
+        / "v58c_p2only_work"
+    )
+    soup_c1 = mount_work / "soups" / "soup_C1_50.pt"
+    soup_c2 = mount_work / "soups" / "soup_C2_50.pt"
+    c1_ep3 = mount_work / "train_armC1_p2_exact" / "epoch_3.pt"
+    c2_ep3 = mount_work / "train_armC2_p2_val" / "epoch_3.pt"
+    for p, tag in [
+        (soup_c1, b"soup-c1-50-weights"),
+        (soup_c2, b"soup-c2-50-weights"),
+        (c1_ep3, b"arm-c1-ep3-weights"),
+        (c2_ep3, b"arm-c2-ep3-weights"),
+    ]:
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(tag)
+
+    verdict_p = mount_work / "v58c_eval" / "v58c_p2only_final_verdict.json"
+    verdict_p.parent.mkdir(parents=True, exist_ok=True)
+    verdict_p.write_text(
+        json.dumps({
+            "promoted_candidate": "soup_C1_50",
+            "g2_direct_victory": True,
+            "gen16_best_combo": 0.650979,
+            "full_dev_summary": {"ab_combo": 0.665, "gates": {"all_connected_10_10": True}},
+            "g2_screening": [
+                {"name": "soup_C1_50", "checkpoint": "/kaggle/working/v58c_p2only_work/soups/soup_C1_50.pt", "g2_connected": True, "g2_score": 0.829},
+                {"name": "armC1_ep3p0", "checkpoint": "/kaggle/working/v58c_p2only_work/train_armC1_p2_exact/epoch_3.pt", "g2_connected": True, "g2_score": 0.822},
+                {"name": "soup_C2_50", "checkpoint": "/kaggle/working/v58c_p2only_work/soups/soup_C2_50.pt", "g2_connected": True, "g2_score": 0.801},
+            ],
+        }),
+        encoding="utf-8",
+    )
+    res_ckpt, res_lbl, info = resolve_checkpoint_from_v58b_verdict(verdict_p, [tmp_path / "kaggle_input"])
+    assert res_ckpt == soup_c1
+    assert res_lbl == "v58c_final_soup_C1_50"
+    assert info["eligible_for_manuscript_promotion"] is True
+    assert info["promoted_candidate"] == "soup_C1_50"
+
+    # Also test dry-run CLI invocation using --from-v58b-verdict with basename auto-discovery
+    import subprocess
+    import sys
+
+    out_dir = tmp_path / "blind_t1_t6_finalmodel"
+    proc = subprocess.run(
+        [
+            sys.executable,
+            "scripts/run_t1_t6_final_model_eval.py",
+            "--from-v58b-verdict",
+            "v58c_p2only_final_verdict.json",
+            "--search-roots",
+            str(tmp_path / "kaggle_input"),
+            "--out-dir",
+            str(out_dir),
+            "--no-beso-cache",
+            "--dry-run",
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert "v58c_final_soup_C1_50" in proc.stdout
+    assert "soups/soup_C1_50.pt" in proc.stdout
+    assert "[DRY-RUN]" in proc.stdout
+
+
 def test_build_reeval_record_and_bundle_with_real_4way_snapshot(tmp_path: Path) -> None:
     out_dir = tmp_path / "blind_t1_t6_finalmodel"
     out_dir.mkdir()
