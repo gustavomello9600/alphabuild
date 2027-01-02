@@ -233,5 +233,16 @@ def test_v58b_scripts_compile_cleanly() -> None:
         "scripts/run_v58b_mbb_kaggle.py",
         "scripts/build_v58b_mbb_kaggle_notebook.py",
         "scripts/run_v58c_p2_only_kaggle.py",
+        "scripts/build_v58c_p2_only_kaggle_notebook.py",
     ]:
         py_compile.compile(str(Path(rel)), doraise=True)
+
+    nb_v58c = Path("notebooks/alphabuilder-v5-8c-p2-only-gen17.ipynb")
+    assert nb_v58c.is_file()
+    nb_data = json.loads(nb_v58c.read_text(encoding="utf-8"))
+    assert nb_data["nbformat"] == 4 and len(nb_data["cells"]) == 5
+    full_src = "".join("".join(c.get("source", [])) for c in nb_data["cells"])
+    assert "scripts/run_v58c_p2_only_kaggle.py" in full_src
+    assert "'--epochs', '3'" in full_src
+    assert "'--min-epoch-samples', '6000'" in full_src
+    assert "'--seed', '5837'" in full_src

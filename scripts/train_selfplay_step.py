@@ -758,6 +758,12 @@ def main() -> None:
         choices=["", "GROWTH", "REFINEMENT"],
         help="Optional phase filter for SelfPlayDataset ('REFINEMENT' trains strictly on Phase-2 steps)",
     )
+    parser.add_argument(
+        "--no-include-probes",
+        action="store_true",
+        default=False,
+        help="Exclude fem_probes from SelfPlayDataset (auto-enabled in p2_adapters_exact since probes have policy_mask=0 and op_mask=0)",
+    )
     parser.add_argument("--save-half-epoch", action="store_true", default=False, help="Save mid-epoch checkpoint epoch_{N}_half.pt at 50%% of batches per epoch (v5.8b)")
     parser.add_argument("--strict-stop-filter", action="store_true", default=False, help="Block STOP op_target supervision on overweight/MAX_PHASE2_STEPS/low-hollow trajectories (v5.7)")
     parser.add_argument("--stop-max-volume", type=float, default=0.140)
@@ -830,13 +836,15 @@ def main() -> None:
 
     resolved_freeze_mode = "encoder" if (args.freeze_encoder and args.freeze_mode == "none") else args.freeze_mode
     resolved_phase_filter = args.phase_filter.strip() or None
+    include_sp_probes = not bool(args.no_include_probes)
     if resolved_freeze_mode == "p2_adapters_exact":
         # Guard: in p2_adapters_exact ONLY sed_enc_adapter, sed_dec_adapter, and op_head are trainable.
-        # Disable losses whose outputs don't flow through those modules so DDP/autograd never touch frozen-only branches.
+        # Disable losses whose outputs don't flow through those modules AND exclude zero-policy fem_probes
+        # so 100% of batches carry active Phase-2 policy + op_head + SED gradients!
         if is_main:
             print(
-                "  [P2-ADAPTERS-EXACT] Bit-exact Phase-1 invariance active: forcing lambda_value/log_c/conn/bp/bp_empty/pair/sed = 0.0 "
-                "and sed_input_prob >= 1.0 (only policy + op losses train sed_enc_adapter, sed_dec_adapter, op_head).",
+                "  [P2-ADAPTERS-EXACT] Bit-exact Phase-1 invariance active: forcing lambda_value/log_c/conn/bp/bp_empty/pair/sed = 0.0, "
+                "include_probes = False, and sed_input_prob >= 1.0 (only policy + op losses train sed_enc_adapter, sed_dec_adapter, op_head).",
                 flush=True,
             )
         args.lambda_value = 0.0
@@ -846,6 +854,7 @@ def main() -> None:
         args.lambda_bp_empty = 0.0
         args.lambda_pair = 0.0
         args.lambda_sed = 0.0
+        include_sp_probes = False
         if args.sed_input_prob <= 0.0:
             args.sed_input_prob = 1.0
     elif resolved_freeze_mode == "p2_adapters_and_value":
@@ -866,7 +875,7 @@ def main() -> None:
         sp_paths,
         allowed_game_ids=train_games,
         augment=True,
-        include_probes=True,
+        include_probes=include_sp_probes,
         phase_filter=resolved_phase_filter,
         zero_growth_remove=not args.allow_p1_remove,
         enable_selfplay_blueprint=args.enable_sp_blueprint,
@@ -903,7 +912,7 @@ def main() -> None:
             sp_paths,
             allowed_game_ids=val_games,
             augment=False,
-            include_probes=True,
+            include_probes=include_sp_probes,
             phase_filter=resolved_phase_filter,
             zero_growth_remove=not args.allow_p1_remove,
             enable_selfplay_blueprint=args.enable_sp_blueprint,
